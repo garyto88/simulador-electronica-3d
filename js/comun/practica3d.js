@@ -5,6 +5,7 @@
 // vuela hacia ellas. Campos opcionales de la práctica:
 //   pasos[i].enfoque = ['pieza', ...]   qué mostrar en ese paso
 //   simulacion.enfoque = ['pieza', ...] qué mostrar al simular
+//   pasos[i].direccion / simulacion.direccion = [x, y, z]  desde dónde mira la cámara (si no, no cambia el ángulo)
 //   encuadre = [cx, cy, cz, ancho, alto, fondo] (mm) vista inicial
 // Los controles de la simulación reciben este visor como tercer dato:
 //   alCambiar(valor, piezas, visor) → visor.iluminacion(0..1) oscurece el cuarto.
@@ -48,18 +49,35 @@ export function crearVisorPractica(contenedor, def) {
   const cajaTodo = new THREE.Box3().setFromObject(grupo);
   let quitarVuelo = null;
   /**
-   * Mueve la cámara (en 0.7 s) para ver la caja completa, sin cambiar el ángulo.
+   * Mueve la cámara (en 0.7 s) para ver la caja completa, sin cambiar el ángulo (o desde `direccion`).
    * @param {THREE.Box3} caja
    * @param {number} [radioMin] radio mínimo en metros (para que no se acerque demasiado)
+   * @param {number[]} [direccion] [x, y, z] hacia dónde queda la cámara vista desde la caja
    */
-  function volarA(caja, radioMin = 0.022) {
+  function volarA(caja, radioMin = 0.022, direccion = null) {
     if (quitarVuelo) quitarVuelo();
     const centro = caja.getCenter(new THREE.Vector3());
     const radio = Math.max(radioMin, caja.getBoundingSphere(new THREE.Sphere()).radius);
     const fovV = THREE.MathUtils.degToRad(vista.camera.fov);
     const fovH = 2 * Math.atan(Math.tan(fovV / 2) * vista.camera.aspect);
-    const distancia = (radio * 1.25) / Math.sin(Math.min(fovV, fovH) / 2);
-    const dir = vista.camera.position.clone().sub(vista.controls.target).normalize();
+    const dir = direccion
+      ? new THREE.Vector3(...direccion).normalize()
+      : vista.camera.position.clone().sub(vista.controls.target).normalize();
+    let distancia = (radio * 1.25) / Math.sin(Math.min(fovV, fovH) / 2);
+    if (direccion) {
+      // Con dirección fija se ajusta a lo que mide la zona vista desde ahí (mejor para zonas largas y delgadas).
+      const derecha = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
+      const arriba = new THREE.Vector3().crossVectors(dir, derecha);
+      let ancho = 0, alto = 0, fondo = 0;
+      for (let i = 0; i < 8; i++) {
+        const esquina = new THREE.Vector3(
+          i & 1 ? caja.max.x : caja.min.x, i & 2 ? caja.max.y : caja.min.y, i & 4 ? caja.max.z : caja.min.z).sub(centro);
+        ancho = Math.max(ancho, Math.abs(esquina.dot(derecha)));
+        alto = Math.max(alto, Math.abs(esquina.dot(arriba)));
+        fondo = Math.max(fondo, esquina.dot(dir));
+      }
+      distancia = fondo + 1.15 * Math.max(radioMin, ancho / Math.tan(fovH / 2), alto / Math.tan(fovV / 2));
+    }
     const posFinal = centro.clone().add(dir.multiplyScalar(distancia));
     const posInicial = vista.camera.position.clone();
     const objInicial = vista.controls.target.clone();
@@ -105,7 +123,7 @@ export function crearVisorPractica(contenedor, def) {
       Object.values(piezas).forEach((o) => { o.visible = true; });
       letreros.quitar();
       const zona = def.simulacion?.enfoque ? cajaDe(def.simulacion.enfoque) : cajaTodo;
-      volarA(zona.isEmpty() ? cajaTodo : zona, 0.03);
+      volarA(zona.isEmpty() ? cajaTodo : zona, 0.03, def.simulacion?.direccion);
     },
     /**
      * Muestra el circuito hasta el paso `n`.
@@ -121,7 +139,7 @@ export function crearVisorPractica(contenedor, def) {
       const nuevas = (p?.piezas || []).map((k) => piezas[k]).filter(Boolean);
       // La cámara va a lo nuevo (o a lo que diga el paso con `enfoque`); si no hay nada nuevo, a todo.
       const zona = p?.enfoque ? cajaDe(p.enfoque) : (nuevas.length && n > 0 ? cajaDe(p.piezas) : cajaTodo);
-      volarA(zona.isEmpty() ? cajaTodo : zona);
+      volarA(zona.isEmpty() ? cajaTodo : zona, undefined, p?.direccion);
       if (!conLetrero || !nuevas.length || !p.nuevo) { letreros.quitar(); return; }
       const caja = new THREE.Box3();
       nuevas.forEach((o) => caja.expandByObject(o));

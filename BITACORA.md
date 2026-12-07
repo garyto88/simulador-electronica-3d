@@ -290,3 +290,22 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   (0°, 90°, 180°, 98° en el barrido y 0°: coincide con los tiempos del programa); sin errores en consola;
   regresión de todas las páginas.
 - Sigue: S14, A8. Medir distancia con sensor ultrasónico.
+
+### 2026-12-07 06:35 (hora de Ciudad de México) — S14. A8. Medir distancia con sensor ultrasónico
+
+- `practicas/a8.html` con `js/practicas/a8.js`: HC-SR04 en la orilla de enfrente de la protoboard (j20–j23: VCC, TRIG,
+  ECHO, GND) con los "ojos" hacia afuera; 5V → f20, pin 9 → g21 (TRIG), pin 10 → h22 (ECHO), GND → i23. 6 pasos.
+  El código introduce **delayMicroseconds**, el pulso de 10 µs en TRIG, **pulseIn**, los tipos **long** y **float** y la
+  fórmula `distancia = tiempo × 0.0343 ÷ 2` (se explica la velocidad del sonido y por qué se divide entre 2);
+  el LED "L" avisa si algo está a menos de 10 cm.
+  Preguntas: por qué entre 2, cuánto da 1166 µs (20 cm) y para qué sirve float. Reto: sensor de reversa con el buzzer de A5.
+- Simulación: deslizador "Distancia de la caja" de 3 a 40 cm; en el 3D una **caja de cartón** se mueve sobre una
+  **regla amarilla** de 45 cm y un aro azul (sonido) va y uno naranja (eco) regresa, en cámara lenta. La lectura tiene
+  ± 0.2 cm de variación, como el sensor real, y el monitor serie escribe 2 decimales igual que Serial.print con float.
+- Plantilla: `pasos[i].direccion` y `simulacion.direccion` eligen desde dónde mira la cámara (aquí, de lado para que la
+  regla quede a lo ancho); con dirección fija la cámara se ajusta al tamaño de la zona. Las prácticas anteriores no cambian.
+- `codigos/arduino/a8_distancia_ultrasonico.ino` **compila**. Ya están las 8 prácticas de Arduino; los 8 .ino compilan.
+- Verificación: Chromium a 390 px y 1366 px: capturas de los 6 pasos y de la simulación a 20, 5, 40, 10 y 9 cm
+  (lecturas 20.1, 5.1, 40.1, 10.2 y 9.0 cm; el LED "L" se prende abajo de 10), sin errores en consola; regresión de todas
+  las páginas y de A4 a A7.
+- Sigue: S15, Conoce el ESP32.

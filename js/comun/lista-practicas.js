@@ -12,7 +12,7 @@ export const PRACTICAS = {
     { id: 'a5', numero: 'A5', titulo: 'Alarma con buzzer', resumen: 'Una sirena de dos tonos que suena al presionar un botón.', listo: true },
     { id: 'a6', numero: 'A6', titulo: 'Luz automática con LDR', resumen: 'Un LED que se prende solo cuando oscurece.', listo: true },
     { id: 'a7', numero: 'A7', titulo: 'Mover un servomotor', resumen: 'Mueve el brazo del servo a los ángulos que quieras.', listo: true },
-    { id: 'a8', numero: 'A8', titulo: 'Medir distancia con sensor ultrasónico', resumen: 'Mide en centímetros con el HC-SR04.', listo: false },
+    { id: 'a8', numero: 'A8', titulo: 'Medir distancia con sensor ultrasónico', resumen: 'Mide en centímetros con el HC-SR04.', listo: true },
   ],
   esp32: [],
 };
