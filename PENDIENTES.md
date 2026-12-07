@@ -13,7 +13,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 - [x] **S3. Protoboard por dentro:** vista 3D transparente de las conexiones internas y ejercicio "¿están conectados estos dos puntos?".
 - [x] **S4. Código de colores de resistencias:** resistencia 3D donde se cambian las bandas y se ve el valor, y el ejercicio al revés.
 - [x] **S5. Ley de Ohm y multímetro virtual:** pila, resistencia y LED; deslizadores de voltaje y resistencia; multímetro que mide voltaje y corriente; el LED brilla más o menos y se "quema" si quitas la resistencia.
-- [ ] **S6. Plantilla de práctica** reutilizable: pasos de armado en 3D con "Siguiente", panel de código con explicación por línea, simulación, preguntas y reto.
+- [x] **S6. Plantilla de práctica** reutilizable: pasos de armado en 3D con "Siguiente", panel de código con explicación por línea, simulación, preguntas y reto.
 
 ## Prácticas con Arduino (cada una con su `.ino` en `codigos/arduino/`)
 

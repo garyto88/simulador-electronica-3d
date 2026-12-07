@@ -1,0 +1,422 @@
+// ==========================================================
+// Plantilla de práctica (se usa en todas las prácticas de Arduino y ESP32).
+//
+// Cada práctica es un módulo en js/practicas/<id>.js que exporta un objeto:
+//
+//   {
+//     id: 'a1', placa: 'arduino' | 'esp32', numero: 'A1', titulo, objetivo (1 oración), tiempo,
+//     material: [{ cantidad, nombre, ficha }],      // ficha = id del banco (para foto y enlace)
+//     montaje(ctx) → { nombre: objeto3D, ... }     // arma TODO el circuito (ctx: THREE, M, MM)
+//     pasos: [{ texto, piezas: ['nombre', ...], nuevo: 'letrero corto' }],
+//     codigo: { archivo: 'a1_parpadeo.ino', bloques: [{ titulo, explicacion, lineas: [['código', 'explicación'], ...] }] },
+//     programa: { *setup(A) {...}, *loop(A) {...} },   // traducción a JavaScript (ver arduino-sim.js)
+//     simulacion: {
+//       pines: { 13: 'LED rojo' },                   // pines que se muestran en la lista de estado
+//       alPin(pin, valor, tipo, piezas),             // actualizar el 3D cuando cambia un pin
+//       controles: [{ tipo: 'boton' | 'deslizador', id, etiqueta, min, max, valor }],
+//       leerDigital(pin, estado), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),
+//       reiniciar(piezas),                           // dejar el 3D como al principio
+//       explicacion: 'qué debe pasar',
+//     },
+//     preguntas: [{ pregunta, opciones: [...], correcta: índice, explicacion }],
+//     reto: { texto, pista },
+//   }
+//
+// La página de la práctica solo llama: iniciarPractica(definicion, { raiz: '../' }).
+// Todo lo de texto (material, código, preguntas y la simulación con la lista de pines)
+// funciona aunque el 3D no cargue.
+// ==========================================================
+
+import { iniciarModoProyector } from './ui.js';
+import { crearArduino } from './arduino-sim.js';
+import { FICHAS } from './fichas.js';
+
+const PESTANAS = [
+  ['armar', 'Armar'],
+  ['codigo', 'Código'],
+  ['simular', 'Simular'],
+  ['preguntas', 'Preguntas'],
+];
+
+/** Texto completo del archivo .ino a partir de la definición. */
+export function textoIno(def) {
+  return `${def.codigo.bloques.flatMap((b) => b.lineas.map((l) => l[0])).join('\n')}\n`;
+}
+
+// ---------- Resaltado sencillo de C++ ----------
+const PALABRAS = /\b(void|int|long|unsigned|float|bool|boolean|char|byte|const|if|else|for|while|return|true|false|String)\b/g;
+const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|map|constrain|setup|loop|begin|print|println|attach|write|read)\b(?=\s*\()/g;
+const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5])\b/g;
+function escapar(t) {
+  return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+export function resaltar(linea) {
+  // Separa el comentario (//) del código, sin confundirlo con "//" dentro de un texto.
+  let enTexto = false, corte = -1;
+  for (let i = 0; i < linea.length; i++) {
+    if (linea[i] === '"') enTexto = !enTexto;
+    if (!enTexto && linea[i] === '/' && linea[i + 1] === '/') { corte = i; break; }
+  }
+  const codigo = corte >= 0 ? linea.slice(0, corte) : linea;
+  const comentario = corte >= 0 ? linea.slice(corte) : '';
+  // Los textos entre comillas se separan primero para no colorear lo de adentro.
+  const partes = codigo.split(/("[^"]*")/g).map((p) => {
+    if (p.startsWith('"')) return `<span class="c-texto">${escapar(p)}</span>`;
+    let h = escapar(p);
+    if (/^\s*#/.test(p)) return `<span class="c-directiva">${h}</span>`;
+    h = h.replace(PALABRAS, '<span class="c-palabra">$1</span>')
+      .replace(FUNCIONES, '<span class="c-funcion">$1</span>')
+      .replace(CONSTANTES, '<span class="c-constante">$1</span>')
+      .replace(/\b(\d+(\.\d+)?)\b/g, '<span class="c-numero">$1</span>');
+    return h;
+  });
+  return partes.join('') + (comentario ? `<span class="c-comentario">${escapar(comentario)}</span>` : '');
+}
+
+// ---------- Utilidades de DOM ----------
+function el(etiqueta, atributos = {}, ...hijos) {
+  const e = document.createElement(etiqueta);
+  Object.entries(atributos).forEach(([k, v]) => {
+    if (v === undefined || v === null || v === false) return;
+    if (k === 'class') e.className = v;
+    else if (k === 'html') e.innerHTML = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  });
+  hijos.flat().forEach((h) => { if (h !== null && h !== undefined && h !== false) e.append(h); });
+  return e;
+}
+
+/**
+ * Arma la página de la práctica dentro de <main id="practica">.
+ * @param {object} def   definición de la práctica
+ * @param {object} [op]
+ * @param {string} [op.raiz='../'] ruta a la raíz del sitio desde la página
+ * @param {string} [op.rutaIno]     ruta del .ino si no está en codigos/ (solo la práctica de ejemplo)
+ */
+export function iniciarPractica(def, op = {}) {
+  const raiz = op.raiz ?? '../';
+  iniciarModoProyector(document.getElementById('boton-proyector'));
+  const main = document.getElementById('practica');
+  const carpeta = def.placa === 'esp32' ? 'esp32' : 'arduino';
+  const rutaIno = op.rutaIno ?? `${raiz}codigos/${carpeta}/${def.codigo.archivo}`;
+  document.title = `${def.numero}. ${def.titulo} · Simulador de Electrónica 3D`;
+
+  // ---------- Encabezado ----------
+  const encabezado = el('header', { class: 'practica-encabezado' },
+    el('p', { class: 'practica-numero' }, `Práctica ${def.numero} · ${def.placa === 'esp32' ? 'ESP32' : 'Arduino UNO'}${def.tiempo ? ` · ${def.tiempo}` : ''}`),
+    el('h1', {}, def.titulo),
+    el('p', { class: 'objetivo' }, el('strong', {}, 'Objetivo: '), def.objetivo));
+
+  // ---------- Material ----------
+  const material = el('section', { class: 'material', 'aria-labelledby': 'titulo-material' },
+    el('h2', { id: 'titulo-material' }, 'Material'),
+    el('ul', { class: 'lista-material' }, def.material.map((m) => {
+      const ficha = FICHAS.find((f) => f.id === m.ficha);
+      const foto = ficha?.foto?.url
+        ? el('img', { src: ficha.foto.url, alt: '', loading: 'lazy', decoding: 'async', onerror: (e) => e.target.remove() })
+        : null;
+      const nombre = ficha
+        ? el('a', { href: `${raiz}banco.html#${ficha.id}`, title: 'Ver ficha en el banco de componentes' }, m.nombre)
+        : m.nombre;
+      return el('li', {}, foto, el('span', { class: 'cantidad' }, `${m.cantidad} ×`), el('span', {}, nombre));
+    })));
+
+  // ---------- Escena 3D (compartida por Armar y Simular) ----------
+  const escena = el('div', {
+    class: 'escena-3d escena-practica', id: 'escena-practica',
+    'data-descripcion': `Circuito en 3D de la práctica ${def.numero}: ${def.titulo}`,
+  });
+
+  // ---------- Pestañas ----------
+  const barra = el('div', { class: 'pestanas pestanas-practica', role: 'tablist', 'aria-label': 'Partes de la práctica' });
+  const paneles = {};
+  const botones = {};
+  PESTANAS.forEach(([id, texto]) => {
+    botones[id] = el('button', {
+      type: 'button', role: 'tab', class: 'pestana', id: `tab-${id}`, 'aria-controls': `panel-${id}`,
+      'aria-selected': 'false', onclick: () => irA(id),
+    }, texto);
+    barra.append(botones[id]);
+    paneles[id] = el('section', { class: 'panel', id: `panel-${id}`, role: 'tabpanel', 'aria-labelledby': `tab-${id}`, hidden: true });
+  });
+  barra.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const ids = PESTANAS.map((p) => p[0]);
+    const i = ids.indexOf(actual);
+    const sig = ids[(i + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length];
+    irA(sig);
+    botones[sig].focus();
+  });
+
+  // ---------- 1. Armar ----------
+  let paso = 0;
+  const textoPaso = el('p', { class: 'texto-paso', 'aria-live': 'polite' });
+  const contadorPaso = el('p', { class: 'contador' });
+  const btnAnterior = el('button', { type: 'button', class: 'boton secundario', onclick: () => irAPaso(paso - 1) }, '← Anterior');
+  const btnSiguiente = el('button', {
+    type: 'button', class: 'boton',
+    onclick: () => (paso === def.pasos.length - 1 ? irA('codigo') : irAPaso(paso + 1)),
+  }, 'Siguiente →');
+  paneles.armar.append(contadorPaso, textoPaso, el('div', { class: 'banco-acciones' }, btnAnterior, btnSiguiente));
+
+  function irAPaso(n) {
+    paso = Math.max(0, Math.min(def.pasos.length - 1, n));
+    const p = def.pasos[paso];
+    contadorPaso.textContent = `Paso ${paso + 1} de ${def.pasos.length}`;
+    textoPaso.textContent = p.texto;
+    btnAnterior.disabled = paso === 0;
+    // En el último paso el botón lleva al código.
+    btnSiguiente.textContent = paso === def.pasos.length - 1 ? '¡Listo! Ver el código →' : 'Siguiente →';
+    if (vista3d) vista3d.mostrarPaso(paso);
+  }
+  // Al final del armado se invita a ver el código.
+  const finArmado = el('p', { class: 'nota' }, 'Cuando termines de armar, pasa a ',
+    el('a', { href: '#codigo', onclick: (e) => { e.preventDefault(); irA('codigo'); } }, 'el código'), '.');
+  paneles.armar.append(finArmado);
+
+  // ---------- 2. Código ----------
+  const textoCompleto = textoIno(def);
+  let numLinea = 0;
+  const bloques = def.codigo.bloques.map((b) => el('section', { class: 'bloque-codigo' },
+    el('h3', {}, b.titulo),
+    b.explicacion ? el('p', { class: 'explicacion-bloque' }, b.explicacion) : null,
+    el('ol', { class: 'lineas-codigo', start: String(numLinea + 1) }, b.lineas.map(([codigo, explicacion]) => {
+      numLinea += 1;
+      return el('li', { class: explicacion ? 'linea' : 'linea sin-explicacion' },
+        el('code', { html: resaltar(codigo) || '&nbsp;' }),
+        explicacion ? el('p', { class: 'explicacion-linea' }, explicacion) : null);
+    }))));
+  const avisoCopia = el('span', { class: 'aviso-copia', 'aria-live': 'polite' });
+  paneles.codigo.append(
+    el('div', { class: 'banco-acciones' },
+      el('a', { class: 'boton', href: rutaIno, download: def.codigo.archivo }, `Descargar ${def.codigo.archivo}`),
+      el('button', {
+        type: 'button', class: 'boton secundario',
+        onclick: async () => {
+          try { await navigator.clipboard.writeText(textoCompleto); avisoCopia.textContent = 'Código copiado.'; } catch (e) {
+            avisoCopia.textContent = 'No se pudo copiar: usa el botón Descargar.';
+          }
+        },
+      }, 'Copiar código'),
+      avisoCopia),
+    el('p', { class: 'nota' }, 'Cada línea tiene su explicación debajo. Los textos después de // son comentarios: el Arduino no los lee.'),
+    ...bloques);
+
+  // ---------- 3. Simular ----------
+  const sim = def.simulacion || {};
+  const estado = {};               // valores de los controles (botón presionado, potenciómetro…)
+  const estadoPines = {};
+  const listaPines = el('ul', { class: 'lista-pines' });
+  const monitor = el('pre', { class: 'monitor-serie', 'aria-live': 'off', tabindex: '0' });
+  const lineasMonitor = [];
+  const btnEjecutar = el('button', { type: 'button', class: 'boton', onclick: () => (corriendo ? pausar() : ejecutar()) }, '▶ Ejecutar');
+  const btnReiniciar = el('button', { type: 'button', class: 'boton secundario', onclick: () => reiniciar() }, '↺ Reiniciar');
+  const reloj = el('span', { class: 'reloj-sim' });
+  const controles = el('div', { class: 'controles-sim' });
+  (sim.controles || []).forEach((c) => {
+    if (c.tipo === 'boton') {
+      estado[c.id] = false;
+      const b = el('button', { type: 'button', class: 'boton secundario boton-mantener', 'aria-pressed': 'false' }, c.etiqueta);
+      const poner = (si) => { estado[c.id] = si; b.setAttribute('aria-pressed', si ? 'true' : 'false'); if (vista3d && c.alCambiar) c.alCambiar(si, vista3d.piezas); };
+      // Se mantiene presionado mientras el dedo o el ratón está encima (como un botón real).
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); poner(true); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => b.addEventListener(ev, () => poner(false)));
+      b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); poner(true); } });
+      b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') poner(false); });
+      controles.append(b);
+    } else if (c.tipo === 'deslizador') {
+      estado[c.id] = c.valor ?? c.min ?? 0;
+      const salida = el('output', {}, c.formato ? c.formato(estado[c.id]) : String(estado[c.id]));
+      const input = el('input', {
+        type: 'range', min: c.min ?? 0, max: c.max ?? 1023, step: c.paso ?? 1, value: estado[c.id], id: `control-${c.id}`,
+        oninput: (e) => {
+          estado[c.id] = Number(e.target.value);
+          salida.textContent = c.formato ? c.formato(estado[c.id]) : String(estado[c.id]);
+          if (vista3d && c.alCambiar) c.alCambiar(estado[c.id], vista3d.piezas);
+        },
+      });
+      controles.append(el('div', { class: 'control' }, el('label', { for: `control-${c.id}` }, `${c.etiqueta}: `, salida), input));
+    }
+  });
+  paneles.simular.append(
+    sim.explicacion ? el('p', { class: 'instruccion' }, sim.explicacion) : null,
+    el('div', { class: 'banco-acciones' }, btnEjecutar, btnReiniciar, reloj),
+    controles,
+    el('h3', {}, 'Pines'),
+    listaPines,
+    el('h3', {}, 'Monitor serie'),
+    monitor);
+
+  let arduino = null;
+  let corriendo = false;
+  let ultimo = 0;
+  let idCuadro = 0;
+
+  function textoPin(pin) {
+    const v = estadoPines[pin];
+    const modo = arduino?.pines[pin]?.modo;
+    // Entradas: se muestra lo que lee el Arduino en este momento.
+    if (Number(pin) >= 14 && Number(pin) <= 19 && !v) {
+      return arduino ? `analogRead = ${arduino.A.analogRead(Number(pin))}` : 'sin leer';
+    }
+    if (modo && modo.startsWith('INPUT')) {
+      return `lee ${arduino.A.digitalRead(Number(pin)) ? 'HIGH' : 'LOW'}`;
+    }
+    if (!v) return 'sin cambios';
+    if (v.tipo === 'pwm') return `analogWrite ${v.valor} (${Math.round((v.valor / 255) * 100)} %)`;
+    if (v.tipo === 'tono') return v.valor ? `tono de ${v.valor} Hz` : 'en silencio';
+    if (v.tipo === 'servo') return `servo a ${v.valor}°`;
+    return v.valor ? 'HIGH (5 V)' : 'LOW (0 V)';
+  }
+  function pintarPines() {
+    listaPines.innerHTML = '';
+    Object.entries(sim.pines || {}).forEach(([pin, nombre]) => {
+      const activo = (estadoPines[pin] && estadoPines[pin].valor)
+        || (arduino?.pines[pin]?.modo?.startsWith('INPUT') && arduino.A.digitalRead(Number(pin)));
+      listaPines.append(el('li', { class: activo ? 'activo' : '' },
+        el('strong', {}, `Pin ${pinNombre(pin)}`), ` · ${nombre}: `, textoPin(pin)));
+    });
+  }
+  const pinNombre = (p) => (Number(p) >= 14 && Number(p) <= 19 ? `A${Number(p) - 14}` : p);
+
+  function crear() {
+    arduino = crearArduino({
+      programa: def.programa,
+      alCambiarPin(pin, valor, tipo) {
+        estadoPines[pin] = { valor, tipo };
+        if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estado);
+      },
+      leerDigital: (pin) => (sim.leerDigital ? sim.leerDigital(pin, estado) : undefined),
+      leerAnalogico: (pin) => (sim.leerAnalogico ? sim.leerAnalogico(pin, estado) : 0),
+      pulseIn: (pin, nivel) => (sim.pulseIn ? sim.pulseIn(pin, nivel, estado) : 0),
+      alImprimir(t) {
+        lineasMonitor.push(t);
+        if (lineasMonitor.length > 60) lineasMonitor.shift();
+        monitor.textContent = lineasMonitor.join('\n');
+        monitor.scrollTop = monitor.scrollHeight;
+      },
+    });
+  }
+  function cuadro(ahora) {
+    if (!corriendo) return;
+    const dt = Math.min(100, ahora - ultimo);
+    ultimo = ahora;
+    arduino.avanzar(dt);
+    pintarPines();
+    reloj.textContent = `Tiempo: ${(arduino.reloj / 1000).toFixed(1)} s`;
+    idCuadro = requestAnimationFrame(cuadro);
+  }
+  function ejecutar() {
+    if (!arduino) crear();
+    corriendo = true;
+    btnEjecutar.textContent = '⏸ Pausa';
+    ultimo = performance.now();
+    idCuadro = requestAnimationFrame(cuadro);
+  }
+  function pausar() {
+    corriendo = false;
+    cancelAnimationFrame(idCuadro);
+    btnEjecutar.textContent = '▶ Ejecutar';
+  }
+  function reiniciar() {
+    pausar();
+    arduino = null;
+    Object.keys(estadoPines).forEach((k) => delete estadoPines[k]);
+    lineasMonitor.length = 0;
+    monitor.textContent = '(Aquí aparece lo que el programa manda con Serial.println)';
+    reloj.textContent = 'Tiempo: 0.0 s';
+    if (vista3d && sim.reiniciar) sim.reiniciar(vista3d.piezas);
+    pintarPines();
+  }
+
+  // ---------- 4. Preguntas y reto ----------
+  let aciertos = 0, contestadas = 0;
+  const marcador = el('p', { class: 'contador', 'aria-live': 'polite' });
+  const actualizarMarcador = () => {
+    marcador.textContent = `Contestadas: ${contestadas} de ${def.preguntas.length} · Correctas: ${aciertos}`;
+  };
+  const preguntas = def.preguntas.map((q, i) => {
+    const retro = el('p', { class: 'retro', hidden: true });
+    const nombre = `pregunta-${i}`;
+    const opciones = q.opciones.map((texto, k) => el('label', { class: 'opcion' },
+      el('input', {
+        type: 'radio', name: nombre, value: String(k),
+        onchange: () => {
+          if (campo.dataset.contestada) return;
+          campo.dataset.contestada = 'si';
+          contestadas += 1;
+          const bien = k === q.correcta;
+          if (bien) aciertos += 1;
+          campo.querySelectorAll('input').forEach((inp) => { inp.disabled = true; });
+          campo.querySelectorAll('.opcion')[q.correcta].classList.add('correcta');
+          if (!bien) campo.querySelectorAll('.opcion')[k].classList.add('incorrecta');
+          retro.hidden = false;
+          retro.className = `retro ${bien ? 'bien' : 'mal'}`;
+          retro.textContent = `${bien ? '✔ ¡Correcto!' : `✘ La respuesta es: ${q.opciones[q.correcta]}.`} ${q.explicacion}`;
+          actualizarMarcador();
+        },
+      }),
+      el('span', {}, texto)));
+    const campo = el('fieldset', { class: 'pregunta-campo' },
+      el('legend', {}, `${i + 1}. ${q.pregunta}`), ...opciones, retro);
+    return campo;
+  });
+  actualizarMarcador();
+  paneles.preguntas.append(
+    marcador, ...preguntas,
+    def.reto ? el('section', { class: 'reto' },
+      el('h3', {}, '🏆 Reto extra'),
+      el('p', {}, def.reto.texto),
+      def.reto.pista ? el('details', {}, el('summary', {}, 'Ver una pista'), el('p', {}, def.reto.pista)) : null) : null);
+
+  // ---------- Armar la página ----------
+  const enlaceLista = el('p', { class: 'volver' },
+    el('a', { href: `${raiz}${carpeta === 'esp32' ? 'esp32' : 'arduino'}.html` }, `← Todas las prácticas de ${carpeta === 'esp32' ? 'ESP32' : 'Arduino'}`));
+  main.append(enlaceLista, encabezado, material,
+    el('div', { class: 'practica-cuerpo' },
+      el('div', { class: 'practica-visor' }, escena),
+      el('div', { class: 'practica-paneles' }, barra, ...Object.values(paneles))));
+
+  // ---------- Cambiar de pestaña ----------
+  let actual = null;
+  function irA(id) {
+    if (!paneles[id]) id = 'armar';
+    actual = id;
+    PESTANAS.forEach(([p]) => {
+      botones[p].setAttribute('aria-selected', p === id ? 'true' : 'false');
+      paneles[p].hidden = p !== id;
+    });
+    // El 3D solo se ve al armar y al simular.
+    const con3d = id === 'armar' || id === 'simular';
+    escena.parentElement.hidden = !con3d;
+    main.querySelector('.practica-cuerpo').classList.toggle('sin-visor', !con3d);
+    if (id !== 'simular') pausar();
+    if (vista3d) {
+      if (id === 'simular') vista3d.mostrarPaso(def.pasos.length - 1, false);
+      else if (id === 'armar') { if (sim.reiniciar) sim.reiniciar(vista3d.piezas); vista3d.mostrarPaso(paso); }
+    }
+    if (history.replaceState) history.replaceState(null, '', `#${id}`);
+  }
+
+  // ---------- 3D (se carga aparte) ----------
+  let vista3d = null;
+  irAPaso(0);
+  reiniciar();
+  irA(location.hash.slice(1) || 'armar');
+
+  import('./practica3d.js')
+    .then(({ crearVisorPractica }) => {
+      vista3d = crearVisorPractica(escena, def);
+      if (!vista3d) return;
+      if (sim.reiniciar) sim.reiniciar(vista3d.piezas);
+      irA(actual);
+    })
+    .catch((e) => {
+      console.warn(e);
+      escena.append(el('div', { class: 'escena-aviso' },
+        'No se pudo cargar el circuito 3D (revisa tu conexión). Los pasos, el código, la simulación de los pines y las preguntas funcionan igual.'));
+    });
+
+  return { irA, irAPaso };
+}

@@ -134,3 +134,31 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   9 V con 220 Ω y con 470 Ω; sin errores en consola ni desplazamiento horizontal. Reacomodé la escena 3D varias veces
   (pila acostada enfrente, puntas inclinadas hacia afuera) hasta que la resistencia y el LED se vieran bien en el celular.
 - Sigue: S6, plantilla de práctica reutilizable.
+
+### 2026-12-07 03:08 (hora de Ciudad de México) — S6. Plantilla de práctica
+
+- **Cómo se hace una práctica nueva** (para las siguientes sesiones):
+  1. Copiar `js/practicas/ejemplo.js` a `js/practicas/<id>.js` y llenarlo: objetivo, material (con el id del banco para
+     que salga la foto), `montaje()` (arma todo el circuito 3D), `pasos` (qué piezas aparecen en cada paso y su letrero),
+     `codigo` (bloques con cada línea y su explicación), `programa` (traducción a JavaScript con `yield A.delay(ms)`),
+     `simulacion` (pines, controles, qué hacer en el 3D cuando cambia un pin), 3 `preguntas` y el `reto`.
+  2. Copiar `pruebas/practica-ejemplo.html` a `practicas/<id>.html` y cambiar el import (sin `rutaIno`).
+  3. `node herramientas/generar-ino.mjs` escribe el `.ino` en `codigos/arduino/` o `codigos/esp32/` desde la definición
+     (así el código de la página y el descargable son idénticos; `--revisar` comprueba que estén al día).
+  4. `herramientas/compilar.sh` compila todos los `.ino` con arduino-cli (las instrucciones para instalarlo están en el archivo).
+- Archivos nuevos:
+  - `js/comun/practica.js`: arma la página con encabezado (número, placa, tiempo, objetivo), material con fotos y enlaces
+    al banco, escena 3D, y 4 pestañas: **Armar** (paso a paso con Anterior/Siguiente y letrero amarillo en lo nuevo),
+    **Código** (resaltado de C++, cada línea con su explicación, explicación por bloque, Descargar .ino y Copiar),
+    **Simular** (Ejecutar/Pausa/Reiniciar, reloj, botones que se mantienen presionados, deslizadores, estado de cada pin
+    y monitor serie) y **Preguntas** (3 de opción múltiple con explicación y marcador, y el reto extra con pista).
+    La pestaña queda en la dirección (`#codigo`, `#simular`) para proyectar directo.
+  - `js/comun/practica3d.js`: escena 3D que muestra el circuito hasta el paso actual.
+  - `js/comun/arduino-sim.js`: Arduino simulado con reloj virtual (pinMode, digitalWrite/Read, analogWrite/Read, delay,
+    millis, map, constrain, tone, pulseIn, Serial, Servo). Un loop sin delay no congela la página.
+  - `js/practicas/ejemplo.js` + `pruebas/practica-ejemplo.html`: práctica de prueba (botón en el pin 2 y LED "L").
+- Verificación: arduino-cli 1.1.1 con el núcleo arduino:avr 1.8.8 se pudo instalar y el `.ino` de ejemplo compila para Arduino UNO.
+  En Chromium a 390 px y 1366 px: los 4 pasos, el código (13 líneas), descarga del .ino, simulación manteniendo presionado
+  el botón (el pin 2 lee LOW y el LED "L" enciende), preguntas con su retroalimentación; sin errores en consola.
+  Ajusté para celular: material en 2 columnas, pestañas en 4 columnas sin cortar, y en el último paso el botón lleva al código.
+- Sigue: S7 (A1. Encender y apagar un LED) y la página `arduino.html` con la lista de prácticas.
