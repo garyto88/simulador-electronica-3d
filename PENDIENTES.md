@@ -23,7 +23,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 - [x] **S10. A4. Potenciómetro que controla el brillo de un LED**
 - [x] **S11. A5. Alarma con buzzer**
 - [x] **S12. A6. Luz automática con LDR**
-- [ ] **S13. A7. Mover un servomotor**
+- [x] **S13. A7. Mover un servomotor**
 - [ ] **S14. A8. Medir distancia con sensor ultrasónico**
 
 ## Apartado exclusivo de ESP32 (cada una con su `.ino` en `codigos/esp32/`)

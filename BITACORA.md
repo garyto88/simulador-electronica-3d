@@ -270,3 +270,23 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: Chromium a 390 px y 1366 px: capturas de los 8 pasos, luz en 75, 30, 50 y 49 %, LDR tapada y destapada;
   sin errores en consola ni desplazamiento horizontal; regresión de todas las páginas y de A4 y A5.
 - Sigue: S13, A7. Mover un servomotor.
+
+### 2026-12-07 06:26 (hora de Ciudad de México) — S13. A7. Mover un servomotor
+
+- `practicas/a7.html` con `js/practicas/a7.js`: servo SG90 **sin protoboard**, con 3 cables macho–macho metidos en su
+  conector (café → GND, rojo → 5V, naranja → pin ~9). 5 pasos, con la advertencia de no girar el brazo con la mano y de
+  usar fuente aparte si el Arduino se reinicia o el servo tiembla.
+  El código introduce **#include y bibliotecas**, el tipo **Servo**, `attach`, `write` y un **for que cuenta hacia atrás**
+  (`angulo--`) para regresar despacio de 180° a 0°.
+  Preguntas: qué hace write(90), para qué el #include y qué pasa con delay(30) en el for. Reto: controlar el servo con un
+  potenciómetro (map de 0–1023 a 0–180, enlaza con A4).
+- Simulación: el brazo se mueve a la **velocidad real del SG90** (unos 0.1 s por cada 60°) y encima del servo hay un
+  **transportador amarillo** con 0°, 45°, 90°, 135° y 180° para leer el ángulo; la cámara se acerca a él al simular.
+- `codigos/arduino/a7_servomotor.ino` **compila** (necesita la biblioteca Servo; agregué `arduino-cli lib install Servo`
+  a las instrucciones de `herramientas/compilar.sh`). Los 7 .ino compilan.
+- Modelos: `M.cable` acepta `entradaHasta` (dirección en que entra la punta) para conectores con los hoyos de lado,
+  como el del servo. Sin esa opción los cables quedan exactamente igual que antes (lo comprobé con capturas de A4).
+- Verificación: Chromium a 390 px y 1366 px: capturas de los 5 pasos y de la simulación a 0.5, 1.5, 2.5, 4.2 y 6 s
+  (0°, 90°, 180°, 98° en el barrido y 0°: coincide con los tiempos del programa); sin errores en consola;
+  regresión de todas las páginas.
+- Sigue: S14, A8. Medir distancia con sensor ultrasónico.

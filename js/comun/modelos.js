@@ -855,6 +855,7 @@ export const COLORES_CABLE = {
 };
 /**
  * @param {THREE.Vector3} desde  entrada del agujero (p. ej. pb.userData.hoyo('a', 3))
+ * (op.entradaHasta: dirección en que entra la punta de `hasta`; por omisión, hacia abajo)
  * @param {THREE.Vector3} hasta
  * @param {string|number} [color='rojo']
  * @param {object} [op]
@@ -869,21 +870,31 @@ export function cable(desde, hasta, color = 'rojo', op = {}) {
   const CARCASA = 12 * MM;
   const distancia = desde.distanceTo(hasta);
   const altura = op.altura ?? Math.max(10 * MM, distancia * 0.35);
+  const ABAJO = new THREE.Vector3(0, -1, 0);
+  // Dirección en que entra cada punta: hacia abajo (protoboard, pines del Arduino)
+  // o la que diga op.entradaHasta (p. ej. el conector del servo, que tiene los hoyos de lado).
+  const dirHasta = op.entradaHasta ? op.entradaHasta.clone().normalize() : ABAJO;
 
-  // Carcasas negras y puntas metálicas en cada extremo.
-  [desde, hasta].forEach((p) => {
+  // Carcasas negras y puntas metálicas en cada extremo; regresa de dónde sale el alambre.
+  const extremo = (p, d) => {
     const carcasa = new THREE.Mesh(new THREE.BoxGeometry(2.5 * MM, CARCASA, 2.5 * MM), MAT.plasticoNegro);
-    carcasa.position.set(p.x, p.y + 0.4 * MM + CARCASA / 2, p.z);
     const punta = new THREE.Mesh(new THREE.BoxGeometry(0.64 * MM, prof + 0.6 * MM, 0.64 * MM), MAT.dorado);
-    punta.position.set(p.x, p.y - prof / 2 + 0.3 * MM, p.z);
+    const giro = new THREE.Quaternion().setFromUnitVectors(ABAJO, d);
+    carcasa.quaternion.copy(giro);
+    punta.quaternion.copy(giro);
+    carcasa.position.copy(p).addScaledVector(d, -(0.4 * MM + CARCASA / 2));
+    punta.position.copy(p).addScaledVector(d, prof / 2 - 0.3 * MM);
     g.add(carcasa, punta);
-  });
-  // Alambre forrado: sale de arriba de cada carcasa y hace un arco.
-  const a = desde.clone(); a.y += 0.4 * MM + CARCASA;
-  const b = hasta.clone(); b.y += 0.4 * MM + CARCASA;
+    return p.clone().addScaledVector(d, -(0.4 * MM + CARCASA));
+  };
+  // Alambre forrado: sale de atrás de cada carcasa y hace un arco.
+  const a = extremo(desde, ABAJO);
+  const b = extremo(hasta, dirHasta);
   const arriba = Math.max(a.y, b.y) + altura;
-  const curva = new THREE.CubicBezierCurve3(
-    a, new THREE.Vector3(a.x, arriba, a.z), new THREE.Vector3(b.x, arriba, b.z), b);
+  const controlB = dirHasta === ABAJO
+    ? new THREE.Vector3(b.x, arriba, b.z)
+    : b.clone().addScaledVector(dirHasta, -altura).setY(b.y + (arriba - b.y) * 0.6);
+  const curva = new THREE.CubicBezierCurve3(a, new THREE.Vector3(a.x, arriba, a.z), controlB, b);
   g.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 48, 0.8 * MM, 10), matForro));
   g.userData = { nombre: 'Cable', pines: {} };
   return g;
