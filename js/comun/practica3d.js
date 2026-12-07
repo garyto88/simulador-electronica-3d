@@ -6,6 +6,8 @@
 //   pasos[i].enfoque = ['pieza', ...]   qué mostrar en ese paso
 //   simulacion.enfoque = ['pieza', ...] qué mostrar al simular
 //   encuadre = [cx, cy, cz, ancho, alto, fondo] (mm) vista inicial
+// Los controles de la simulación reciben este visor como tercer dato:
+//   alCambiar(valor, piezas, visor) → visor.iluminacion(0..1) oscurece el cuarto.
 // ==========================================================
 
 import { crearEscena, THREE } from './escena3d.js';
@@ -78,6 +80,18 @@ export function crearVisorPractica(contenedor, def) {
     return caja;
   }
 
+  // Luces de la escena (no las de los LEDs) para simular un cuarto oscuro.
+  const lucesEscena = vista.scene.children.filter((o) => o.isLight).map((l) => [l, l.intensity]);
+  const fondoOriginal = vista.renderer.getClearColor(new THREE.Color());
+  const fondoNoche = new THREE.Color(0x0b1420);
+  const fondo = new THREE.Color();
+  /** f = 1: luz normal; f = 0: casi oscuro (los LEDs encendidos se notan más). */
+  function iluminacion(f) {
+    const k = Math.max(0, Math.min(1, f));
+    lucesEscena.forEach(([l, base]) => { l.intensity = base * (0.08 + 0.92 * k * k); });
+    vista.renderer.setClearColor(fondo.copy(fondoNoche).lerp(fondoOriginal, k), 1);
+  }
+
   // Piezas con animación propia (las ondas del buzzer, por ejemplo): se llaman en cada cuadro.
   const animadas = Object.values(piezas).filter((o) => typeof o.userData?.actualizar === 'function');
   if (animadas.length) vista.animar((dt, t) => animadas.forEach((o) => o.userData.actualizar(dt, t)));
@@ -85,6 +99,7 @@ export function crearVisorPractica(contenedor, def) {
   return {
     vista,
     piezas,
+    iluminacion,
     /** Vista para simular: lo que diga `simulacion.enfoque` (o todo el circuito). */
     mostrarSimulacion() {
       Object.values(piezas).forEach((o) => { o.visible = true; });
@@ -98,6 +113,7 @@ export function crearVisorPractica(contenedor, def) {
      * @param {boolean} [conLetrero=true] poner el letrero de lo nuevo
      */
     mostrarPaso(n, conLetrero = true) {
+      iluminacion(1);
       Object.entries(piezas).forEach(([nombre, obj]) => {
         obj.visible = (aparece[nombre] ?? 0) <= n;
       });

@@ -496,8 +496,13 @@ export function buzzer() {
 // ==========================================================
 // LDR (fotorresistencia) de 5 mm
 // ==========================================================
-/** Pines: a y b (no tiene polaridad). */
-export function ldr() {
+/**
+ * Pines: a y b (no tiene polaridad).
+ * @param {object} [op]
+ * @param {number} [op.separacion=3.4] distancia entre patitas en mm (2.54 = hoyos vecinos de la protoboard)
+ */
+export function ldr(op = {}) {
+  const S = (op.separacion ?? 3.4) / 2;
   const g = new THREE.Group();
   const H = 14;
   // Cara de arriba con la pista en zigzag (material sensible a la luz).
@@ -528,10 +533,10 @@ export function ldr() {
     color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0.05,
   }), 0, H + 1.1, 0, 40);
   g.add(cuerpo, cara, resina);
-  g.add(cajasUnidas([pata(H, -1.7, 0, 0.45), pata(H, 1.7, 0, 0.45)], MAT.metal));
+  g.add(cajasUnidas([pata(H, -S, 0, 0.45), pata(H, S, 0, 0.45)], MAT.metal));
   g.userData = {
     nombre: 'Fotorresistencia (LDR)',
-    pines: { a: new THREE.Vector3(-1.7 * MM, 0, 0), b: new THREE.Vector3(1.7 * MM, 0, 0) },
+    pines: { a: new THREE.Vector3(-S * MM, 0, 0), b: new THREE.Vector3(S * MM, 0, 0) },
   };
   return g;
 }

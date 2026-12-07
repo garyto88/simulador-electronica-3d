@@ -13,7 +13,7 @@
 //     simulacion: {
 //       pines: { 13: 'LED rojo' } o [[13, 'LED rojo'], ...], // pines que se muestran en la lista de estado
 //       alPin(pin, valor, tipo, piezas),             // actualizar el 3D cuando cambia un pin
-//       controles: [{ tipo: 'boton' | 'deslizador', id, etiqueta, min, max, valor }],
+//       controles: [{ tipo: 'boton' | 'deslizador', id, etiqueta, min, max, valor, formato(v), alCambiar(v, piezas, visor) }],
 //       leerDigital(pin, estado), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),
 //       reiniciar(piezas),                           // dejar el 3D como al principio
 //       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
@@ -219,7 +219,7 @@ export function iniciarPractica(def, op = {}) {
     if (c.tipo === 'boton') {
       estado[c.id] = false;
       const b = el('button', { type: 'button', class: 'boton secundario boton-mantener', 'aria-pressed': 'false' }, c.etiqueta);
-      const poner = (si) => { estado[c.id] = si; b.setAttribute('aria-pressed', si ? 'true' : 'false'); if (vista3d && c.alCambiar) c.alCambiar(si, vista3d.piezas); };
+      const poner = (si) => { estado[c.id] = si; b.setAttribute('aria-pressed', si ? 'true' : 'false'); if (vista3d && c.alCambiar) c.alCambiar(si, vista3d.piezas, vista3d); };
       // Se mantiene presionado mientras el dedo o el ratón está encima (como un botón real).
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); poner(true); });
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => b.addEventListener(ev, () => poner(false)));
@@ -234,7 +234,7 @@ export function iniciarPractica(def, op = {}) {
         oninput: (e) => {
           estado[c.id] = Number(e.target.value);
           salida.textContent = c.formato ? c.formato(estado[c.id]) : String(estado[c.id]);
-          if (vista3d && c.alCambiar) c.alCambiar(estado[c.id], vista3d.piezas);
+          if (vista3d && c.alCambiar) c.alCambiar(estado[c.id], vista3d.piezas, vista3d);
         },
       });
       controles.append(el('div', { class: 'control' }, el('label', { for: `control-${c.id}` }, `${c.etiqueta}: `, salida), input));
@@ -494,7 +494,11 @@ export function iniciarPractica(def, op = {}) {
     main.querySelector('.practica-cuerpo').classList.toggle('sin-visor', !con3d);
     if (id !== 'simular') pausar();
     if (vista3d) {
-      if (id === 'simular') vista3d.mostrarSimulacion();
+      if (id === 'simular') {
+        vista3d.mostrarSimulacion();
+        // El 3D toma la posición actual de los controles (perilla, luz del cuarto…).
+        (sim.controles || []).forEach((c) => c.alCambiar && c.alCambiar(estado[c.id], vista3d.piezas, vista3d));
+      }
       else if (id === 'armar') { if (sim.reiniciar) sim.reiniciar(vista3d.piezas); vista3d.mostrarPaso(paso); }
     }
     if (history.replaceState) history.replaceState(null, '', `#${id}`);

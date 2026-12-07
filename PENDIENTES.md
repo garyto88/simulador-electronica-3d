@@ -22,7 +22,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 - [x] **S9. A3. Botón que enciende un LED**
 - [x] **S10. A4. Potenciómetro que controla el brillo de un LED**
 - [x] **S11. A5. Alarma con buzzer**
-- [ ] **S12. A6. Luz automática con LDR**
+- [x] **S12. A6. Luz automática con LDR**
 - [ ] **S13. A7. Mover un servomotor**
 - [ ] **S14. A8. Medir distancia con sensor ultrasónico**
 

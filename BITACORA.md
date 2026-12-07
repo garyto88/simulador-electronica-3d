@@ -251,3 +251,22 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Nota: el texto del paso 7 explica que con un buzzer **activo** también suena, pero los dos tonos se oyen casi iguales
   (sigue pendiente la pregunta de qué buzzer traen los kits).
 - Sigue: S12, A6. Luz automática con LDR.
+
+### 2026-12-07 06:20 (hora de Ciudad de México) — S12. A6. Luz automática con LDR
+
+- `practicas/a6.html` con `js/practicas/a6.js`: LED como en A1 (pin 13) y **divisor de voltaje**: LDR en f20–f21,
+  resistencia de 10 kΩ (café, negro, naranja) de g21 a g25, 5V → j20, A0 → i21 (la unión) y GND → j25. 8 pasos.
+  El código introduce una **constante UMBRAL = 400**, el signo **<** y la idea de calibrar con el monitor serie.
+  Preguntas: qué pasa con la lectura con más luz, para qué el umbral y para qué la resistencia de 10 kΩ.
+  Reto: luz de noche que brilla más entre más oscuro (pin ~9, map al revés y analogWrite, como en A4).
+- Simulación con un modelo realista de LDR (tipo GL5528: unos 15 kΩ con 10 lux): deslizador "Luz del cuarto" de 0 a 100 %
+  (de 0.1 a 1000 lux, con nombre: noche oscura, poca luz, cuarto con luz…) y botón para **tapar la LDR con el dedo**
+  (aparece una tapa oscura encima). Lecturas: cuarto con luz ≈ 787, 50 % ≈ 409 (apagado), 49 % ≈ 393 (prende), tapada ≈ 77.
+- Mejoras a la plantilla: los controles reciben el visor 3D (`alCambiar(valor, piezas, visor)`) y `visor.iluminacion(0..1)`
+  **oscurece la escena** (luces y fondo), así el LED encendido se luce de noche; al volver a "Armar" la luz regresa a normal
+  y al entrar a "Simular" el 3D toma la posición actual de los controles (también arregla la perilla de A4 tras reiniciar).
+  El modelo de la LDR acepta `separacion` para que sus patitas entren en hoyos vecinos.
+- `codigos/arduino/a6_luz_automatica_ldr.ino` **compila** (los 6 .ino compilan).
+- Verificación: Chromium a 390 px y 1366 px: capturas de los 8 pasos, luz en 75, 30, 50 y 49 %, LDR tapada y destapada;
+  sin errores en consola ni desplazamiento horizontal; regresión de todas las páginas y de A4 y A5.
+- Sigue: S13, A7. Mover un servomotor.
