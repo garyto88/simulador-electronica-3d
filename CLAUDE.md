@@ -34,6 +34,19 @@ La terminal no puede descargar archivos de internet. Para fotos reales:
 - Si la foto no carga, la página debe seguir funcionando (texto alternativo).
 - Nunca fotos de personas.
 
+## Habilidades (skills) disponibles
+
+Al empezar la sesión, revisa la lista de habilidades (skills) que tienes disponibles. Si están, **cárgalas con la herramienta Skill antes de trabajar** en lo que corresponda y sigue sus indicaciones:
+
+- `anthropic-skills:despiece-3d` — modelos 3D con three.js que se arman y desarman pieza por pieza.
+- `anthropic-skills:frontend-design` — diseño visual cuidado de las páginas.
+- `anthropic-skills:motion-web` y `anthropic-skills:motion-design` — animaciones y transiciones.
+- `anthropic-skills:systematic-debugging` — cuando algo falle, encontrar la causa antes de corregir.
+- `anthropic-skills:verification-before-completion` — verificar antes de marcar un pendiente como terminado.
+- Si aparece alguna otra habilidad que sirva para este proyecto (por ejemplo, una de Vercel o de otro proveedor para construir escenas 3D, interfaces o animaciones), úsala también.
+- Si una habilidad no está disponible, continúa normalmente; no es un error.
+- Anota en la bitácora qué habilidades usaste.
+
 ## Flujo obligatorio de cada sesión
 
 1. **Fecha límite:** si la fecha y hora actual es posterior al **10 de diciembre de 2026, 13:00 (hora de Ciudad de México)**,
