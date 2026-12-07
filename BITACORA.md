@@ -752,3 +752,24 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   tono continuo de 1500 Hz. Sin errores en consola ni desplazamiento horizontal; regresión de las 32 páginas sin errores.
 - Con esto quedan hechas todas las prácticas nuevas (S28–S37).
 - Sigue: S25. Retos (modo examen).
+
+### 2026-12-07 16:36 (hora de Ciudad de México) — S25a. Retos: examen de opción múltiple
+
+- Habilidades: `verification-before-completion` y `motion-web` (solo transiciones cortas de CSS en las opciones y la
+  barra de avance, que se quitan con "reducir movimiento").
+- Dividí S25 en S25a (examen) y S25b (encuentra el error), como pide CLAUDE.md para pendientes grandes.
+- `retos.html` + `js/retos.js`: el examen junta solo las preguntas de **todas** las prácticas listas (A1–A16 y
+  E1–E9, 75 preguntas) más 12 nuevas de los módulos básicos (`js/retos-preguntas.js`: protoboard, código de colores,
+  ley de Ohm y multímetro, componentes y ESP32). Total: 87.
+  Se elige tema (Arduino 58, ESP32 29 o Todo 87) y 5, 10 o 20 preguntas; salen al azar y con las opciones en otro orden.
+  Por omisión es **modo examen** (las respuestas se ven hasta el final); con la casilla "modo práctica" se ve si acertaste
+  en cada pregunta. Al final: calificación de 0 a 10, repaso de cada pregunta con la explicación y un enlace a su
+  práctica, y botones "Repetir las que fallé" y "Hacer otro examen".
+- Con 8 o más se marca el módulo "Retos" en el avance (agregué `mod-retos` a `MODULOS_AVANCE`, así que el total del
+  menú sube en 1). La tarjeta del menú ya está activa; su texto habla solo del examen hasta que esté S25b.
+- Verificación: Chromium a 390 px y 1366 px: el banco tiene 87 preguntas sin errores (respuesta correcta dentro de las
+  opciones y con explicación) y, después de mezclar, la respuesta correcta sigue siendo la misma en las 87; en modo
+  examen no se muestra nada al contestar; el final muestra calificación y 5 renglones de repaso; en modo práctica se
+  marcan la correcta y la incorrecta. Quité una pregunta básica que repetía una de A4. Sin errores en consola ni
+  desplazamiento horizontal; regresión de las 33 páginas sin errores.
+- Sigue: S25b. Encuentra el error.

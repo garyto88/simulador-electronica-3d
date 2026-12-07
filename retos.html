@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retos (modo examen) · Simulador de Electrónica 3D</title>
+  <meta name="description" content="Examen de opción múltiple con calificación sobre las prácticas de Arduino y ESP32 y los módulos básicos de electrónica.">
+  <meta name="theme-color" content="#0b6e4f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Cpath d='M11 9a5 5 0 0 1 10 0v9H11z' fill='%23f2a900'/%3E%3Cpath d='M14 19v8M18 19v6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="index.html" aria-label="Volver al menú principal">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff" opacity=".15"/><path d="M19 9l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Menú</span>
+      </a>
+      <button type="button" class="boton secundario" id="boton-proyector" aria-pressed="false"
+        title="Letra más grande y más contraste para el proyector">Modo proyector</button>
+    </div>
+  </header>
+
+  <main class="contenedor banco retos-pagina" id="retos">
+    <h1>Retos (modo examen)</h1>
+    <p class="intro">Ponte a prueba con preguntas de opción múltiple de las prácticas y los módulos.
+      Al final ves tu calificación y repasas las que fallaste. Con 8 o más, el módulo se marca como terminado.</p>
+    <section class="tarjeta-examen" id="examen" aria-live="polite">
+      <noscript>Para hacer el examen necesitas activar JavaScript.</noscript>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Tu avance se guarda solo en este dispositivo.</p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { iniciarModoProyector } from './js/comun/ui.js';
+    import { iniciarRetos } from './js/retos.js';
+    iniciarModoProyector(document.getElementById('boton-proyector'));
+    iniciarRetos(document.getElementById('retos'));
+  </script>
+</body>
+</html>

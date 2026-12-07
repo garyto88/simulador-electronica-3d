@@ -49,9 +49,9 @@ export const SECCIONES = [
     titulo: 'Evalúa y planea',
     modulos: [
       {
-        id: 'retos', pagina: 'retos.html', listo: false, icono: 'retos',
+        id: 'retos', pagina: 'retos.html', listo: true, icono: 'retos',
         titulo: 'Retos (modo examen)',
-        texto: 'Encuentra el error en el circuito y contesta preguntas con calificación.',
+        texto: 'Contesta preguntas de opción múltiple y obtén tu calificación.',
       },
       {
         id: 'guia', pagina: 'guia.html', listo: false, icono: 'guia',

@@ -16,6 +16,7 @@ export const MODULOS_AVANCE = [
   { id: 'mod-resistencias', titulo: 'Código de colores', pagina: 'resistencias.html' },
   { id: 'mod-ohm', titulo: 'Ley de Ohm y multímetro', pagina: 'ohm.html' },
   { id: 'mod-esp32', titulo: 'Conoce el ESP32', pagina: 'esp32.html' },
+  { id: 'mod-retos', titulo: 'Retos (modo examen)', pagina: 'retos.html' }, // se marca solo al sacar 8 o más
 ];
 
 /** Todo lo que cuenta: los módulos y las prácticas que ya están listas. */
