@@ -329,7 +329,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   consola ni desplazamiento horizontal; regresión de todas las páginas.
 - Sigue: S16, E1. Parpadeo de LED con ESP32 (habrá que adaptar la plantilla para la placa ESP32 y el núcleo esp32 de arduino-cli).
 
-### 2026-12-07 06:46 (hora de Ciudad de México) — S16. E1. Parpadeo de LED con ESP32
+### 2026-12-07 06:45 (hora de Ciudad de México) — S16. E1. Parpadeo de LED con ESP32
 
 - `practicas/e1.html` con `js/practicas/e1.js`: el ESP32 DevKit cruza el canal (filas b e i, del 3V3 en la columna 2
   al D23 en la 16; solo queda libre la fila j). LED rojo con 220 Ω a la derecha de la placa: j6 (GPIO 4) → j20,
@@ -346,7 +346,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   enlaces de regreso a esp32.html y descarga del .ino; sin errores en consola; regresión de todas las páginas.
 - Sigue: S17, E2. Sensor táctil.
 
-### 2026-12-07 06:53 (hora de Ciudad de México) — S17. E2. Sensor táctil
+### 2026-12-07 06:48 (hora de Ciudad de México) — S17. E2. Sensor táctil
 
 - `practicas/e2.html` con `js/practicas/e2.js`: ESP32 como en E1; LED rojo en el **GPIO 23** (j16 → j20, 220 Ω g20–g24,
   LED i24/i25, j25 → GND) y un cable del **GPIO 4 (T0)** (j6) a un **cuadro de papel aluminio** pegado en la mesa. 6 pasos.
