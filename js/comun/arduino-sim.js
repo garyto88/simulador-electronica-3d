@@ -29,6 +29,8 @@ export const LOW = 0;
  * @param {(pin) => number} [op.leerAnalogico] regresa 0 a 1023
  * @param {(pin, nivel, ms) => number} [op.pulseIn] duración del pulso en µs
  * @param {(texto) => void} [op.alImprimir]
+ * @param {'arduino'|'esp32'} [op.placa='arduino']  en ESP32: LED_BUILTIN = 2, analogRead de 0 a 4095 y touchRead
+ * @param {(pin) => number} [op.leerTactil]  (ESP32) valor de touchRead: baja cuando se toca
  */
 export function crearArduino(op) {
   const pines = {};        // pin → { modo, valor }
@@ -42,11 +44,13 @@ export function crearArduino(op) {
 
   const avisar = (pin, valor, tipo) => op.alCambiarPin && op.alCambiarPin(pin, valor, tipo);
 
+  const esp32 = op.placa === 'esp32';
+  const MAX_ADC = esp32 ? 4095 : 1023;
   const A = {
     HIGH, LOW,
     INPUT: 'INPUT', OUTPUT: 'OUTPUT', INPUT_PULLUP: 'INPUT_PULLUP',
-    A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19,
-    LED_BUILTIN: 13,
+    // En el UNO, A0..A5 son los pines 14..19. En el ESP32 se usa directo el número de GPIO.
+    ...(esp32 ? { LED_BUILTIN: 2 } : { A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, LED_BUILTIN: 13 }),
 
     pinMode(pin, modo) {
       pines[pin] = { ...(pines[pin] || { valor: LOW }), modo };
@@ -72,8 +76,10 @@ export function crearArduino(op) {
     },
     analogRead(pin) {
       const v = op.leerAnalogico ? op.leerAnalogico(pin) : 0;
-      return Math.max(0, Math.min(1023, Math.round(v)));
+      return Math.max(0, Math.min(MAX_ADC, Math.round(v)));
     },
+    /** (ESP32) Lectura táctil: un número que baja cuando un dedo toca el pin. */
+    touchRead(pin) { return Math.max(0, Math.round(op.leerTactil ? op.leerTactil(pin) : 60)); },
     tone(pin, frecuencia) { avisar(pin, frecuencia, 'tono'); },
     noTone(pin) { avisar(pin, 0, 'tono'); },
     pulseIn(pin, nivel) { return op.pulseIn ? op.pulseIn(pin, nivel) : 0; },

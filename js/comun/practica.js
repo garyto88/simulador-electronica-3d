@@ -15,6 +15,7 @@
 //       alPin(pin, valor, tipo, piezas),             // actualizar el 3D cuando cambia un pin
 //       controles: [{ tipo: 'boton' | 'deslizador', id, etiqueta, min, max, valor, formato(v), alCambiar(v, piezas, visor) }],
 //       leerDigital(pin, estado), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),
+//       (ESP32) leerTactil(pin, estado), analogicos: [34, ...], tactiles: [4, ...]  // cómo mostrar esos pines
 //       reiniciar(piezas),                           // dejar el 3D como al principio
 //       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
 //       explicacion: 'qué debe pasar',
@@ -46,7 +47,7 @@ export function textoIno(def) {
 
 // ---------- Resaltado sencillo de C++ ----------
 const PALABRAS = /\b(void|int|long|unsigned|float|bool|boolean|char|byte|const|if|else|for|while|return|true|false|String)\b/g;
-const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|map|constrain|setup|loop|begin|print|println|attach|write|read)\b(?=\s*\()/g;
+const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read)\b(?=\s*\()/g;
 const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5])\b/g;
 function escapar(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -344,6 +345,10 @@ export function iniciarPractica(def, op = {}) {
 
   let arduino = null;
   let corriendo = false;
+  const esp32 = def.placa === 'esp32';
+  // Pines que se muestran como lectura analógica o táctil en la lista de estado.
+  const esAnalogico = (p) => (esp32 ? (sim.analogicos || []).includes(Number(p)) : Number(p) >= 14 && Number(p) <= 19);
+  const esTactil = (p) => esp32 && (sim.tactiles || []).includes(Number(p));
   let ultimo = 0;
   let idCuadro = 0;
 
@@ -351,8 +356,11 @@ export function iniciarPractica(def, op = {}) {
     const v = estadoPines[pin];
     const modo = arduino?.pines[pin]?.modo;
     // Entradas: se muestra lo que lee el Arduino en este momento.
-    if (Number(pin) >= 14 && Number(pin) <= 19 && !v) {
+    if (esAnalogico(pin) && !v) {
       return arduino ? `analogRead = ${arduino.A.analogRead(Number(pin))}` : 'sin leer';
+    }
+    if (esTactil(pin) && !v && !modo) {
+      return arduino ? `touchRead = ${arduino.A.touchRead(Number(pin))}` : 'sin leer';
     }
     if (modo && modo.startsWith('INPUT')) {
       return `lee ${arduino.A.digitalRead(Number(pin)) ? 'HIGH' : 'LOW'}`;
@@ -361,7 +369,7 @@ export function iniciarPractica(def, op = {}) {
     if (v.tipo === 'pwm') return `analogWrite ${v.valor} (${Math.round((v.valor / 255) * 100)} %)`;
     if (v.tipo === 'tono') return v.valor ? `tono de ${v.valor} Hz` : 'en silencio';
     if (v.tipo === 'servo') return `servo a ${v.valor}°`;
-    return v.valor ? 'HIGH (5 V)' : 'LOW (0 V)';
+    return v.valor ? `HIGH (${esp32 ? '3.3' : '5'} V)` : 'LOW (0 V)';
   }
   function pintarPines() {
     pintarGrafica();
@@ -371,14 +379,16 @@ export function iniciarPractica(def, op = {}) {
       const activo = (estadoPines[pin] && estadoPines[pin].valor)
         || (arduino?.pines[pin]?.modo?.startsWith('INPUT') && arduino.A.digitalRead(Number(pin)));
       listaPines.append(el('li', { class: activo ? 'activo' : '' },
-        el('strong', {}, `Pin ${pinNombre(pin)}`), ` · ${nombre}: `, textoPin(pin)));
+        el('strong', {}, esp32 ? pinNombre(pin) : `Pin ${pinNombre(pin)}`), ` · ${nombre}: `, textoPin(pin)));
     });
   }
-  const pinNombre = (p) => (Number(p) >= 14 && Number(p) <= 19 ? `A${Number(p) - 14}` : p);
+  const pinNombre = (p) => (esp32 ? `GPIO ${p}` : (esAnalogico(p) ? `A${Number(p) - 14}` : p));
 
   function crear() {
     arduino = crearArduino({
       programa: def.programa,
+      placa: def.placa,
+      leerTactil: (pin) => (sim.leerTactil ? sim.leerTactil(pin, estado) : 60),
       alCambiarPin(pin, valor, tipo) {
         estadoPines[pin] = { valor, tipo };
         if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estado);

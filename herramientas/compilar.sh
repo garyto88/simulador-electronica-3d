@@ -8,7 +8,8 @@
 #   curl -sSL -o acli.tgz https://github.com/arduino/arduino-cli/releases/download/v1.1.1/arduino-cli_1.1.1_Linux_64bit.tar.gz
 #   tar xzf acli.tgz && ./arduino-cli core update-index && ./arduino-cli core install arduino:avr
 #   ./arduino-cli lib install Servo   (la usa la práctica A7)
-#   (ESP32: ./arduino-cli core install esp32:esp32 con la URL de Espressif en --additional-urls)
+#   ESP32: ./arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+#          (descarga más de 1 GB; se probó con la versión 4.0.0)
 #
 # Uso: ARDUINO_CLI=/ruta/arduino-cli herramientas/compilar.sh
 # ==========================================================

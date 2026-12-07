@@ -328,3 +328,20 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: Chromium a 390 px y 1366 px, los 6 grupos (4, 15, 4, 6, 9 y 7 letreros, sin encimarse), sin errores en
   consola ni desplazamiento horizontal; regresión de todas las páginas.
 - Sigue: S16, E1. Parpadeo de LED con ESP32 (habrá que adaptar la plantilla para la placa ESP32 y el núcleo esp32 de arduino-cli).
+
+### 2026-12-07 06:46 (hora de Ciudad de México) — S16. E1. Parpadeo de LED con ESP32
+
+- `practicas/e1.html` con `js/practicas/e1.js`: el ESP32 DevKit cruza el canal (filas b e i, del 3V3 en la columna 2
+  al D23 en la 16; solo queda libre la fila j). LED rojo con 220 Ω a la derecha de la placa: j6 (GPIO 4) → j20,
+  resistencia g20–g24, LED en i24/i25 y j25 → j3 (GND). 6 pasos (el último explica la placa "DOIT ESP32 DEVKIT V1",
+  el puerto y el botón BOOT). El LED azul (GPIO 2) y el rojo se turnan cada 500 ms y el monitor serie dice cuál está
+  prendido. El código explica GPIO contra "D4", HIGH = 3.3 V y **Serial a 115200**.
+  Preguntas: volts de HIGH, qué número va en el código para "D4" y letras raras en el monitor serie. Reto: el rojo al doble de velocidad.
+- Plantilla preparada para ESP32: el simulador sabe la placa (LED_BUILTIN = 2, analogRead de 0 a 4095 y **touchRead**
+  para la práctica E2), la lista de pines dice "GPIO 4" y "HIGH (3.3 V)", y los campos `analogicos` y `tactiles`
+  de la simulación muestran esas lecturas. Las prácticas de Arduino no cambian (revisado).
+- `codigos/esp32/e1_parpadeo_esp32.ino` **compila** con arduino-cli y el núcleo **esp32 4.0.0** de Espressif para
+  `esp32:esp32:esp32doit-devkit-v1` (actualicé las instrucciones de `herramientas/compilar.sh`). Los 9 .ino compilan.
+- Verificación: Chromium a 390 px y 1366 px, capturas de los 6 pasos y de la simulación (a 0.25 s azul, a 0.75 s rojo),
+  enlaces de regreso a esp32.html y descarga del .ino; sin errores en consola; regresión de todas las páginas.
+- Sigue: S17, E2. Sensor táctil.

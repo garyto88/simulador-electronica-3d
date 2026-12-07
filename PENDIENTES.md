@@ -29,7 +29,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 ## Apartado exclusivo de ESP32 (cada una con su `.ino` en `codigos/esp32/`)
 
 - [x] **S15. Conoce el ESP32:** modelo 3D de la placa y sus pines, diferencias con el Arduino UNO (3.3 V, WiFi, Bluetooth) y cómo instalarlo en el IDE de Arduino, paso a paso.
-- [ ] **S16. E1. Parpadeo de LED con ESP32**
+- [x] **S16. E1. Parpadeo de LED con ESP32**
 - [ ] **S17. E2. Sensor táctil:** encender un LED tocando un pin
 - [ ] **S18. E3. Temperatura y humedad con DHT11** en el monitor serie
 - [ ] **S19. E4. Pantalla OLED:** texto y lectura del sensor
