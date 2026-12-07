@@ -229,3 +229,25 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   (pines, onda PWM, monitor serie y brillo del LED correctos), sin errores en consola ni desplazamiento horizontal.
   Revisé también index, arduino, banco, ohm, resistencias, protoboard, A1, A2, A3 y la práctica de ejemplo.
 - Sigue: S11, A5. Alarma con buzzer.
+
+### 2026-12-07 06:13 (hora de Ciudad de México) — S11. A5. Alarma con buzzer
+
+- `practicas/a5.html` con `js/practicas/a5.js`: **alarma de puerta**. El botón (como en A3: e20/f20/e22/f22, pin 2 → a20,
+  j22 → GND) hace de "sensor" y, mientras está presionado, el buzzer toca una **sirena de dos tonos** (1000 Hz y 500 Hz,
+  250 ms cada uno) y el LED "L" de la placa parpadea al ritmo. Buzzer pasivo con resistencia de 220 Ω en serie
+  (pin 8 → a5, resistencia c5–c9, + en e9, − en e12, a12 → GND) para proteger el pin; 7 pasos de armado.
+  El código introduce **tone()** (frecuencia en Hz), **noTone()** y el if con digitalRead directo.
+  Preguntas: qué hace tone(BUZZER, 1000), cuál suena más grave (500 Hz) y qué pasa sin noTone.
+  Reto: que la alarma se quede sonando (variable bool) hasta presionar RESET.
+- `codigos/arduino/a5_alarma_buzzer.ino` **compila** con arduino-cli (los 5 .ino compilan).
+- Mejoras a la plantilla (sirven para las siguientes prácticas):
+  - **Sonido real** en la simulación: si el programa usa tone(), el navegador toca la nota (onda cuadrada, volumen bajo)
+    con botón "🔊 Sonido / 🔇 Sin sonido". Se calla al pausar, reiniciar, cambiar de pestaña o esconder la página.
+  - Las piezas con animación propia (las **ondas del buzzer**) se animan solas en las prácticas.
+  - **Corregí** el botón "Mantén presionado" (también en A3): con el ratón encima se veía letra blanca sobre fondo casi blanco.
+- Verificación: Chromium a 390 px y 1366 px: capturas de los 7 pasos; simulación manteniendo el botón (a 0.13 s suena
+  1000 Hz y el LED "L" prende, a 0.38 s suena 500 Hz y se apaga; al soltar, silencio); comprobé con un espía de Web Audio
+  que el oscilador cambia 1000/500 y se detiene al soltar y al pausar. Sin errores en consola; las demás páginas siguen bien.
+- Nota: el texto del paso 7 explica que con un buzzer **activo** también suena, pero los dos tonos se oyen casi iguales
+  (sigue pendiente la pregunta de qué buzzer traen los kits).
+- Sigue: S12, A6. Luz automática con LDR.

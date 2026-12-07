@@ -78,6 +78,10 @@ export function crearVisorPractica(contenedor, def) {
     return caja;
   }
 
+  // Piezas con animación propia (las ondas del buzzer, por ejemplo): se llaman en cada cuadro.
+  const animadas = Object.values(piezas).filter((o) => typeof o.userData?.actualizar === 'function');
+  if (animadas.length) vista.animar((dt, t) => animadas.forEach((o) => o.userData.actualizar(dt, t)));
+
   return {
     vista,
     piezas,

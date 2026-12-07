@@ -240,6 +240,7 @@ export function iniciarPractica(def, op = {}) {
       controles.append(el('div', { class: 'control' }, el('label', { for: `control-${c.id}` }, `${c.etiqueta}: `, salida), input));
     }
   });
+  const btnAccionesSim = el('div', { class: 'banco-acciones' }, btnEjecutar, btnReiniciar, reloj);
   // Gráfica de la onda PWM (opcional): cuánto tiempo pasa el pin en 5 V y cuánto en 0 V.
   const grafica = sim.graficaPwm ? el('figure', { class: 'grafica-pwm' }) : null;
   let ultimoPwm = null;
@@ -280,7 +281,7 @@ export function iniciarPractica(def, op = {}) {
   // (append nativo escribiría "null" como texto: se quitan los vacíos)
   paneles.simular.append(...[
     sim.explicacion ? el('p', { class: 'instruccion' }, sim.explicacion) : null,
-    el('div', { class: 'banco-acciones' }, btnEjecutar, btnReiniciar, reloj),
+    btnAccionesSim,
     controles,
     grafica ? el('h3', {}, 'Onda PWM') : null,
     grafica,
@@ -290,6 +291,56 @@ export function iniciarPractica(def, op = {}) {
     textoCompleto.includes('Serial') ? el('h3', {}, 'Monitor serie') : null,
     textoCompleto.includes('Serial') ? monitor : null,
   ].filter(Boolean));
+
+  // ---------- Sonido de tone() con Web Audio (si el programa usa tone) ----------
+  const usaTono = /\btone\s*\(/.test(textoCompleto);
+  let ctxAudio = null, osc = null, frecActual = 0, conSonido = true;
+  /** Crea o despierta el audio. Se llama también al tocar "Ejecutar" (iPhone solo deja sonar después de un toque). */
+  function prepararAudio() {
+    if (!usaTono || !conSonido) return false;
+    try {
+      if (!ctxAudio) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return false;
+        ctxAudio = new C();
+      }
+      if (ctxAudio.state === 'suspended') ctxAudio.resume();
+      return true;
+    } catch (e) { return false; }
+  }
+  function sonar(frec) {
+    if (!usaTono || frec === frecActual) return;
+    frecActual = frec;
+    try {
+      if (frec > 0 && conSonido) {
+        if (!prepararAudio()) return;
+        if (!osc) {
+          osc = ctxAudio.createOscillator();
+          osc.type = 'square'; // onda cuadrada, como la que manda tone()
+          const volumen = ctxAudio.createGain();
+          volumen.gain.value = 0.035;
+          osc.connect(volumen).connect(ctxAudio.destination);
+          osc.start();
+        }
+        osc.frequency.setValueAtTime(Math.min(frec, 15000), ctxAudio.currentTime);
+      } else if (osc) {
+        osc.stop(); osc.disconnect(); osc = null;
+      }
+    } catch (e) { /* sin sonido la simulación sigue igual */ }
+  }
+  const callar = () => sonar(0);
+  const btnSonido = usaTono ? el('button', {
+    type: 'button', class: 'boton secundario', 'aria-pressed': 'true',
+    onclick: () => {
+      conSonido = !conSonido;
+      btnSonido.setAttribute('aria-pressed', conSonido ? 'true' : 'false');
+      btnSonido.textContent = conSonido ? '🔊 Sonido' : '🔇 Sin sonido';
+      frecActual = -1; // obliga a revisar en el siguiente cuadro
+      if (!conSonido) sonar(0);
+    },
+  }, '🔊 Sonido') : null;
+  if (btnSonido) btnAccionesSim.insertBefore(btnSonido, reloj);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 
   let arduino = null;
   let corriendo = false;
@@ -349,11 +400,14 @@ export function iniciarPractica(def, op = {}) {
     ultimo = ahora;
     arduino.avanzar(dt);
     pintarPines();
+    // El tono que suena es el del pin que tenga tone() activo.
+    sonar(Object.values(estadoPines).reduce((f, v) => (v.tipo === 'tono' && v.valor > f ? v.valor : f), 0));
     reloj.textContent = `Tiempo: ${(arduino.reloj / 1000).toFixed(1)} s`;
     idCuadro = requestAnimationFrame(cuadro);
   }
   function ejecutar() {
     if (!arduino) crear();
+    prepararAudio();
     corriendo = true;
     btnEjecutar.textContent = '⏸ Pausa';
     ultimo = performance.now();
@@ -362,6 +416,7 @@ export function iniciarPractica(def, op = {}) {
   function pausar() {
     corriendo = false;
     cancelAnimationFrame(idCuadro);
+    callar();
     btnEjecutar.textContent = '▶ Ejecutar';
   }
   function reiniciar() {
