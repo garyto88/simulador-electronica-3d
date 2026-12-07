@@ -17,6 +17,10 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Práctica E7 (Bluetooth): usa Bluetooth clásico y la app gratuita **Serial Bluetooth Terminal** (Android). **No funciona
   con iPhone.** ¿Tus alumnos tienen al menos un Android por equipo? Si muchos usan iPhone, puedo hacer una versión con
   Bluetooth de bajo consumo (BLE), que es más complicada de programar.
+- Práctica A14 (planta inteligente): usé el sensor de humedad **capacitivo v1.2** (no se oxida). ¿Tus kits traen ese o
+  el de dos picos metálicos (YL-69 / FC-28)? Los dos funcionan con el mismo programa (solo cambia la calibración); la
+  práctica lo explica, pero si todos tienen el de picos puedo cambiar el modelo 3D y agregar el truco de prenderlo solo
+  al medir para que dure más.
 
 ## Entradas
 
@@ -683,3 +687,25 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   0.0° en los cuartos de vuelta; Reiniciar regresa a 0; sin errores en consola ni desplazamiento horizontal;
   regresión de las 29 páginas sin errores.
 - Sigue: S35. A14. Planta inteligente.
+
+### 2026-12-07 16:19 (hora de Ciudad de México) — S35. A14. Planta inteligente
+
+- Habilidades: `verification-before-completion`.
+- Modelos 3D nuevos: `M.sensorHumedadSuelo()` (sensor capacitivo v1.2 negro con punta, componentes, letras AOUT, VCC,
+  GND, línea blanca de "hasta aquí" y conector blanco arriba) y `M.maceta()` (maceta de barro con tierra y planta;
+  `setHumedad` cambia el color de la tierra y hace que las hojas se caigan y se pongan amarillas cuando está seca).
+- `practicas/a14.html` con `js/practicas/a14.js`: OLED en j20–j23 como en E4 pero con el UNO (SDA → A4, SCL → A5),
+  energía por las líneas de abajo de la protoboard y el sensor clavado en la maceta (VCC y GND a las líneas, AOUT → A0).
+  8 pasos; el último es la **calibración** (anotar SECO y MOJADO en el monitor serie) y avisa que el agua no toque el
+  Arduino.
+- Código: map(lectura, SECO, MOJADO, 0, 100) con SECO > MOJADO (el capacitivo baja con el agua), constrain, mensaje
+  "Riegame, por favor!" abajo de 30 % y una barra con drawRect/fillRect. Todos los textos van con **F()**: así la RAM
+  pasa de 655 a 533 bytes, porque la pantalla necesita 1 KB más al arrancar (el UNO solo tiene 2 KB).
+  Explica que el sensor de picos (YL-69/FC-28) se conecta igual y solo cambia la calibración.
+  Preguntas: qué pasa con la lectura al regar, para qué constrain, por qué calibrar. Reto: LED que parpadea si hay que regar.
+- `codigos/arduino/a14_planta_inteligente.ino` **compila** (UNO; Adafruit SSD1306 2.5.18 y GFX 2.0.0; `--warnings all` sin advertencias).
+- Verificación: Chromium a 390 px y 1366 px: 8 pasos; humedad 60 → lectura 375 → 60 %; 20 → 18 % y la pantalla dice
+  "Riegame, por favor!"; 0 → 0 %; 100 → 100 %; la OLED muestra título, número, mensaje y barra. Sin errores en consola
+  ni desplazamiento horizontal; regresión de las 30 páginas sin errores.
+- Pregunta para Edgar (agregada arriba): sensor capacitivo o de picos.
+- Sigue: S36. A15. Sensor de fuerza (FSR).

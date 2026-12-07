@@ -736,6 +736,122 @@ export function cablePlano(desde, dirDesde, hasta, dirHasta, colores = [0x1f5fd1
 }
 
 // ==========================================================
+// Sensor de humedad de suelo capacitivo (v1.2)
+// ==========================================================
+/**
+ * De pie, como cuando está clavado en la tierra: la punta hacia abajo, la parte con los componentes
+ * hacia enfrente (+z) y el conector blanco de 3 pines arriba (los cables entran desde arriba).
+ * Mide 98 × 23 mm. La línea blanca marca hasta dónde se puede enterrar.
+ * Pines (de izquierda a derecha, como dice la plaquita): AOUT, VCC, GND.
+ */
+export function sensorHumedadSuelo() {
+  const g = new THREE.Group();
+  const ANCHO = 23, LARGO = 98, GROSOR = 1.6, PUNTA = 8;
+  const negro = new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.55 });
+  const forma = new THREE.Shape();
+  forma.moveTo(-ANCHO / 2, PUNTA);
+  forma.lineTo(0, 0);
+  forma.lineTo(ANCHO / 2, PUNTA);
+  forma.lineTo(ANCHO / 2, LARGO);
+  forma.lineTo(-ANCHO / 2, LARGO);
+  forma.closePath();
+  const geo = new THREE.ExtrudeGeometry(forma, { depth: GROSOR, bevelEnabled: false });
+  geo.translate(0, 0, -GROSOR / 2);
+  geo.scale(MM, MM, MM);
+  g.add(new THREE.Mesh(geo, negro));
+  // Serigrafía (parte de arriba): letras de los pines, nombre y la línea de "hasta aquí".
+  const ALTO_TXT = 36;
+  const { c, ctx } = lienzoMM(ANCHO, ALTO_TXT, 20);
+  ctx.fillStyle = '#1b1d21'; ctx.fillRect(0, 0, ANCHO, ALTO_TXT);
+  ['AOUT', 'VCC', 'GND'].forEach((t, i) => texto(ctx, t, ANCHO / 2 + (i - 1) * 6, 9.3, 1.5, '#fff'));
+  texto(ctx, 'Capacitive Soil', ANCHO / 2, 25, 1.7, '#e8e8e8', '600');
+  texto(ctx, 'Moisture Sensor v1.2', ANCHO / 2, 27.6, 1.5, '#e8e8e8', '400');
+  ctx.fillStyle = '#f2f2f2'; ctx.fillRect(0, ALTO_TXT - 1.2, ANCHO, 0.8);
+  const serigrafia = new THREE.Mesh(new THREE.PlaneGeometry(ANCHO * MM, ALTO_TXT * MM), new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.55 }));
+  serigrafia.position.set(0, (LARGO - ALTO_TXT / 2) * MM, (GROSOR / 2 + 0.02) * MM);
+  g.add(serigrafia);
+  // Componentes: chip 555, regulador, resistencias y capacitores pequeños.
+  const zFrente = GROSOR / 2;
+  g.add(caja(5, 4, 1.6, MAT.chip, -3, LARGO - 17, zFrente + 0.8));
+  g.add(caja(3, 1.6, 1.2, MAT.chip, 6, LARGO - 15, zFrente + 0.6));
+  const cafe = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.6 });
+  [[-8, 15], [5, 19], [7, 12], [-8, 20]].forEach(([x, y]) => g.add(caja(1.6, 0.8, 0.6, cafe, x, LARGO - y, zFrente + 0.3)));
+  // Conector blanco de 3 pines arriba (la boca mira hacia arriba).
+  const blanco = new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.6 });
+  const yCon = LARGO - 3;
+  g.add(caja(9, 6, 4.5, blanco, 0, yCon, zFrente + 2.25));
+  g.add(caja(7.6, 0.2, 2.6, MAT.agujero, 0, yCon + 3.01, zFrente + 2.25));
+  const pines = {};
+  ['AOUT', 'VCC', 'GND'].forEach((n, i) => { pines[n] = new THREE.Vector3((i - 1) * 2.54 * MM, (yCon + 3) * MM, (zFrente + 2.25) * MM); });
+  g.userData = { nombre: 'Sensor de humedad de suelo capacitivo', pines, largo: LARGO * MM };
+  return g;
+}
+
+// ==========================================================
+// Maceta de barro con tierra y una planta
+// ==========================================================
+/**
+ * El fondo de la maceta está en y = 0. userData.alturaTierra = altura de la tierra (metros).
+ * setHumedad(0..1): con poca humedad la tierra se ve clara y las hojas se caen y se ponen amarillas;
+ * con mucha, la tierra se ve oscura y las hojas paradas.
+ */
+export function maceta() {
+  const g = new THREE.Group();
+  const R_ABAJO = 30, R_ARRIBA = 40, ALTO = 62, TIERRA = 56;
+  const barro = new THREE.MeshStandardMaterial({ color: 0xb8643a, roughness: 0.8, side: THREE.DoubleSide });
+  const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(R_ARRIBA * MM, R_ABAJO * MM, ALTO * MM, 40, 1, true), barro);
+  cuerpo.position.y = (ALTO / 2) * MM;
+  g.add(cuerpo);
+  g.add(cilindro(R_ABAJO, 2, barro, 0, 1, 0, 40));
+  const borde = new THREE.Mesh(new THREE.TorusGeometry((R_ARRIBA + 0.5) * MM, 2.2 * MM, 10, 48), barro);
+  borde.rotation.x = Math.PI / 2;
+  borde.position.y = ALTO * MM;
+  g.add(borde);
+  const radioTierra = R_ABAJO + (R_ARRIBA - R_ABAJO) * (TIERRA / ALTO) - 0.4;
+  const matTierra = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.95 });
+  g.add(cilindro(radioTierra, 1, matTierra, 0, TIERRA - 0.5, 0, 40));
+
+  // Planta: tallo y hojas (cada hoja gira sobre su base para "caerse").
+  const planta = new THREE.Group();
+  planta.position.set(12 * MM, TIERRA * MM, 4 * MM);
+  const verde = new THREE.MeshStandardMaterial({ color: 0x3f9a3a, roughness: 0.6 });
+  planta.add(cilindro(1.6, 40, verde, 0, 20, 0, 10));
+  const hojas = [];
+  const matHoja = new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.55, side: THREE.DoubleSide });
+  [[12, 0], [20, 2.1], [27, 4.2], [33, 1.0], [38, 3.1]].forEach(([y, ang]) => {
+    const base = new THREE.Group();
+    base.position.y = y * MM;
+    base.rotation.y = ang;
+    const bisagra = new THREE.Group();
+    const hoja = malla(new THREE.SphereGeometry(1, 16, 10), matHoja, 9, 0, 0);
+    hoja.scale.set(10 * MM, 1.2 * MM, 4.5 * MM);
+    bisagra.add(hoja);
+    base.add(bisagra);
+    planta.add(base);
+    hojas.push({ bisagra });
+  });
+  g.add(planta);
+
+  const seca = new THREE.Color(0xb59266), mojada = new THREE.Color(0x3e2a1a);
+  const hojaSana = new THREE.Color(0x4caf50), hojaSeca = new THREE.Color(0xb8b04a);
+  g.userData = {
+    nombre: 'Maceta con planta',
+    alturaTierra: TIERRA * MM,
+    radioTierra: radioTierra * MM,
+    setHumedad(h) {
+      const k = Math.max(0, Math.min(1, h));
+      matTierra.color.copy(seca).lerp(mojada, k);
+      // Hojas: un poco hacia arriba (0.35 rad) con humedad; caídas (−0.9 rad) cuando la tierra está seca.
+      const triste = Math.max(0, Math.min(1, (0.45 - k) / 0.35));
+      hojas.forEach((h2) => { h2.bisagra.rotation.z = 0.35 - 1.25 * triste; });
+      matHoja.color.copy(hojaSana).lerp(hojaSeca, triste * 0.8);
+    },
+  };
+  g.userData.setHumedad(0.6);
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -1900,5 +2016,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
   sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
-  lm35, driverUln2003, motorPasos,
+  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta,
 };
