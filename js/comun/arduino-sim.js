@@ -225,6 +225,38 @@ export function crearArduino(op) {
         read() { return angulo; },
       };
     },
+
+    /**
+     * Motor paso a paso como la biblioteca Stepper.h (4 cables):
+     *   const motor = A.crearStepper(2048, 8, 10, 9, 11); motor.setSpeed(10);
+     *   yield* motor.step(2048);   // ← step lleva "yield*" porque tarda (espera entre pasos)
+     * Igual que la biblioteca real: cada paso escribe los 4 pines en el orden 1010, 0110, 0101, 1001
+     * (pin1, pin2, pin3, pin4) y espera 60 000 000 / (pasos por vuelta × rpm) microsegundos.
+     */
+    crearStepper(pasosPorVuelta, p1, p2, p3, p4) {
+      const pinesM = [p1, p2, p3, p4];
+      pinesM.forEach((p) => A.pinMode(p, 'OUTPUT'));
+      const SECUENCIA = [[1, 0, 1, 0], [0, 1, 1, 0], [0, 1, 0, 1], [1, 0, 0, 1]];
+      let retardo = 0;      // ms entre pasos
+      let numero = 0;       // paso actual (0 … pasosPorVuelta − 1)
+      let ultimo = null;    // reloj del último paso
+      return {
+        setSpeed(rpm) { retardo = rpm > 0 ? Math.floor(60000000 / pasosPorVuelta / rpm) / 1000 : 0; },
+        *step(n) {
+          let quedan = Math.abs(Math.trunc(n));
+          const adelante = n > 0;
+          while (quedan > 0) {
+            const falta = ultimo === null ? 0 : ultimo + retardo - reloj;
+            if (falta > 0) yield falta;
+            ultimo = reloj;
+            if (adelante) { numero += 1; if (numero === pasosPorVuelta) numero = 0; }
+            else { if (numero === 0) numero = pasosPorVuelta; numero -= 1; }
+            quedan -= 1;
+            SECUENCIA[numero % 4].forEach((v, i) => A.digitalWrite(pinesM[i], v));
+          }
+        },
+      };
+    },
   };
 
   function siguienteGenerador() {

@@ -524,6 +524,218 @@ export function lm35() {
 }
 
 // ==========================================================
+// Driver ULN2003 (plaquita para el motor paso a paso 28BYJ-48)
+// ==========================================================
+/**
+ * Acostado sobre la mesa. Tira de pines IN1–IN4 en el lado izquierdo (−x; IN1 atrás),
+ * pines de alimentación − y + adelante a la izquierda (con su puente o "jumper" al lado),
+ * conector blanco del motor en el lado derecho (+x, abre hacia +x) y 4 LEDs rojos A, B, C, D adelante.
+ * Pines: IN1, IN2, IN3, IN4, GND (−), VCC (+): base de cada pin, donde entra el cable hembra.
+ *        conector: centro de la boca del conector blanco.
+ * setLeds([a, b, c, d]) prende los LEDs (true/false).
+ */
+export function driverUln2003() {
+  const g = new THREE.Group();
+  const ANCHO = 35, LARGO = 32, GROSOR = 1.6, SEPARA = 1.5;
+  const yArriba = SEPARA + GROSOR;
+  const xIn = -ANCHO / 2 + 2.2;
+  const zIn = (i) => -8 + i * 2.54;
+  const xPot = (i) => -ANCHO / 2 + 3 + i * 2.54; // −, +, puente, puente
+  const zPot = LARGO / 2 - 2.4;
+  const xLed = (i) => 4 + i * 3.6;
+  const zLed = LARGO / 2 - 6;
+
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 18);
+  ctx.fillStyle = '#1f7a45'; ctx.fillRect(0, 0, ANCHO, LARGO);
+  const ox = ANCHO / 2, oz = LARGO / 2;
+  ['IN1', 'IN2', 'IN3', 'IN4'].forEach((t, i) => texto(ctx, t, ox + xIn + 3.6, oz + zIn(i), 1.3, '#fff', '700', 'left'));
+  texto(ctx, '−', ox + xPot(0), oz + zPot - 2.6, 2, '#fff');
+  texto(ctx, '+', ox + xPot(1), oz + zPot - 2.6, 2, '#fff');
+  texto(ctx, '5-12V', ox + xPot(0.5), oz + zPot - 4.8, 1.2, '#fff');
+  ['A', 'B', 'C', 'D'].forEach((t, i) => texto(ctx, t, ox + xLed(i), oz + zLed + 3.2, 1.5, '#fff'));
+  texto(ctx, 'ULN2003', ox - 1, oz - 12.5, 1.6, '#fff');
+  const pcb = placa(ANCHO, LARGO, GROSOR, 0x175c34, c);
+  pcb.position.y = (SEPARA + GROSOR / 2) * MM;
+  g.add(pcb);
+
+  // Chip ULN2003 (DIP de 16 patitas), a lo largo de z.
+  const xChip = -4;
+  g.add(caja(6.4, 3.2, 19.5, MAT.chip, xChip, yArriba + 0.5 + 1.6, -1));
+  const patas = [];
+  for (let i = 0; i < 8; i++) {
+    [-1, 1].forEach((s) => patas.push([1, 1.2, 0.5, xChip + s * 3.6, yArriba + 0.6, -1 + (i - 3.5) * 2.54]));
+  }
+  g.add(cajasUnidas(patas, MAT.metal));
+  const { c: cc, ctx: cx } = lienzoMM(6.4, 19.5, 24);
+  cx.fillStyle = '#1c1d20'; cx.fillRect(0, 0, 6.4, 19.5);
+  cx.save(); cx.translate(3.2, 9.75); cx.rotate(Math.PI / 2);
+  texto(cx, 'ULN2003A', 0, 0, 1.8, '#c9ced6');
+  cx.restore();
+  const rotulo = new THREE.Mesh(new THREE.PlaneGeometry(6.4 * MM, 19.5 * MM), new THREE.MeshStandardMaterial({ map: texturaDe(cc), roughness: 0.5 }));
+  rotulo.rotation.x = -Math.PI / 2;
+  rotulo.position.set(xChip * MM, (yArriba + 3.72) * MM, -1 * MM);
+  g.add(rotulo);
+
+  // Conector blanco de 5 hilos (lado derecho, la boca mira hacia +x).
+  const xCon = ANCHO / 2 - 3;
+  const blanco = new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.6 });
+  g.add(caja(6, 7, 14, blanco, xCon, yArriba + 3.5, -2));
+  g.add(caja(0.3, 4.6, 11.5, MAT.agujero, xCon + 3.01, yArriba + 3.8, -2));
+
+  // Tiras de pines: IN1–IN4 y alimentación (− + y los dos del puente).
+  const BASE = 2.5, LARGO_PIN = 6;
+  g.add(caja(2.54, BASE, 4 * 2.54, MAT.plasticoNegro, xIn, yArriba + BASE / 2, zIn(1.5)));
+  g.add(caja(4 * 2.54, BASE, 2.54, MAT.plasticoNegro, xPot(1.5), yArriba + BASE / 2, zPot));
+  const lista = [];
+  for (let i = 0; i < 4; i++) lista.push([0.64, LARGO_PIN + BASE, 0.64, xIn, yArriba + (LARGO_PIN + BASE) / 2, zIn(i)]);
+  for (let i = 0; i < 4; i++) lista.push([0.64, LARGO_PIN + BASE, 0.64, xPot(i), yArriba + (LARGO_PIN + BASE) / 2, zPot]);
+  g.add(cajasUnidas(lista, MAT.dorado));
+  // Puente (jumper) negro: une los dos pines de la derecha para que el motor reciba corriente.
+  g.add(caja(5, 6, 2.5, MAT.plasticoNegro, xPot(2.5), yArriba + BASE + 3.2, zPot));
+
+  // 4 LEDs rojos (se prenden cuando su entrada está en HIGH).
+  const leds = [];
+  for (let i = 0; i < 4; i++) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0xb3261e, emissive: 0xff2a1a, emissiveIntensity: 0, transparent: true, opacity: 0.85, roughness: 0.3 });
+    const m = cilindro(1.5, 3, mat, xLed(i), yArriba + 1.5, zLed, 16);
+    const domo = malla(new THREE.SphereGeometry(1.5 * MM, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat, xLed(i), yArriba + 3, zLed);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaResplandor(), color: 0xff3b2a, transparent: true, opacity: 0.8, depthWrite: false }));
+    halo.position.set(xLed(i) * MM, (yArriba + 3) * MM, zLed * MM);
+    halo.scale.set(7 * MM, 7 * MM, 1);
+    halo.visible = false;
+    g.add(m, domo, halo);
+    leds.push({ mat, halo });
+  }
+  // Resistencias pequeñas (de adorno) junto a los LEDs.
+  const cafe = new THREE.MeshStandardMaterial({ color: 0x3b6fb6, roughness: 0.5 });
+  for (let i = 0; i < 4; i++) g.add(caja(1.2, 1.2, 3.2, cafe, xLed(i), yArriba + 0.6, zLed - 5));
+
+  const pines = {};
+  ['IN1', 'IN2', 'IN3', 'IN4'].forEach((n, i) => { pines[n] = new THREE.Vector3(xIn * MM, (yArriba + BASE) * MM, zIn(i) * MM); });
+  pines.GND = new THREE.Vector3(xPot(0) * MM, (yArriba + BASE) * MM, zPot * MM);
+  pines.VCC = new THREE.Vector3(xPot(1) * MM, (yArriba + BASE) * MM, zPot * MM);
+  pines.conector = new THREE.Vector3((xCon + 3) * MM, (yArriba + 3.8) * MM, -2 * MM);
+  g.userData = {
+    nombre: 'Driver ULN2003',
+    pines,
+    setLeds(lista) {
+      leds.forEach((l, i) => {
+        const si = !!lista[i];
+        l.mat.emissiveIntensity = si ? 1.6 : 0;
+        l.halo.visible = si;
+      });
+    },
+  };
+  return g;
+}
+
+// ==========================================================
+// Motor paso a paso 28BYJ-48 (5 V)
+// ==========================================================
+/**
+ * Parado sobre su tapa de atrás, con la flecha hacia arriba. La tapa azul con los 5 cables mira a −x;
+ * la flecha está corrida hacia +x (no está en el centro, como en el motor real). Lleva una "manecilla"
+ * roja en la flecha para ver cuánto gira.
+ * Pines: cable → donde salen los 5 hilos (hacia −x).
+ * setAngulo(grados): gira la manecilla (positivo = como las manecillas del reloj, visto desde arriba).
+ */
+export function motorPasos() {
+  const g = new THREE.Group();
+  const R = 14, H = 19, XEJE = 8;
+  g.add(cilindro(R, H, MAT.metal, 0, H / 2, 0, 40));
+  // Orejas para atornillarlo (a lo largo de z) con sus agujeros.
+  const oreja = new THREE.Shape();
+  oreja.absarc(0, -17.5, 3.5, Math.PI, 0, false);
+  oreja.lineTo(3.5, 17.5);
+  oreja.absarc(0, 17.5, 3.5, 0, Math.PI, false);
+  oreja.closePath();
+  [-17.5, 17.5].forEach((z) => { const h = new THREE.Path(); h.absarc(0, z, 2.1, 0, Math.PI * 2, true); oreja.holes.push(h); });
+  const geoOreja = new THREE.ExtrudeGeometry(oreja, { depth: 0.8, bevelEnabled: false, curveSegments: 20 });
+  geoOreja.rotateX(Math.PI / 2);
+  geoOreja.scale(MM, MM, MM);
+  const mOreja = new THREE.Mesh(geoOreja, MAT.metal);
+  mOreja.position.y = (H + 0.8) * MM;
+  g.add(mOreja);
+  // Tapa azul (de lado, hacia −x) y caja de reducción arriba.
+  const azul = new THREE.MeshStandardMaterial({ color: 0x2f62c9, roughness: 0.5 });
+  g.add(caja(7, 15, 16, azul, -R + 1, 8, 0));
+  g.add(cilindro(9, 1.4, MAT.metalOscuro, XEJE * 0.4, H + 1.5, 0, 32));
+  g.add(cilindro(4.5, 1.6, MAT.metal, XEJE, H + 2.4, 0, 24));
+  // Flecha (con sus dos caras planas) y la manecilla.
+  const flecha = cilindro(2.5, 8, MAT.dorado, XEJE, H + 3.2 + 4, 0, 20);
+  g.add(flecha);
+  const giro = new THREE.Group();
+  giro.position.set(XEJE * MM, (H + 3.2 + 6.5) * MM, 0);
+  const rojo = new THREE.MeshStandardMaterial({ color: 0xd42a1f, roughness: 0.45 });
+  giro.add(cilindro(3.6, 2.2, rojo, 0, 0, 0, 24));
+  const forma = new THREE.Shape();
+  forma.moveTo(0, -1.6); forma.lineTo(12, -1.6); forma.lineTo(12, -3.2); forma.lineTo(17, 0); forma.lineTo(12, 3.2); forma.lineTo(12, 1.6); forma.lineTo(0, 1.6); forma.closePath();
+  const geoAguja = new THREE.ExtrudeGeometry(forma, { depth: 1.6, bevelEnabled: false });
+  geoAguja.rotateX(-Math.PI / 2);
+  geoAguja.scale(MM, MM, MM);
+  const aguja = new THREE.Mesh(geoAguja, rojo);
+  aguja.position.y = -0.8 * MM;
+  giro.add(aguja);
+  g.add(giro);
+  // Disco transparente con marcas cada cuarto de vuelta (0°, 90°, 180° y 270°) para medir el giro.
+  g.add(cilindro(21, 0.4, new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.8 }), XEJE, H + 0.9, 0, 48));
+  g.add(cajasUnidas([
+    [4, 0.5, 1.2, XEJE + 19, H + 1.1, 0], [4, 0.5, 1.2, XEJE - 19, H + 1.1, 0],
+    [1.2, 0.5, 4, XEJE, H + 1.1, 19], [1.2, 0.5, 4, XEJE, H + 1.1, -19],
+  ], new THREE.MeshStandardMaterial({ color: 0x1d2a38 })));
+  // Inicio de los 5 cables (salen de la tapa azul hacia −x).
+  const xSale = -R - 2.5;
+  g.userData = {
+    nombre: 'Motor paso a paso 28BYJ-48',
+    pines: { cable: new THREE.Vector3(xSale * MM, 4 * MM, 0) },
+    angulo: 0,
+    setAngulo(grados) {
+      g.userData.angulo = grados;
+      giro.rotation.y = -THREE.MathUtils.degToRad(grados);
+    },
+  };
+  return g;
+}
+
+/**
+ * Cable plano de varios hilos (como el del motor paso a paso) que termina en un conector blanco.
+ * @param {THREE.Vector3} desde   de dónde sale
+ * @param {THREE.Vector3} dirDesde  hacia dónde sale (vector)
+ * @param {THREE.Vector3} hasta   boca del conector donde entra
+ * @param {THREE.Vector3} dirHasta  dirección en que entra
+ * @param {number[]} [colores]  un color por hilo
+ */
+export function cablePlano(desde, dirDesde, hasta, dirHasta, colores = [0x1f5fd1, 0xf29bb8, 0xf2c418, 0xf07d12, 0xd42a1f]) {
+  const g = new THREE.Group();
+  const da = dirDesde.clone().normalize();
+  const db = dirHasta.clone().normalize();
+  const largo = desde.distanceTo(hasta);
+  // Los hilos van uno junto a otro, a lo ancho (perpendicular a la dirección y a "arriba").
+  const lado = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), db).normalize();
+  if (lado.lengthSq() < 0.5) lado.set(0, 0, 1);
+  const PASO_HILO = 1.25 * MM;
+  const n = colores.length;
+  const tapon = 5 * MM;
+  const fin = hasta.clone().addScaledVector(db, -tapon);
+  colores.forEach((col, i) => {
+    const off = lado.clone().multiplyScalar((i - (n - 1) / 2) * PASO_HILO);
+    const a = desde.clone().add(off);
+    const b = fin.clone().add(off);
+    const curva = new THREE.CubicBezierCurve3(a, a.clone().addScaledVector(da, largo * 0.35).setY(a.y + 4 * MM),
+      b.clone().addScaledVector(db, -largo * 0.35).setY(b.y + 4 * MM), b);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 40, 0.5 * MM, 8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })));
+  });
+  // Conector blanco que entra en la boca.
+  const caja5 = new THREE.Mesh(new THREE.BoxGeometry(tapon + 1 * MM, 4.2 * MM, n * 2.5 * MM),
+    new THREE.MeshStandardMaterial({ color: 0xf6f4ee, roughness: 0.6 }));
+  caja5.position.copy(hasta).addScaledVector(db, -(tapon - 1 * MM) / 2);
+  caja5.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), db);
+  g.add(caja5);
+  g.userData = { nombre: 'Cable del motor', pines: {} };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -1688,4 +1900,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
   sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
+  lm35, driverUln2003, motorPasos,
 };

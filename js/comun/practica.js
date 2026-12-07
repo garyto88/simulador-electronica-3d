@@ -18,6 +18,9 @@
 //       (ESP32) leerTactil(pin, estado), analogicos: [34, ...], tactiles: [4, ...]  // cómo mostrar esos pines
 //       leerSensor(nombre, estado)                   // sensores con biblioteca (A.sensor('temperatura'))
 //       textoPin(pin, estado, arduino) → texto       // (opcional) cómo describir un pin en la lista
+//       seguirPin(pin, valor, tipo, estado)          // (opcional) lógica que no depende del 3D (p. ej. contar pasos)
+//       reiniciarEstado(estado)                      // (opcional) borrar esa lógica al reiniciar
+//       lineasExtra(estado) → [[título, texto], ...] // (opcional) renglones extra en la lista de pines
 //       oled: { pieza: 'oled' }                      // (opcional) pantalla OLED: A.oled en el programa
 //       celular: true o { redes: [{ nombre, clave }] } // (opcional, ESP32) celular simulado para las prácticas de WiFi;
 //                                                    // redes = el módem de la casa (para WiFi.begin)
@@ -453,6 +456,10 @@ export function iniciarPractica(def, op = {}) {
       listaPines.append(el('li', { class: activo ? 'activo' : '' },
         el('strong', {}, esp32 ? pinNombre(pin) : `Pin ${pinNombre(pin)}`), ` · ${nombre}: `, textoPin(pin)));
     });
+    // Renglones extra que la práctica quiera mostrar (por ejemplo, cuántos pasos ha dado un motor).
+    (sim.lineasExtra ? sim.lineasExtra(estado) : []).forEach(([titulo, texto]) => {
+      listaPines.append(el('li', {}, el('strong', {}, titulo), ` · ${texto}`));
+    });
   }
   const pinNombre = (p) => (esp32 ? `GPIO ${p}` : (esAnalogico(p) ? `A${Number(p) - 14}` : p));
 
@@ -467,6 +474,7 @@ export function iniciarPractica(def, op = {}) {
       alBluetooth: (t) => celularBT && celularBT.recibir(t),
       alCambiarPin(pin, valor, tipo) {
         estadoPines[pin] = { valor, tipo };
+        if (sim.seguirPin) sim.seguirPin(pin, valor, tipo, estado);
         if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estado);
       },
       leerDigital: (pin) => (sim.leerDigital ? sim.leerDigital(pin, estado) : undefined),
@@ -509,6 +517,7 @@ export function iniciarPractica(def, op = {}) {
     pausar();
     arduino = null;
     Object.keys(estadoPines).forEach((k) => delete estadoPines[k]);
+    if (sim.reiniciarEstado) sim.reiniciarEstado(estado);
     lineasMonitor.length = 0;
     monitor.textContent = '(Aquí aparece lo que el programa manda con Serial.println)';
     reloj.textContent = 'Tiempo: 0.0 s';

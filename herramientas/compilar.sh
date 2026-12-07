@@ -7,7 +7,7 @@
 # Instalar arduino-cli (una vez, en Linux):
 #   curl -sSL -o acli.tgz https://github.com/arduino/arduino-cli/releases/download/v1.1.1/arduino-cli_1.1.1_Linux_64bit.tar.gz
 #   tar xzf acli.tgz && ./arduino-cli core update-index && ./arduino-cli core install arduino:avr
-#   ./arduino-cli lib install Servo   (la usa la práctica A7)
+#   ./arduino-cli lib install Servo Stepper   (las usan las prácticas A7 y A13; el IDE ya las trae)
 #   ESP32: ./arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
 #          (descarga más de 1 GB; se probó con las versiones 3.3.4 y 4.0.0)
 #

@@ -629,7 +629,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Preguntas para Edgar (agregada arriba): ninguna nueva; si en tus kits hay 2N2222 en vez de TIP120, puedo cambiar la práctica.
 - Sigue: S33. A12. Sensor de temperatura.
 
-### 2026-12-07 16:35 (hora de Ciudad de México) — S33. A12. Sensor de temperatura
+### 2026-12-07 16:05 (hora de Ciudad de México) — S33. A12. Sensor de temperatura
 
 - Sesión nueva: el candado anterior (11:55) tenía más de 2 horas, así que se tomó.
 - Habilidades: `verification-before-completion`.
@@ -655,3 +655,31 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Nota de método: esta vez no se pudo dejar un servidor web corriendo en segundo plano; las pruebas abren las páginas
   con Playwright entregando los archivos del repositorio directamente (mismo resultado).
 - Sigue: S34. A13. Motor paso a paso.
+
+### 2026-12-07 16:13 (hora de Ciudad de México) — S34. A13. Motor paso a paso
+
+- Habilidades: `verification-before-completion`.
+- (Corrección: la entrada anterior decía 16:35; la hora real fue 16:05.)
+- Modelos 3D nuevos: `M.driverUln2003()` (plaquita verde con chip ULN2003A, pines IN1–IN4, pines − y + con su
+  puente, conector blanco y 4 LEDs A–D con `setLeds`), `M.motorPasos()` (28BYJ-48 con tapa azul, orejas, flecha
+  corrida del centro, manecilla roja y disco con marcas cada 90°; `setAngulo`) y `M.cablePlano()` (los 5 hilos del
+  motor con su conector blanco). También agregué `lm35` y estos modelos al `CATALOGO`.
+- Simulador: `A.crearStepper(pasos, p1, p2, p3, p4)` imita la biblioteca Stepper.h (misma secuencia 1010, 0110, 0101,
+  1001 y mismo tiempo entre pasos); en el programa se usa `yield* motor.step(n)`.
+- Plantilla de práctica: 3 ganchos opcionales nuevos que no dependen del 3D: `seguirPin`, `reiniciarEstado` y
+  `lineasExtra` (renglones extra en la lista de pines). Las demás prácticas no cambian.
+- `practicas/a13.html` con `js/practicas/a13.js`: sin protoboard; IN1–IN4 a los pines 8–11 con cables hembra–macho,
+  − a GND y + a 5V. 6 pasos. El código usa `Stepper motor(2048, 8, 10, 9, 11)` y explica por qué ese orden,
+  setSpeed(10), una vuelta completa y luego 4 cuartos de vuelta de regreso con un **for** (la manecilla regresa justo
+  al inicio). Preguntas: pasos para media vuelta, el signo menos, el orden 8, 10, 9, 11. Reto: manecilla que sigue a un
+  potenciómetro (la variante del reto también compila).
+- Simulación: la práctica "mira" las 4 bobinas como el motor real para decidir hacia dónde gira cada paso; los LEDs del
+  driver se prenden de dos en dos y la lista dice cuántos pasos y grados lleva. Si las bobinas se prenden en desorden,
+  avisa que el motor vibra (probado: con 8, 9, 10, 11 el motor casi no avanza y marca 63 vibraciones; con 8, 10, 9, 11
+  da exactamente 100 − 30 = 70 pasos).
+- `codigos/arduino/a13_motor_paso_a_paso.ino` **compila** (UNO, Stepper 1.1.3, `--warnings all` sin advertencias).
+  `herramientas/compilar.sh` ahora indica instalar también Stepper.
+- Verificación: Chromium a 390 px y 1366 px: 6 pasos; a los 6.7 s marca 2048 pasos = 360.0°, luego 270°, 180°, 90° y
+  0.0° en los cuartos de vuelta; Reiniciar regresa a 0; sin errores en consola ni desplazamiento horizontal;
+  regresión de las 29 páginas sin errores.
+- Sigue: S35. A14. Planta inteligente.
