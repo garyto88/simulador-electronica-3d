@@ -309,3 +309,22 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   (lecturas 20.1, 5.1, 40.1, 10.2 y 9.0 cm; el LED "L" se prende abajo de 10), sin errores en consola; regresión de todas
   las páginas y de A4 a A7.
 - Sigue: S15, Conoce el ESP32.
+
+### 2026-12-07 06:40 (hora de Ciudad de México) — S15. Conoce el ESP32
+
+- Nueva página `esp32.html` (el menú principal ya la enlaza) con `js/esp32.js`, `js/esp32-3d.js` y `js/esp32-datos.js`:
+  1. **La placa en 3D como diagrama de pines** (antena arriba, USB abajo) y 6 grupos con letreros de color en los pines:
+     Energía, Para tus proyectos (los GPIO sin trampas), Solo entrada (34, 35, 36/VP, 39/VN), Analógicos que funcionan
+     con WiFi (ADC1), Táctiles (T0–T9) y Con cuidado (2, 5, 12, 15, TX0/RX0 y EN), cada uno con su explicación.
+     Botón para hacer parpadear el LED azul (GPIO 2).
+  2. **Comparación con el Arduino UNO** (3.3 V contra 5 V, velocidad, memoria, WiFi, Bluetooth, analogRead de 0 a 4095,
+     pines táctiles, LED de la placa) con lo que significa para el alumno; en celular cada renglón es una tarjeta.
+  3. **Instalación en el IDE de Arduino 2**, 6 pasos (Gestor de tarjetas → "esp32 by Espressif Systems", placa
+     "DOIT ESP32 DEVKIT V1", puerto, Blink con el 2) y 4 problemas comunes (cable solo de carga y drivers CP210x/CH340,
+     botón BOOT en "Connecting…", botón EN, y la URL de Espressif si no aparece el paquete).
+     Verifiqué en la documentación de Espressif la URL `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
+     y en el foro de Arduino que "esp32 by Espressif Systems" ya aparece en el Gestor de tarjetas sin agregar URL.
+  4. **Lista de prácticas E1 a E9** (en `js/comun/lista-practicas.js`, todas "En construcción" por ahora).
+- Verificación: Chromium a 390 px y 1366 px, los 6 grupos (4, 15, 4, 6, 9 y 7 letreros, sin encimarse), sin errores en
+  consola ni desplazamiento horizontal; regresión de todas las páginas.
+- Sigue: S16, E1. Parpadeo de LED con ESP32 (habrá que adaptar la plantilla para la placa ESP32 y el núcleo esp32 de arduino-cli).

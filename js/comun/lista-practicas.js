@@ -14,5 +14,15 @@ export const PRACTICAS = {
     { id: 'a7', numero: 'A7', titulo: 'Mover un servomotor', resumen: 'Mueve el brazo del servo a los ángulos que quieras.', listo: true },
     { id: 'a8', numero: 'A8', titulo: 'Medir distancia con sensor ultrasónico', resumen: 'Mide en centímetros con el HC-SR04.', listo: true },
   ],
-  esp32: [],
+  esp32: [
+    { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: false },
+    { id: 'e2', numero: 'E2', titulo: 'Sensor táctil', resumen: 'Enciende un LED tocando un pin con el dedo.', listo: false },
+    { id: 'e3', numero: 'E3', titulo: 'Temperatura y humedad con DHT11', resumen: 'Lee el sensor y muestra los datos en el monitor serie.', listo: false },
+    { id: 'e4', numero: 'E4', titulo: 'Pantalla OLED', resumen: 'Escribe texto y la lectura del sensor en una pantallita.', listo: false },
+    { id: 'e5', numero: 'E5', titulo: 'Control por WiFi', resumen: 'Una página en tu celular que enciende y apaga un LED.', listo: false },
+    { id: 'e6', numero: 'E6', titulo: 'Estación del clima por WiFi', resumen: 'Temperatura y humedad en una página web.', listo: false },
+    { id: 'e7', numero: 'E7', titulo: 'Control por Bluetooth', resumen: 'Controla el ESP32 desde una app gratuita del celular.', listo: false },
+    { id: 'e8', numero: 'E8', titulo: 'Servomotor con PWM', resumen: 'Mueve un servo con el ESP32.', listo: false },
+    { id: 'e9', numero: 'E9', titulo: 'Lector de tarjetas RFID', resumen: 'Lee una tarjeta y enciende el LED verde o el rojo.', listo: false },
+  ],
 };

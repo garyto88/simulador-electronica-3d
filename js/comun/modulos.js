@@ -39,7 +39,7 @@ export const SECCIONES = [
         texto: '8 prácticas guiadas: del LED que parpadea al sensor de distancia.',
       },
       {
-        id: 'esp32', pagina: 'esp32.html', listo: false, icono: 'esp32',
+        id: 'esp32', pagina: 'esp32.html', listo: true, icono: 'esp32',
         titulo: 'Apartado ESP32',
         texto: 'Conoce el ESP32 y haz 9 prácticas con WiFi, Bluetooth, sensores y pantalla.',
       },

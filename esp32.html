@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apartado ESP32 · Simulador de Electrónica 3D</title>
+  <meta name="description" content="Conoce el ESP32: sus pines en 3D, diferencias con el Arduino UNO (3.3 V, WiFi, Bluetooth), cómo instalarlo en el IDE de Arduino y las prácticas.">
+  <meta name="theme-color" content="#0b6e4f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Cpath d='M11 9a5 5 0 0 1 10 0v9H11z' fill='%23f2a900'/%3E%3Cpath d='M14 19v8M18 19v6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="index.html" aria-label="Volver al menú principal">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff" opacity=".15"/><path d="M19 9l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Menú</span>
+      </a>
+      <button type="button" class="boton secundario" id="boton-proyector" aria-pressed="false"
+        title="Letra más grande y más contraste para el proyector">Modo proyector</button>
+    </div>
+  </header>
+
+  <main class="contenedor banco">
+    <h1>Apartado ESP32</h1>
+    <p class="intro">El ESP32 se programa igual que el Arduino (con el mismo IDE y casi el mismo código),
+      pero es más rápido y trae <strong>WiFi y Bluetooth</strong>. Antes de las prácticas, conoce la placa.</p>
+    <p class="aviso-voltaje"><strong>Lo más importante:</strong> el ESP32 trabaja con <strong>3.3 V</strong>.
+      Nunca conectes 5 V a uno de sus pines GPIO.</p>
+
+    <section class="seccion-esp32" aria-labelledby="t-placa">
+      <h2 id="t-placa">1. Conoce la placa y sus pines</h2>
+      <p>Es la placa <strong>ESP32 DevKit V1 de 30 pines</strong>. Elige un grupo para ver sus pines en el 3D.
+        En el código se usa el número GPIO: el pin que dice <strong>D4</strong> en la placa es el <strong>4</strong>.</p>
+      <div class="esp32-cuerpo">
+        <div>
+          <div class="escena-3d escena-esp32" id="escena-esp32" data-descripcion="Placa ESP32 DevKit en 3D con letreros en los pines"></div>
+          <div class="banco-acciones">
+            <button type="button" class="boton secundario" id="boton-led" aria-pressed="false">Parpadear el LED azul (GPIO 2)</button>
+          </div>
+        </div>
+        <div>
+          <div class="grupos-pines" id="grupos" role="group" aria-label="Grupos de pines"></div>
+          <div class="detalle-grupo" id="detalle-grupo" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion-esp32" aria-labelledby="t-comparar">
+      <h2 id="t-comparar">2. ¿En qué se parece y en qué no al Arduino UNO?</h2>
+      <div class="tabla-envoltura"><table class="tabla-comparacion" id="tabla-comparacion"></table></div>
+      <p class="nota">El código casi no cambia: pinMode, digitalWrite, delay y Serial funcionan igual.</p>
+    </section>
+
+    <section class="seccion-esp32" aria-labelledby="t-instalar">
+      <h2 id="t-instalar">3. Instálalo en el IDE de Arduino, paso a paso</h2>
+      <p>Se hace una sola vez en cada computadora. Necesitas internet.</p>
+      <ol class="pasos-instalacion" id="pasos-instalacion"></ol>
+      <h3>Si algo no funciona</h3>
+      <div class="problemas" id="problemas"></div>
+    </section>
+
+    <section class="seccion-esp32" aria-labelledby="t-practicas">
+      <h2 id="t-practicas">4. Prácticas con ESP32</h2>
+      <p>Igual que las de Arduino: armado en 3D, código explicado, simulación, preguntas y reto. Hazlas en orden.</p>
+      <ol class="lista-practicas" id="lista-esp32"></ol>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Prácticas de bajo voltaje: el ESP32 se alimenta por USB (5 V) y sus pines trabajan con 3.3 V.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/esp32.js"></script>
+</body>
+</html>
