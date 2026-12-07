@@ -3,13 +3,15 @@
 //
 // Tiene dos pantallas, como un celular de verdad:
 //   1. Wi-Fi: lista de redes. La del ESP32 aparece solo cuando el programa
-//      ya la creó con WiFi.softAP (y pide su contraseña).
+//      ya la creó con WiFi.softAP (y pide su contraseña). Las redes de
+//      `op.redes` (el módem de la casa) siempre aparecen: el ESP32 se conecta
+//      a ellas con WiFi.begin y el celular debe estar en la misma red.
 //   2. Navegador: barra de dirección y la página que manda el ESP32.
 //      La página se dibuja tal como la escribió el programa (en un iframe
 //      sin scripts) y al tocar un enlace se le pide esa dirección al ESP32.
 //
 // Uso (lo hace practica.js si la práctica tiene `simulacion.celular`):
-//   const cel = crearCelular({ pedir(ruta, responder) { ... return true si hay ESP32 } });
+//   const cel = crearCelular({ pedir(ruta, responder) { ... return true si hay ESP32 }, redes: [{ nombre, clave }] });
 //   contenedor.append(cel.elemento);
 //   cel.ponerRed(arduino ? arduino.red : null);   // en cada cuadro
 // ==========================================================
@@ -61,16 +63,20 @@ export function leerDireccion(texto) {
 /**
  * @param {object} op
  * @param {(ruta: string, responder: (r) => void) => boolean} op.pedir  manda la petición al ESP32 simulado
+ * @param {{nombre: string, clave: string}[]} [op.redes]  redes que siempre existen (el módem de la casa)
  */
 export function crearCelular(op) {
-  let red = null;            // red que creó el programa
+  const fijas = (op.redes || []).map((r) => ({ nombre: r.nombre, clave: r.clave || '', senal: 3 }));
+  let red = null;            // red del ESP32: { modo: 'ap' | 'estacion', nombre, clave, ip }
   let conectado = null;      // nombre de la red a la que está conectado el celular
+  let conectadoAlEsp = false; // true si está conectado a la red que creó el ESP32 (softAP)
   const conocidas = {};      // nombre → clave correcta ya escrita (el celular las recuerda)
   let pantalla = 'wifi';
   let mensajeWifi = '';
   let redElegida = null;     // red a la que se le está escribiendo la contraseña
   let turno = 0;             // para ignorar respuestas viejas
   let temporizador = 0;
+  let recarga = 0;           // <meta http-equiv='refresh'>: vuelve a pedir la página cada tantos segundos
   let direccionActual = '';
 
   const hora = el('span', { class: 'cel-hora' }, '10:30');
@@ -91,7 +97,7 @@ export function crearCelular(op) {
     type: 'button', class: 'cel-volver', title: 'Volver a la lista de redes Wi-Fi', 'aria-label': 'Volver a Wi-Fi',
     onclick: () => { pantalla = 'wifi'; mensajeWifi = ''; dibujar(); },
   }, '‹ Wi-Fi');
-  const avisoSinInternet = el('p', { class: 'cel-aviso' },
+  const avisoSinInternet = el('p', { class: 'cel-aviso', hidden: true },
     'Esta red no tiene internet. Si tu celular pregunta, elige "Mantener conexión".');
   const contenido = el('div', { class: 'cel-contenido', 'aria-live': 'polite' });
   const marco = el('iframe', { class: 'cel-pagina', title: 'Página que manda el ESP32', sandbox: 'allow-same-origin' });
@@ -123,36 +129,50 @@ export function crearCelular(op) {
 
   function mostrarMensaje(titulo, texto) {
     clearTimeout(temporizador);
+    clearTimeout(recarga);
     contenido.replaceChildren(el('div', { class: 'cel-error' }, el('strong', {}, titulo), el('p', {}, texto)));
   }
 
-  function navegar(texto) {
+  function navegar(texto, suave = false) {
+    clearTimeout(recarga);
     const { esquema, host, ruta } = leerDireccion(texto);
     if (!host) { mostrarMensaje('Escribe una dirección', 'Por ejemplo, la que aparece en el monitor serie.'); return; }
     direccionActual = `${host}${ruta === '/' ? '' : ruta}`;
-    entradaUrl.value = direccionActual;
+    if (!(suave && document.activeElement === entradaUrl)) entradaUrl.value = direccionActual; // no borrar lo que el alumno escribe
     turno += 1;
     const miTurno = turno;
-    if (!conectado || !red || conectado !== red.nombre) {
-      mostrarMensaje('Sin conexión', 'El celular no está conectado a la red del ESP32. Regresa a Wi-Fi y conéctate.');
+    if (!conectado) {
+      mostrarMensaje('Sin conexión', 'El celular no está conectado a ninguna red. Regresa a Wi-Fi y conéctate.');
       return;
     }
     if (esquema === 'https') {
       mostrarMensaje('No se puede acceder a este sitio', 'El ESP32 no usa "https". Escribe la dirección con http:// o sin nada antes.');
       return;
     }
-    if (host !== red.ip) {
-      mostrarMensaje('No se puede acceder a este sitio', `Nadie contesta en "${host}". En la red del ESP32 no hay internet: escribe la dirección que aparece en el monitor serie.`);
+    const mismaRed = red && conectado === red.nombre;
+    if (!mismaRed || host !== red.ip) {
+      const consejo = conectadoAlEsp
+        ? 'En la red del ESP32 no hay internet: escribe la dirección que aparece en el monitor serie.'
+        : 'Revisa que escribiste la dirección que aparece en el monitor serie y que el ESP32 ya se conectó a la misma red que el celular.';
+      mostrarMensaje('No se puede acceder a este sitio', `Nadie contesta en "${host}". ${consejo}`);
       return;
     }
-    contenido.replaceChildren(el('p', { class: 'cel-cargando' }, 'Cargando…'));
+    // Al recargar sola (suave), la página vieja se queda hasta que llega la nueva, como en un navegador real.
+    if (!suave) contenido.replaceChildren(el('p', { class: 'cel-cargando' }, 'Cargando…'));
     const enviada = op.pedir(ruta, (r) => {
       if (miTurno !== turno) return; // llegó tarde: el alumno ya pidió otra cosa
       clearTimeout(temporizador);
       if (!r) { mostrarMensaje('Página vacía', 'El ESP32 no mandó nada para esta dirección.'); return; }
       if (/^text\/html/i.test(r.tipo)) {
-        marco.srcdoc = r.cuerpo;
-        contenido.replaceChildren(marco);
+        // La recarga automática la hace el celular simulado (dentro del iframe recargaría la copia vieja).
+        const meta = /<meta\s+http-equiv\s*=\s*['"]?refresh['"]?\s+content\s*=\s*['"]?(\d+)[^>]*>/i;
+        const m = r.cuerpo.match(meta);
+        marco.srcdoc = m ? r.cuerpo.replace(meta, '') : r.cuerpo;
+        if (marco.parentNode !== contenido || contenido.childNodes.length !== 1) contenido.replaceChildren(marco);
+        if (m) {
+          const destino = direccionActual;
+          recarga = setTimeout(() => { if (miTurno === turno) navegar(destino, true); }, Math.max(1, Number(m[1])) * 1000);
+        }
       } else {
         contenido.replaceChildren(el('pre', { class: 'cel-texto' }, r.cuerpo));
       }
@@ -169,6 +189,8 @@ export function crearCelular(op) {
   // ---------- Wi-Fi ----------
   function conectar(nombre) {
     conectado = nombre;
+    conectadoAlEsp = !!(red && red.modo === 'ap' && red.nombre === nombre);
+    avisoSinInternet.hidden = !conectadoAlEsp;
     mensajeWifi = '';
     pantalla = 'navegador';
     contenido.replaceChildren(el('p', { class: 'cel-cargando' }, 'Conectado. Escribe la dirección de la página arriba y toca "Ir".'));
@@ -176,11 +198,19 @@ export function crearCelular(op) {
     entradaUrl.focus({ preventScroll: true });
   }
 
+  /** Redes que se ven: la del ESP32 (si la creó con softAP), las de la casa y las de los vecinos. */
+  function visibles() {
+    const lista = [...(red && red.modo === 'ap' ? [{ nombre: red.nombre, clave: red.clave, senal: 3, esp: true }] : []), ...fijas];
+    VECINAS.forEach((v) => { if (!lista.some((r) => r.nombre === v.nombre)) lista.push({ ...v, ajena: true }); });
+    return lista;
+  }
+
   function elegirRed(nombre) {
-    if (red && nombre === red.nombre) {
+    const r = visibles().find((x) => x.nombre === nombre);
+    if (r && !r.ajena) {
       if (conectado === nombre) { pantalla = 'navegador'; dibujar(); return; }
       // Red abierta (sin clave) o ya conocida: se conecta directo.
-      if (!red.clave || conocidas[nombre] === red.clave) { conectar(nombre); return; }
+      if (!r.clave || conocidas[nombre] === r.clave) { conectar(nombre); return; }
     }
     redElegida = nombre;
     pantalla = 'clave';
@@ -188,7 +218,7 @@ export function crearCelular(op) {
   }
 
   function pantallaWifi() {
-    const redes = [...(red ? [{ nombre: red.nombre, senal: 3, esp: true }] : []), ...VECINAS];
+    const redes = visibles();
     return el('div', { class: 'cel-wifi' },
       el('h4', {}, 'Wi-Fi'),
       mensajeWifi ? el('p', { class: 'cel-aviso' }, mensajeWifi) : null,
@@ -196,8 +226,8 @@ export function crearCelular(op) {
         el('button', { type: 'button', class: `cel-red${conectado === r.nombre ? ' conectada' : ''}`, onclick: () => elegirRed(r.nombre) },
           senal(r.senal),
           el('span', { class: 'cel-red-nombre' }, r.nombre),
-          el('span', { class: 'cel-red-detalle' }, conectado === r.nombre ? 'Conectado' : (r.esp && !red.clave ? 'Abierta' : '🔒')))))),
-      red ? null : el('p', { class: 'cel-nota' }, '¿No aparece la red del ESP32? Presiona "Ejecutar": el programa la crea al arrancar.'));
+          el('span', { class: 'cel-red-detalle' }, conectado === r.nombre ? 'Conectado' : (!r.clave && !r.ajena ? 'Abierta' : '🔒')))))),
+      red || fijas.length ? null : el('p', { class: 'cel-nota' }, '¿No aparece la red del ESP32? Presiona "Ejecutar": el programa la crea al arrancar.'));
   }
 
   function pantallaClave() {
@@ -208,17 +238,17 @@ export function crearCelular(op) {
       onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); probar(); } },
     });
     function probar() {
-      const esLaDelEsp = red && redElegida === red.nombre;
-      if (!esLaDelEsp) {
-        error.textContent = 'Esa red no es parte de la práctica: conéctate a la del ESP32.';
+      const r = visibles().find((x) => x.nombre === redElegida);
+      if (!r || r.ajena) {
+        error.textContent = 'Esa red no es parte de la práctica.';
         return;
       }
-      if (entrada.value !== red.clave) {
+      if (entrada.value !== r.clave) {
         error.textContent = 'Contraseña incorrecta. Búscala en el código (es la variable CLAVE).';
         return;
       }
-      conocidas[red.nombre] = red.clave;
-      conectar(red.nombre);
+      conocidas[r.nombre] = r.clave;
+      conectar(r.nombre);
     }
     setTimeout(() => entrada.focus({ preventScroll: true }), 0);
     return el('div', { class: 'cel-wifi' },
@@ -238,17 +268,21 @@ export function crearCelular(op) {
 
   /** La red que creó el programa (o null). Se llama en cada cuadro: solo redibuja si algo cambió. */
   function ponerRed(nueva) {
-    const igual = (!nueva && !red) || (nueva && red && nueva.nombre === red.nombre && nueva.clave === red.clave);
+    const igual = (!nueva && !red) || (nueva && red && nueva.modo === red.modo && nueva.nombre === red.nombre
+      && nueva.clave === red.clave && nueva.ip === red.ip);
     if (igual) return;
     red = nueva ? { ...nueva } : null;
-    if (conectado && (!red || red.nombre !== conectado)) {
+    // Solo se pierde la conexión si el celular estaba en la red que creó el ESP32 (la del módem sigue ahí).
+    if (conectado && conectadoAlEsp && (!red || red.modo !== 'ap' || red.nombre !== conectado)) {
       mensajeWifi = `Se perdió la conexión con "${conectado}": el ESP32 se reinició o se apagó.`;
       conectado = null;
+      conectadoAlEsp = false;
       turno += 1;
       clearTimeout(temporizador);
+      clearTimeout(recarga);
       pantalla = 'wifi';
     }
-    if (pantalla === 'clave' && !red) pantalla = 'wifi';
+    if (pantalla === 'clave' && !visibles().some((r) => r.nombre === redElegida)) pantalla = 'wifi';
     if (pantalla !== 'navegador') dibujar(); // no se borra lo que el alumno está escribiendo en el navegador
     else estadoRed.replaceChildren(conectado ? senal(3) : '', ` ${conectado || 'Sin Wi-Fi'}`);
   }

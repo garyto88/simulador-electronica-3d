@@ -13,13 +13,14 @@
 //     simulacion: {
 //       pines: { 13: 'LED rojo' } o [[13, 'LED rojo'], ...], // pines que se muestran en la lista de estado
 //       alPin(pin, valor, tipo, piezas),             // actualizar el 3D cuando cambia un pin
-//       controles: [{ tipo: 'boton' | 'deslizador', id, etiqueta, min, max, valor, formato(v), alCambiar(v, piezas, visor) }],
+//       controles: [{ tipo: 'boton' | 'interruptor' | 'deslizador', id, etiqueta, min, max, valor, formato(v), alCambiar(v, piezas, visor) }],
 //       leerDigital(pin, estado), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),
 //       (ESP32) leerTactil(pin, estado), analogicos: [34, ...], tactiles: [4, ...]  // cómo mostrar esos pines
 //       leerSensor(nombre, estado)                   // sensores con biblioteca (A.sensor('temperatura'))
 //       textoPin(pin, estado, arduino) → texto       // (opcional) cómo describir un pin en la lista
 //       oled: { pieza: 'oled' }                      // (opcional) pantalla OLED: A.oled en el programa
-//       celular: true                                // (opcional, ESP32) celular simulado para las prácticas de WiFi
+//       celular: true o { redes: [{ nombre, clave }] } // (opcional, ESP32) celular simulado para las prácticas de WiFi;
+//                                                    // redes = el módem de la casa (para WiFi.begin)
 //       reiniciar(piezas),                           // dejar el 3D como al principio
 //       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
 //       explicacion: 'qué debe pasar',
@@ -53,7 +54,7 @@ export function textoIno(def) {
 
 // ---------- Resaltado sencillo de C++ ----------
 const PALABRAS = /\b(void|int|long|unsigned|float|bool|boolean|char|byte|const|if|else|for|while|return|true|false|String)\b/g;
-const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient)\b(?=\s*\()/g;
+const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient|status|localIP)\b(?=\s*\()/g;
 const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5])\b/g;
 function escapar(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -233,6 +234,16 @@ export function iniciarPractica(def, op = {}) {
       b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); poner(true); } });
       b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') poner(false); });
       controles.append(b);
+    } else if (c.tipo === 'interruptor') {
+      // Como un botón, pero se queda así hasta volverlo a tocar (útil cuando hay que esperar varios segundos).
+      estado[c.id] = false;
+      const b = el('button', { type: 'button', class: 'boton secundario boton-mantener', 'aria-pressed': 'false' }, c.etiqueta);
+      b.addEventListener('click', () => {
+        estado[c.id] = !estado[c.id];
+        b.setAttribute('aria-pressed', estado[c.id] ? 'true' : 'false');
+        if (vista3d && c.alCambiar) c.alCambiar(estado[c.id], vista3d.piezas, vista3d);
+      });
+      controles.append(b);
     } else if (c.tipo === 'deslizador') {
       estado[c.id] = c.valor ?? c.min ?? 0;
       const salida = el('output', {}, c.formato ? c.formato(estado[c.id]) : String(estado[c.id]));
@@ -263,6 +274,7 @@ export function iniciarPractica(def, op = {}) {
       arduino.pedir(ruta, responder);
       return true;
     },
+    redes: sim.celular.redes,
   }) : null;
   // Gráfica de la onda PWM (opcional): cuánto tiempo pasa el pin en 5 V y cuánto en 0 V.
   const grafica = sim.graficaPwm ? el('figure', { class: 'grafica-pwm' }) : null;
@@ -421,6 +433,7 @@ export function iniciarPractica(def, op = {}) {
       leerTactil: (pin) => (sim.leerTactil ? sim.leerTactil(pin, estado) : 60),
       leerSensor: (nombre) => (sim.leerSensor ? sim.leerSensor(nombre, estado) : NaN),
       oled: oled ? oled.api : null,
+      redes: sim.celular && sim.celular.redes,
       alCambiarPin(pin, valor, tipo) {
         estadoPines[pin] = { valor, tipo };
         if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estado);
@@ -470,6 +483,8 @@ export function iniciarPractica(def, op = {}) {
     reloj.textContent = 'Tiempo: 0.0 s';
     if (oled) oled.apagar();
     if (vista3d && sim.reiniciar) sim.reiniciar(vista3d.piezas);
+    // Los interruptores se quedan como estaban: el 3D vuelve a tomar su posición.
+    if (vista3d && actual === 'simular') (sim.controles || []).forEach((c) => c.tipo === 'interruptor' && c.alCambiar && c.alCambiar(estado[c.id], vista3d.piezas, vista3d));
     pintarPines();
   }
 

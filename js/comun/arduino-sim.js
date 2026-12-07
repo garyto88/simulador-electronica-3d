@@ -33,7 +33,9 @@ export const LOW = 0;
  * @param {(pin) => number} [op.leerTactil]  (ESP32) valor de touchRead: baja cuando se toca
  * @param {(nombre) => any} [op.leerSensor]  valor de un sensor con biblioteca (ver A.sensor)
  *
- * WiFi (ESP32): el programa crea su red con A.WiFi.softAP(nombre, clave) y un servidor web con
+ * WiFi (ESP32): el programa crea su red con A.WiFi.softAP(nombre, clave), o se conecta a la red de
+ * la casa con A.WiFi.begin(nombre, clave) (op.redes = [{ nombre, clave }] son las redes que "existen"),
+ * y hace un servidor web con
  * A.crearServidor(80) (como WebServer.h: on, begin, handleClient y send). La página de la práctica
  * manda peticiones con arduino.pedir(ruta, responder) y lee la red con arduino.red.
  */
@@ -46,7 +48,17 @@ export function crearArduino(op) {
   let vueltas = 0;
   let detenido = false;
   const lineaSerie = { texto: '' };
-  let red = null;          // red WiFi creada con softAP: { nombre, clave, ip }
+  let red = null;          // red del ESP32: { modo: 'ap', nombre, clave, ip } (softAP) o { modo: 'estacion', nombre, ip } (begin)
+  let intento = null;      // WiFi.begin en curso: { nombre, clave, desde }
+  const RETARDO_WIFI = 1500; // ms virtuales que tarda en conectarse a la red de la casa
+  /** Revisa si WiFi.begin ya terminó de conectarse (el ESP32 real lo hace "por su cuenta"). */
+  function revisarWifi() {
+    if (!intento || reloj - intento.desde < RETARDO_WIFI) return;
+    const r = (op.redes || []).find((x) => x.nombre === intento.nombre);
+    if (r && (r.clave || '') === intento.clave) red = { modo: 'estacion', nombre: r.nombre, ip: r.ipEsp || '192.168.1.75' };
+    else intento.falla = r ? 'clave' : 'nombre';
+    if (red) intento = null;
+  }
   const peticiones = [];   // peticiones web que esperan a handleClient: { ruta, responder }
 
   const avisar = (pin, valor, tipo) => op.alCambiarPin && op.alCambiarPin(pin, valor, tipo);
@@ -120,14 +132,28 @@ export function crearArduino(op) {
     globales: {},
 
     /** (ESP32) WiFi como WiFi.h, solo en modo "punto de acceso": el ESP32 crea su propia red. */
+    WL_CONNECTED: 3, WL_NO_SSID_AVAIL: 1, WL_CONNECT_FAILED: 4, WL_DISCONNECTED: 6,
     WiFi: {
       softAP(nombre, clave = '') {
         // Igual que el ESP32 real: una clave de 1 a 7 caracteres no sirve y la red no se crea.
         if (clave && String(clave).length < 8) return false;
-        red = { nombre: String(nombre), clave: clave ? String(clave) : '', ip: '192.168.4.1' };
+        red = { modo: 'ap', nombre: String(nombre), clave: clave ? String(clave) : '', ip: '192.168.4.1' };
         return true;
       },
-      softAPIP() { return red ? red.ip : '0.0.0.0'; },
+      softAPIP() { return red && red.modo === 'ap' ? red.ip : '0.0.0.0'; },
+      /** Conectarse a una red que ya existe (la del módem de la casa). Tarda un poco: se revisa con status(). */
+      begin(nombre, clave = '') {
+        red = null;
+        intento = { nombre: String(nombre), clave: String(clave || ''), desde: reloj };
+      },
+      status() {
+        revisarWifi();
+        if (red && red.modo === 'estacion') return 3;          // WL_CONNECTED
+        if (intento && intento.falla === 'nombre') return 1;   // WL_NO_SSID_AVAIL
+        if (intento && intento.falla === 'clave') return 4;    // WL_CONNECT_FAILED
+        return 6;                                              // WL_DISCONNECTED (todavía no)
+      },
+      localIP() { revisarWifi(); return red && red.modo === 'estacion' ? red.ip : '0.0.0.0'; },
     },
 
     /** (ESP32) Servidor web como WebServer.h: const s = A.crearServidor(80); s.on('/', fn); s.begin(); s.handleClient(); */
@@ -186,7 +212,7 @@ export function crearArduino(op) {
     get reloj() { return reloj; },
     get vueltas() { return vueltas; },
     /** (ESP32) Red WiFi creada por el programa, o null. */
-    get red() { return red; },
+    get red() { revisarWifi(); return red; },
     /** (ESP32) Un celular pide una página: `responder({ codigo, tipo, cuerpo })` se llama cuando el programa contesta. */
     pedir(ruta, responder) { peticiones.push({ ruta, responder }); },
 

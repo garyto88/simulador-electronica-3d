@@ -11,7 +11,9 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   de plaquita y explica en un paso qué cambiar si es el de 4 patitas (resistencia de 10 kΩ entre DATA y 3V3).
 - Práctica E5: el ESP32 crea **su propia red WiFi** (modo punto de acceso) para no depender de la red de la escuela.
   Para E6 (estación del clima) pienso usar el otro modo: el ESP32 se conecta a una red que ya existe (la de la casa o la escuela).
-  ¿En tu escuela hay una red WiFi a la que puedan conectarse los ESP32 (2.4 GHz, sin página de inicio de sesión)? Si no, E6 también usará punto de acceso.
+  ¿En tu escuela hay una red WiFi a la que puedan conectarse los ESP32 (2.4 GHz, sin página de inicio de sesión)?
+  (E6 ya quedó hecha con la red de la casa, pensando en que la hagan de tarea; si en la escuela no hay red, se puede
+  adaptar con el modo de E5. Dime y la cambio.)
 
 ## Entradas
 
@@ -425,3 +427,26 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   www.google.com, 192.168.4.1, Prender → GPIO 23 en HIGH y "PRENDIDO", Apagar, /hola → 404, pausa, reinicio);
   modo proyector; sin errores en consola ni desplazamiento horizontal; regresión de las 20 páginas.
 - Sigue: S21, E6. Estación del clima por WiFi (el celular simulado ya sirve; ver pregunta para Edgar sobre el modo WiFi).
+
+### 2026-12-07 11:13 (hora de Ciudad de México) — S21. E6. Estación del clima por WiFi
+
+- Nota sobre S20: el .ino de E5 también **compila sin advertencias con el núcleo esp32 4.0.0** (lo instalé después).
+- `practicas/e6.html` con `js/practicas/e6.js`: el circuito de E3 (DHT11 en j20–j22, datos al GPIO 4). 6 pasos; el 4.º
+  explica escribir el nombre y la clave de la red de la casa y que el ESP32 solo usa **2.4 GHz**; el 5.º, los puntos
+  del monitor serie y la dirección que da el módem.
+- El código introduce el **otro modo de WiFi**: `WiFi.begin` + `while (WiFi.status() != WL_CONNECTED)` con puntos
+  y `WiFi.localIP()`. La página lee el sensor en cada petición, pega los números con `String(temperatura, 0)` y usa
+  `<meta http-equiv='refresh' content='5'>` para actualizarse sola. Preguntas: por qué la IP ya no es 192.168.4.1,
+  qué hace refresh y qué revisar si solo salen puntos. Reto: aviso rojo "¡Hace calor!" arriba de 30 °C.
+- Simulador: `WiFi.begin/status/localIP` en `arduino-sim.js` (tarda 1.5 s; con nombre o clave mal nunca conecta,
+  como el real). El celular simulado ahora acepta **redes de la casa** (`simulacion.celular.redes`): siempre aparecen,
+  el celular sigue conectado aunque el ESP32 se reinicie, y solo muestra el aviso "sin internet" en la red del ESP32.
+  También **recarga sola** la página cuando trae meta refresh (sin borrar la página vieja mientras llega la nueva).
+  Nuevo control `interruptor` en la plantilla (se queda presionado), usado para desconectar el cable del DHT11.
+- Comprobé con un script que la página del simulador es idéntica a la del C++ (con datos y con error del sensor).
+- `codigos/esp32/e6_clima_wifi.ino` **compila sin advertencias** (núcleo esp32 4.0.0, DHT sensor library 1.4.7).
+- Verificación: Chromium a 390 px y 1366 px: pasos; recorrido completo (celular en MiCasa antes de ejecutar → "nadie
+  contesta"; después 24 °C / 55 %; deslizador a 35 °C → la página cambia sola a los 5 s; cable desconectado → "No se
+  pudo leer el sensor"; reconectado → datos; reinicio → el celular sigue en MiCasa). E5 sigue funcionando igual.
+  Sin errores en consola ni desplazamiento horizontal; regresión de las 21 páginas.
+- Sigue: S22, E7. Control por Bluetooth (hay que elegir una app gratuita y verificar que siga disponible).
