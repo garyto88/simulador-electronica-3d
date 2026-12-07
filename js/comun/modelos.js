@@ -728,6 +728,40 @@ export function protoboard() {
   g.add(tablero);
 
   const y = ALTO * MM;
+
+  // --- Por dentro: laminitas de metal que unen los agujeros ---
+  // Se crean hasta que se piden (verPorDentro) para no gastar memoria.
+  const RIELES = Object.keys(zRiel);
+  const nombreGrupo = (fila, col) => (fila in zRiel ? `linea ${fila}`
+    : `columna ${col} ${FILAS.indexOf(fila) < 5 ? 'a-e' : 'f-j'}`);
+  let laminas = null; // { grupo: THREE.Mesh }
+  const matLamina = new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.6, roughness: 0.35 });
+  const matResaltada = new THREE.MeshStandardMaterial({
+    color: 0xffc21a, emissive: 0xffa000, emissiveIntensity: 0.9, metalness: 0.3, roughness: 0.4,
+  });
+  function crearLaminas() {
+    laminas = {};
+    const capa = new THREE.Group();
+    const yL = (ALTO - 2.6) * MM; // centro de la laminita, debajo de la superficie
+    const lamina = (ax, az, x, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(ax * MM, 2.2 * MM, az * MM), matLamina);
+      m.position.set(x * MM, yL, z * MM);
+      capa.add(m);
+      return m;
+    };
+    for (let n = 1; n <= 30; n++) {
+      laminas[nombreGrupo('a', n)] = lamina(1.5, 4 * P + 1.6, xCol(n), (zFila('a') + zFila('e')) / 2);
+      laminas[nombreGrupo('f', n)] = lamina(1.5, 4 * P + 1.6, xCol(n), (zFila('f') + zFila('j')) / 2);
+    }
+    RIELES.forEach((r) => {
+      laminas[nombreGrupo(r, 1)] = lamina(xRiel(25) - xRiel(1) + 1.6, 1.5, (xRiel(1) + xRiel(25)) / 2, zRiel[r]);
+    });
+    capa.visible = false;
+    g.add(capa);
+    laminas._capa = capa;
+  }
+  const materialesTablero = Array.isArray(tablero.material) ? tablero.material : [tablero.material];
+
   g.userData = {
     nombre: 'Protoboard (400 puntos)',
     pines: {},
@@ -741,8 +775,53 @@ export function protoboard() {
       return new THREE.Vector3(xCol(col) * MM, y, zFila(fila) * MM);
     },
     conexion(fila, col) {
-      if (fila in zRiel) return `linea ${fila}`;
-      return `columna ${col} ${FILAS.indexOf(fila) < 5 ? 'a-e' : 'f-j'}`;
+      return nombreGrupo(fila, col);
+    },
+    /** Lista de los agujeros [fila, columna] que están unidos con (fila, col), incluido él mismo. */
+    unidosCon(fila, col) {
+      if (fila in zRiel) return Array.from({ length: 25 }, (_, i) => [fila, i + 1]);
+      const lado = FILAS.indexOf(fila) < 5 ? 'abcde' : 'fghij';
+      return lado.split('').map((f) => [f, col]);
+    },
+    /** Todos los agujeros: [[fila, columna], ...] (300 de las columnas y 100 de las líneas). */
+    agujeros() {
+      const lista = [];
+      for (let n = 1; n <= 30; n++) for (const f of FILAS) lista.push([f, n]);
+      RIELES.forEach((r) => { for (let n = 1; n <= 25; n++) lista.push([r, n]); });
+      return lista;
+    },
+    /**
+     * Agujero más cercano a un punto (en coordenadas de la protoboard).
+     * Regresa [fila, columna] o null si está a más de `radio` metros.
+     */
+    agujeroCercano(punto, radio = 1.4 * MM) {
+      let mejor = null, dMin = radio;
+      g.userData.agujeros().forEach(([f, n]) => {
+        const h = g.userData.hoyo(f, n);
+        const d = Math.hypot(h.x - punto.x, h.z - punto.z);
+        if (d < dMin) { dMin = d; mejor = [f, n]; }
+      });
+      return mejor;
+    },
+    /** Hace la protoboard transparente y muestra las laminitas de metal de adentro. */
+    verPorDentro(si) {
+      if (!laminas) crearLaminas();
+      laminas._capa.visible = !!si;
+      materialesTablero.forEach((m) => {
+        m.transparent = !!si;
+        m.opacity = si ? 0.35 : 1;
+        m.depthWrite = !si;
+        m.needsUpdate = true;
+      });
+      g.userData.porDentro = !!si;
+    },
+    /** Pinta de amarillo las laminitas de los grupos dados (lista de nombres de conexion()). */
+    resaltar(grupos = []) {
+      if (!laminas) crearLaminas();
+      Object.entries(laminas).forEach(([nombre, m]) => {
+        if (nombre === '_capa') return;
+        m.material = grupos.includes(nombre) ? matResaltada : matLamina;
+      });
     },
   };
   return g;

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La protoboard por dentro · Simulador de Electrónica 3D</title>
+  <meta name="description" content="Descubre qué agujeros de la protoboard están unidos por dentro y ponte a prueba con un ejercicio.">
+  <meta name="theme-color" content="#0b6e4f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Cpath d='M11 9a5 5 0 0 1 10 0v9H11z' fill='%23f2a900'/%3E%3Cpath d='M14 19v8M18 19v6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="index.html" aria-label="Volver al menú principal">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff" opacity=".15"/><path d="M19 9l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Menú</span>
+      </a>
+      <button type="button" class="boton secundario" id="boton-proyector" aria-pressed="false"
+        title="Letra más grande y más contraste para el proyector">Modo proyector</button>
+    </div>
+  </header>
+
+  <main class="contenedor banco protoboard-pagina">
+    <h1>La protoboard por dentro</h1>
+    <p class="intro">Por fuera solo ves agujeros, pero por dentro hay laminitas de metal que unen unos agujeros con otros.
+      Descubre cuáles y ponte a prueba.</p>
+
+    <div class="pestanas" role="tablist" aria-label="Modo">
+      <button type="button" role="tab" class="pestana" id="tab-explorar" aria-selected="true" aria-controls="panel-explorar">Explorar</button>
+      <button type="button" role="tab" class="pestana" id="tab-ejercicio" aria-selected="false" aria-controls="panel-ejercicio">Ejercicio</button>
+    </div>
+
+    <div class="banco-cuerpo">
+      <section aria-label="Protoboard en 3D">
+        <div class="escena-3d escena-protoboard" id="escena-protoboard"
+          data-descripcion="Protoboard de 400 puntos en 3D. Toca un agujero para ver con cuáles está unido."></div>
+      </section>
+
+      <div>
+        <section class="panel" id="panel-explorar" role="tabpanel" aria-labelledby="tab-explorar">
+          <div class="banco-acciones">
+            <button type="button" class="boton" id="boton-dentro" aria-pressed="false">Ver por dentro</button>
+          </div>
+          <p class="instruccion" id="instruccion-explorar"><strong>Toca un agujero</strong> y se marcan en amarillo todos los que están unidos con él.</p>
+          <p class="resultado" id="resultado-explorar" aria-live="polite"></p>
+        </section>
+
+        <section class="panel" id="panel-ejercicio" role="tabpanel" aria-labelledby="tab-ejercicio" hidden>
+          <p class="contador" id="contador"></p>
+          <h2 class="pregunta" id="pregunta"></h2>
+          <p class="puntos-pregunta" id="puntos-pregunta"></p>
+          <div class="banco-acciones" id="respuestas">
+            <button type="button" class="boton" data-respuesta="si">Sí, están unidos</button>
+            <button type="button" class="boton" data-respuesta="no">No, están separados</button>
+          </div>
+          <div class="retro" id="retro" aria-live="polite" hidden>
+            <p class="retro-titulo" id="retro-titulo"></p>
+            <p id="retro-texto"></p>
+            <button type="button" class="boton" id="boton-siguiente">Siguiente pregunta</button>
+          </div>
+          <div class="final" id="final" hidden>
+            <p class="calificacion" id="calificacion"></p>
+            <p id="mensaje-final"></p>
+            <button type="button" class="boton" id="boton-otra">Otra ronda</button>
+          </div>
+        </section>
+
+        <section class="ficha como-esta">
+          <h3>Las 3 reglas de la protoboard</h3>
+          <ol>
+            <li><strong>Columnas de 5:</strong> los 5 agujeros de una columna (de la <em>a</em> a la <em>e</em>, o de la <em>f</em> a la <em>j</em>) están unidos.</li>
+            <li><strong>El canal separa:</strong> la mitad de arriba (a–e) no está unida con la de abajo (f–j).</li>
+            <li><strong>Líneas de alimentación:</strong> cada línea larga de los bordes (roja +, azul −) está unida a lo largo.
+              Las de arriba no están unidas con las de abajo.</li>
+          </ol>
+          <figure class="foto-real">
+            <div class="foto-marco">
+              <img id="foto-laminas" loading="lazy" decoding="async"
+                src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Metal_contacts_within_a_breadboard.jpg/960px-Metal_contacts_within_a_breadboard.jpg"
+                alt="Foto de una protoboard vista por debajo, sin su tapa: se ven las laminitas de metal cortas de las columnas y las largas de las líneas de alimentación. A un lado hay una laminita suelta.">
+              <p class="foto-aviso" id="aviso-laminas" hidden>No se pudo cargar la foto (¿hay internet?).</p>
+            </div>
+            <figcaption>La protoboard real por debajo: se ven las laminitas de metal. Foto:
+              <a href="https://commons.wikimedia.org/wiki/File:Metal_contacts_within_a_breadboard.jpg" target="_blank" rel="noopener">Zeroping</a>
+              · CC BY 4.0 · Wikimedia Commons</figcaption>
+          </figure>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Protoboard de 400 puntos, como las de los kits de Arduino. En las de 830 puntos las reglas son las mismas,
+         pero en algunas las líneas de alimentación están cortadas a la mitad: revísalo con el multímetro.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/protoboard.js"></script>
+</body>
+</html>

@@ -70,3 +70,24 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Problema: la API de Wikimedia Commons limita mucho las consultas desde aquí (error 429); hubo que esperar entre búsquedas.
 - Sigue: S3, la protoboard por dentro (ya existe `conexion(fila, columna)` en `modelos.js`; hay una foto útil en Commons:
   "Metal contacts within a breadboard.jpg", de Zeroping, CC BY 4.0, que muestra las laminitas por debajo).
+
+### 2026-12-07 02:49 (hora de Ciudad de México) — S3. La protoboard por dentro
+
+- Hice `protoboard.html` con dos pestañas:
+  - **Explorar:** el alumno toca un agujero y se marcan en amarillo todos los que están unidos con él, con una explicación
+    ("c12 está unido con a12, b12, d12 y e12… no está unido con c13 ni con f–j"). El botón **Ver por dentro** hace transparente
+    la protoboard y muestra las laminitas de metal; la del agujero tocado se pinta de amarillo.
+  - **Ejercicio:** 10 preguntas "¿Los puntos 1 y 2 están unidos por dentro?" (5 sí y 5 no, en desorden, sin repetir columnas).
+    Cubre los errores típicos: misma fila en columnas distintas, cruzar el canal, línea + contra línea −, líneas de arriba contra
+    las de abajo y columna contra línea de alimentación. Al contestar se ve la protoboard por dentro con las laminitas de los dos
+    puntos en amarillo y la explicación. Al final, calificación y mensaje.
+- Las preguntas también dicen el nombre de cada agujero (por ejemplo "Punto 1: c4"), así el ejercicio funciona aunque el 3D no cargue.
+- Abajo: "Las 3 reglas de la protoboard" y una foto real de las laminitas por debajo (Zeroping, CC BY 4.0, agregada a `CREDITOS.md`).
+- Código compartido nuevo:
+  - `js/comun/letreros.js`: letreros HTML que apuntan a puntos del 3D y se acomodan solos para no encimarse (lo usan el banco y la protoboard; servirá para las prácticas).
+  - En `protoboard()` de `modelos.js`: `verPorDentro(si)`, `resaltar(grupos)`, `unidosCon(fila, col)`, `agujeros()` y `agujeroCercano(punto)`.
+  - La lógica del ejercicio está en `js/protoboard-ejercicio.js` (sin three.js).
+- Verificación: probé la lógica con 2 000 rondas (20 000 preguntas, 0 errores, siempre 5 sí y 5 no, sin columnas repetidas).
+  En Chromium a 390 px y 1366 px: tocar agujeros, ver por dentro, una ronda completa y la calificación; sin errores en consola ni desplazamiento horizontal.
+  Volví a revisar el banco de componentes después de mover los letreros a `letreros.js`.
+- Sigue: S4, código de colores de resistencias (ya existen `setBandas`, `COLORES_RESISTENCIA` y `valorResistencia` en `modelos.js`).

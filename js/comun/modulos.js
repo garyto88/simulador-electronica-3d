@@ -14,7 +14,7 @@ export const SECCIONES = [
         texto: 'Gira cada pieza en 3D, mira su foto real y aprende para qué sirve y cómo se conecta.',
       },
       {
-        id: 'protoboard', pagina: 'protoboard.html', listo: false, icono: 'protoboard',
+        id: 'protoboard', pagina: 'protoboard.html', listo: true, icono: 'protoboard',
         titulo: 'La protoboard por dentro',
         texto: 'Descubre qué agujeros están conectados entre sí y ponte a prueba.',
       },

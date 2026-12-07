@@ -8,6 +8,7 @@
 
 import { crearEscena, THREE } from './comun/escena3d.js';
 import * as M from './comun/modelos.js';
+import { crearLetreros } from './comun/letreros.js';
 
 const VALORES_RESISTENCIA = [
   ['rojo', 'rojo', 'café', 'dorado'],
@@ -64,82 +65,14 @@ export function crearVisor(contenedor) {
   const vista = crearEscena(contenedor, { autoGiro: true });
   if (!vista) return null;
 
-  // --- Letreros HTML encima del 3D (nítidos y más grandes en modo proyector) ---
-  // Cada cuadro se calcula dónde cae cada patita en la pantalla y, si dos
-  // letreros se enciman, se separan. Una línea une cada letrero con su patita.
-  const SVG = 'http://www.w3.org/2000/svg';
-  const capa = document.createElement('div');
-  capa.className = 'capa-letreros';
-  const lienzoLineas = document.createElementNS(SVG, 'svg');
-  lienzoLineas.setAttribute('aria-hidden', 'true');
-  capa.append(lienzoLineas);
-  contenedor.append(capa);
-  const punto = new THREE.Vector3();
-
-  function acomodarLetreros() {
-    if (!letreros.length || !letrerosVisibles) { capa.hidden = true; return; }
-    capa.hidden = false;
-    const W = contenedor.clientWidth, H = contenedor.clientHeight;
-    modelo.updateWorldMatrix(true, false);
-    const aPantalla = (v) => {
-      punto.copy(v).applyMatrix4(modelo.matrixWorld).project(vista.camera);
-      return { x: (punto.x + 1) / 2 * W, y: (1 - punto.y) / 2 * H, atras: punto.z > 1 };
-    };
-    // Posición deseada de cada letrero.
-    letreros.forEach((l) => {
-      l.p = aPantalla(l.pin);
-      const q = aPantalla(l.fin);
-      l.w = l.div.offsetWidth; l.h = l.div.offsetHeight;
-      l.x = q.x - l.w / 2; l.y = q.y - l.h / 2;
-    });
-    // Separar los que se enciman (empujando hacia arriba y hacia abajo).
-    for (let vuelta = 0; vuelta < 12; vuelta++) {
-      let movido = false;
-      for (let i = 0; i < letreros.length; i++) {
-        for (let j = i + 1; j < letreros.length; j++) {
-          const a = letreros[i], b = letreros[j];
-          const sx = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
-          const sy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-          if (sx > -4 && sy > -3) {
-            const empuje = (sy + 3) / 2;
-            if (a.y <= b.y) { a.y -= empuje; b.y += empuje; } else { a.y += empuje; b.y -= empuje; }
-            movido = true;
-          }
-        }
-      }
-      if (!movido) break;
-    }
-    // Dibujar: letreros dentro de la escena y líneas hasta las patitas.
-    let lineas = '';
-    letreros.forEach((l) => {
-      const x = Math.max(2, Math.min(W - l.w - 2, l.x));
-      // Abajo se deja libre el botón "Centrar vista".
-      const y = Math.max(2, Math.min(H - l.h - 58, l.y));
-      l.div.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-      l.div.hidden = l.p.atras;
-      if (l.p.atras) return;
-      const cx = Math.max(x, Math.min(x + l.w, l.p.x));
-      const cy = Math.max(y, Math.min(y + l.h, l.p.y));
-      lineas += `<line x1="${l.p.x.toFixed(1)}" y1="${l.p.y.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}"/>`
-        + `<circle cx="${l.p.x.toFixed(1)}" cy="${l.p.y.toFixed(1)}" r="2.5"/>`;
-    });
-    lienzoLineas.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    lienzoLineas.innerHTML = lineas;
-  }
-
-  // Los letreros se acomodan justo después de dibujar el 3D, con la misma cámara.
-  const dibujar = vista.renderer.render.bind(vista.renderer);
-  vista.renderer.render = (escena, camara) => {
-    dibujar(escena, camara);
-    if (modelo) acomodarLetreros();
-  };
+  // Letreros de las patitas (js/comun/letreros.js).
+  const capaLetreros = crearLetreros(vista, contenedor);
 
   let modelo = null;
   let letreros = [];
   let fichaActual = null;
   let quitarAnimacion = null;
   let paso = 0;
-  let letrerosVisibles = true;
 
   function detener() {
     if (quitarAnimacion) quitarAnimacion();
@@ -147,19 +80,18 @@ export function crearVisor(contenedor) {
   }
 
   function hacerLetreros(ficha) {
-    capa.querySelectorAll('.letrero-3d').forEach((d) => d.remove());
     letreros = [];
     (ficha.letreros || []).forEach((l) => {
       let pin;
       if (l.hoyo) pin = modelo.userData.hoyo(l.hoyo[0], l.hoyo[1]);
       else if (modelo.userData.pines?.[l.pin]) pin = modelo.userData.pines[l.pin].clone();
       if (!pin) return;
-      const div = document.createElement('div');
-      div.className = 'letrero-3d';
-      div.textContent = l.texto;
-      capa.append(div);
-      letreros.push({ pin, fin: pin.clone().add(new THREE.Vector3(...l.d).multiplyScalar(M.MM)), div });
+      letreros.push({
+        objeto: modelo, punto: pin, texto: l.texto,
+        fin: pin.clone().add(new THREE.Vector3(...l.d).multiplyScalar(M.MM)),
+      });
     });
+    capaLetreros.poner(letreros);
   }
 
   function quitarModelo() {
@@ -168,6 +100,7 @@ export function crearVisor(contenedor) {
     vista.scene.remove(modelo);
     liberar(modelo);
     modelo = null;
+    capaLetreros.quitar();
   }
 
   return {
@@ -199,7 +132,7 @@ export function crearVisor(contenedor) {
 
     /** Muestra u oculta los nombres de las patitas. */
     setLetreros(si) {
-      letrerosVisibles = !!si;
+      capaLetreros.setVisible(si);
     },
 
     /**

@@ -18,5 +18,6 @@ hay que dar el mismo crédito y respetar su licencia.
 | Cables dupont | [A few Jumper Wires.jpg](https://commons.wikimedia.org/wiki/File:A_few_Jumper_Wires.jpg) | oomlout | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
 | Arduino UNO | [Arduino Uno - R3.jpg](https://commons.wikimedia.org/wiki/File:Arduino_Uno_-_R3.jpg) | SparkFun Electronics | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | ESP32 DevKit | [ESP32 Dev Board.jpg](https://commons.wikimedia.org/wiki/File:ESP32_Dev_Board.jpg) | Edwiyanto | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Protoboard por dentro (laminitas) | [Metal contacts within a breadboard.jpg](https://commons.wikimedia.org/wiki/File:Metal_contacts_within_a_breadboard.jpg) | Zeroping | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
 
-Usadas en: `banco.html` (Banco de componentes), datos en `js/comun/fichas.js`.
+Usadas en: `banco.html` (Banco de componentes, datos en `js/comun/fichas.js`) y `protoboard.html` (foto de las laminitas).
