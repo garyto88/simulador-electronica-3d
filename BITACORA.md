@@ -592,3 +592,19 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: Chromium a 390 px y 1366 px: 6 pasos y simulación (pines 255/0/0 → rojo, 255/255/0 → amarillo; el LED
   3D cambia de color); sin errores en consola ni desplazamiento horizontal; regresión de las 26 páginas.
 - Sigue: S31. A10. Mini piano.
+
+### 2026-12-07 11:52 (hora de Ciudad de México) — S31. A10. Mini piano
+
+- Habilidades: `verification-before-completion`.
+- `practicas/a10.html` con `js/practicas/a10.js`: buzzer pasivo como en A5 (pin 8, 220 Ω) y 4 botones cruzando el canal
+  (Do, Re, Mi y Fa en los pines 2 a 5 con INPUT_PULLUP; el otro lado de cada uno a la línea − de abajo). 7 pasos.
+- El código usa notas en hertz (262, 294, 330 y 349 Hz), **else if** para elegir la tecla y una variable
+  `notaAnterior` para llamar a tone()/noTone() solo cuando cambia la tecla (así la nota suena limpia).
+  Preguntas: cuál nota es más aguda, qué suena con dos teclas a la vez (gana la primera del if) y para qué noTone.
+  Reto: quinta tecla Sol (392 Hz) en el pin 6.
+- Simulación: 4 teclas (mantener presionado) que suenan con el audio del navegador; el botón 3D se hunde y el buzzer
+  muestra las ondas.
+- `codigos/arduino/a10_mini_piano.ino` **compila** (UNO, sin advertencias del programa).
+- Verificación: Chromium a 390 px y 1366 px: 7 pasos; Do → pin 2 LOW y tono de 262 Hz, Mi → 330 Hz, al soltar →
+  silencio; sin errores en consola ni desplazamiento horizontal.
+- Sigue: S32. A11. Motor de CD con transistor.
