@@ -1,0 +1,257 @@
+/* ==========================================================
+   Simulador de Electrónica 3D — estilos compartidos
+   Pensado primero para celular; también para computadora
+   y para proyector (modo proyector: letra más grande y más contraste).
+   ========================================================== */
+
+:root {
+  --color-fondo: #f4f7fb;
+  --color-superficie: #ffffff;
+  --color-texto: #14202e;
+  --color-texto-suave: #4a5a6c;
+  --color-principal: #0b6e4f;      /* verde de placa electrónica */
+  --color-principal-oscuro: #08553d;
+  --color-acento: #f2a900;         /* amarillo de LED */
+  --color-borde: #d5dde7;
+  --color-peligro: #b3261e;
+  --color-escena: #e9eef5;
+  --sombra: 0 2px 8px rgba(20, 32, 46, 0.12);
+  --radio: 14px;
+  --tam-base: 18px;
+  --tam-titulo: clamp(1.6rem, 4vw + 1rem, 2.6rem);
+  --ancho-max: 1100px;
+  color-scheme: light;
+}
+
+/* Modo proyector: todo más grande y con más contraste. */
+:root[data-proyector="si"] {
+  --tam-base: 22px;
+  --color-fondo: #ffffff;
+  --color-texto: #000000;
+  --color-texto-suave: #1d2a38;
+  --color-borde: #8a9bb0;
+  --sombra: 0 0 0 2px #14202e;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: var(--tam-base); -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.5;
+}
+
+a { color: var(--color-principal); }
+
+img { max-width: 100%; height: auto; }
+
+.contenedor {
+  width: 100%;
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* ---------- Encabezado ---------- */
+.encabezado {
+  background: var(--color-principal);
+  color: #fff;
+}
+.encabezado .contenedor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.encabezado a { color: #fff; text-decoration: none; }
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.marca svg { flex: none; }
+
+/* ---------- Botones ---------- */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--color-principal);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+.boton:hover { background: var(--color-principal-oscuro); }
+.boton:focus-visible,
+.tarjeta:focus-visible { outline: 4px solid var(--color-acento); outline-offset: 2px; }
+.boton.secundario {
+  background: var(--color-superficie);
+  color: var(--color-principal);
+  border-color: var(--color-principal);
+}
+.boton.secundario:hover { background: #e6f2ee; }
+.encabezado .boton.secundario {
+  background: transparent;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.7);
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+.encabezado .boton.secundario[aria-pressed="true"] {
+  background: #fff;
+  color: var(--color-principal);
+}
+
+/* ---------- Portada ---------- */
+.portada {
+  display: grid;
+  gap: 16px;
+  padding: 24px 0 8px;
+}
+.portada h1 {
+  font-size: var(--tam-titulo);
+  line-height: 1.15;
+  margin: 0;
+}
+.portada p { margin: 0; color: var(--color-texto-suave); font-size: 1.05rem; }
+@media (min-width: 800px) {
+  .portada { grid-template-columns: 1.1fr 1fr; align-items: center; }
+}
+
+/* ---------- Escena 3D ---------- */
+.escena-3d {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  border-radius: var(--radio);
+  background: var(--color-escena);
+  overflow: hidden;
+  box-shadow: var(--sombra);
+  touch-action: none; /* el dedo gira la escena en lugar de mover la página */
+}
+.escena-3d canvas { display: block; width: 100%; height: 100%; }
+@media (min-width: 800px) { .escena-3d { height: 360px; } }
+
+.escena-ayuda {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-texto);
+  font-size: 0.75rem;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.escena-ayuda.oculta { opacity: 0; }
+:root[data-proyector="si"] .escena-ayuda { font-size: 0.65rem; }
+.escena-boton {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  min-height: 44px;
+  font-size: 0.8rem;
+  padding: 6px 12px;
+}
+.escena-aviso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 16px;
+  text-align: center;
+  color: var(--color-texto-suave);
+}
+
+/* ---------- Tarjetas de módulos ---------- */
+.seccion { padding: 16px 0 24px; }
+.seccion h2 { font-size: 1.35rem; margin: 8px 0 12px; }
+
+.tarjetas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 600px) { .tarjetas { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 960px) { .tarjetas { grid-template-columns: repeat(3, 1fr); } }
+
+.tarjeta {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  height: 100%;
+  padding: 16px;
+  border: 2px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  text-decoration: none;
+  box-shadow: var(--sombra);
+}
+a.tarjeta:hover { border-color: var(--color-principal); }
+.tarjeta .icono {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: #e6f2ee;
+  display: grid;
+  place-items: center;
+}
+.tarjeta h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.tarjeta p { margin: 0; color: var(--color-texto-suave); font-size: 0.9rem; }
+.tarjeta .etiqueta {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #fff4d6;
+  color: #6b4a00;
+}
+.tarjeta.pronto { opacity: 0.8; border-style: dashed; box-shadow: none; }
+.tarjeta.pronto .icono { background: #eef1f5; filter: grayscale(1); }
+
+/* ---------- Pie ---------- */
+.pie {
+  margin-top: 16px;
+  padding: 20px 0 32px;
+  border-top: 1px solid var(--color-borde);
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}
