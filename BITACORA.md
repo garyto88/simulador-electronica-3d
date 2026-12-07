@@ -345,3 +345,16 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: Chromium a 390 px y 1366 px, capturas de los 6 pasos y de la simulación (a 0.25 s azul, a 0.75 s rojo),
   enlaces de regreso a esp32.html y descarga del .ino; sin errores en consola; regresión de todas las páginas.
 - Sigue: S17, E2. Sensor táctil.
+
+### 2026-12-07 06:53 (hora de Ciudad de México) — S17. E2. Sensor táctil
+
+- `practicas/e2.html` con `js/practicas/e2.js`: ESP32 como en E1; LED rojo en el **GPIO 23** (j16 → j20, 220 Ω g20–g24,
+  LED i24/i25, j25 → GND) y un cable del **GPIO 4 (T0)** (j6) a un **cuadro de papel aluminio** pegado en la mesa. 6 pasos.
+  El código introduce **touchRead** (baja al tocar) y otra vez un UMBRAL (30) que se calibra con el monitor serie,
+  como en la luz automática de A6. Preguntas: qué pasa al tocar, por qué el 4 y no el 34, para qué el monitor serie.
+  Reto: interruptor táctil (cambia con cada toque).
+- Simulación: botón "Mantén presionado para tocar el aluminio" (el aluminio brilla y aparece un anillo que late);
+  touchRead da unos 62 sin tocar y unos 12 tocando, con un poco de variación. Comprobado: 64 → LED apagado, 9–14 → prendido.
+- `codigos/esp32/e2_sensor_tactil.ino` **compila** con el núcleo esp32 4.0.0.
+- Verificación: Chromium a 390 px y 1366 px, capturas de los 6 pasos y tocando; sin errores; regresión de todas las páginas.
+- Sigue: S18, E3. Temperatura y humedad con DHT11.
