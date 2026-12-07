@@ -393,7 +393,7 @@ export function iniciarPractica(def, op = {}) {
     main.querySelector('.practica-cuerpo').classList.toggle('sin-visor', !con3d);
     if (id !== 'simular') pausar();
     if (vista3d) {
-      if (id === 'simular') vista3d.mostrarPaso(def.pasos.length - 1, false);
+      if (id === 'simular') vista3d.mostrarSimulacion();
       else if (id === 'armar') { if (sim.reiniciar) sim.reiniciar(vista3d.piezas); vista3d.mostrarPaso(paso); }
     }
     if (history.replaceState) history.replaceState(null, '', `#${id}`);

@@ -162,3 +162,19 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   el botón (el pin 2 lee LOW y el LED "L" enciende), preguntas con su retroalimentación; sin errores en consola.
   Ajusté para celular: material en 2 columnas, pestañas en 4 columnas sin cortar, y en el último paso el botón lleva al código.
 - Sigue: S7 (A1. Encender y apagar un LED) y la página `arduino.html` con la lista de prácticas.
+
+### 2026-12-07 03:15 (hora de Ciudad de México) — S7. A1. Encender y apagar un LED
+
+- `practicas/a1.html` con `js/practicas/a1.js`: circuito clásico pin 13 → resistencia de 220 Ω (c10–c14) → LED
+  (patita larga en e14, corta en e15) → GND (a15), con solo 2 cables. 6 pasos de armado (el último: conectar el USB,
+  elegir "Arduino Uno" y el puerto y subir el programa), código con nombre para el pin (`const int LED = 13;`) explicado
+  línea por línea en 3 bloques, simulación (el LED rojo y el LED "L" de la placa parpadean cada segundo),
+  3 preguntas (delay, para qué la resistencia, LED al revés) y reto (parpadeo rápido y "latido").
+- `codigos/arduino/a1_parpadeo.ino` generado desde la práctica; **compila** con arduino-cli para Arduino UNO.
+- `arduino.html`: lista de las 8 prácticas (las no terminadas dicen "En construcción"); la lista está en
+  `js/comun/lista-practicas.js` (cambiar `listo: true` al terminar cada una). El menú principal ya enlaza a esta página.
+- Mejora a la plantilla (sirve para todas las prácticas): en cada paso la cámara **vuela suavemente** hacia las piezas
+  nuevas (el alumno ve de cerca la resistencia y el LED) y al simular enfoca lo que diga `simulacion.enfoque`.
+- Verificación: en Chromium a 390 px y 1366 px: lista → A1, los 6 pasos (revisé capturas de cada uno), simulación
+  de 5 s (pin 13 alterna HIGH/LOW cada segundo), descarga del .ino; sin errores en consola. La práctica de ejemplo sigue funcionando.
+- Sigue: S8, A2. Semáforo.

@@ -1,7 +1,11 @@
 // ==========================================================
 // Visor 3D de la plantilla de práctica: arma el circuito completo
 // (montaje) y en cada paso muestra solo las piezas que ya se pusieron.
-// Las piezas nuevas del paso llevan un letrero amarillo.
+// Las piezas nuevas del paso llevan un letrero amarillo y la cámara
+// vuela hacia ellas. Campos opcionales de la práctica:
+//   pasos[i].enfoque = ['pieza', ...]   qué mostrar en ese paso
+//   simulacion.enfoque = ['pieza', ...] qué mostrar al simular
+//   encuadre = [cx, cy, cz, ancho, alto, fondo] (mm) vista inicial
 // ==========================================================
 
 import { crearEscena, THREE } from './escena3d.js';
@@ -38,9 +42,52 @@ export function crearVisorPractica(contenedor, def) {
 
   const letreros = crearLetreros(vista, contenedor);
 
+  // --- Vuelo suave de la cámara hacia una zona ---
+  const cajaTodo = new THREE.Box3().setFromObject(grupo);
+  let quitarVuelo = null;
+  /**
+   * Mueve la cámara (en 0.7 s) para ver la caja completa, sin cambiar el ángulo.
+   * @param {THREE.Box3} caja
+   * @param {number} [radioMin] radio mínimo en metros (para que no se acerque demasiado)
+   */
+  function volarA(caja, radioMin = 0.022) {
+    if (quitarVuelo) quitarVuelo();
+    const centro = caja.getCenter(new THREE.Vector3());
+    const radio = Math.max(radioMin, caja.getBoundingSphere(new THREE.Sphere()).radius);
+    const fovV = THREE.MathUtils.degToRad(vista.camera.fov);
+    const fovH = 2 * Math.atan(Math.tan(fovV / 2) * vista.camera.aspect);
+    const distancia = (radio * 1.25) / Math.sin(Math.min(fovV, fovH) / 2);
+    const dir = vista.camera.position.clone().sub(vista.controls.target).normalize();
+    const posFinal = centro.clone().add(dir.multiplyScalar(distancia));
+    const posInicial = vista.camera.position.clone();
+    const objInicial = vista.controls.target.clone();
+    let t = 0;
+    quitarVuelo = vista.animar((dt) => {
+      t = Math.min(1, t + dt / 0.7);
+      const f = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2; // suave al empezar y al terminar
+      vista.camera.position.lerpVectors(posInicial, posFinal, f);
+      vista.controls.target.lerpVectors(objInicial, centro, f);
+      if (t >= 1) { quitarVuelo(); quitarVuelo = null; }
+    });
+  }
+  // Si el alumno toca la escena, el vuelo se detiene.
+  vista.controls.addEventListener('start', () => { if (quitarVuelo) { quitarVuelo(); quitarVuelo = null; } });
+  function cajaDe(nombres) {
+    const caja = new THREE.Box3();
+    nombres.map((k) => piezas[k]).filter(Boolean).forEach((o) => caja.expandByObject(o));
+    return caja;
+  }
+
   return {
     vista,
     piezas,
+    /** Vista para simular: lo que diga `simulacion.enfoque` (o todo el circuito). */
+    mostrarSimulacion() {
+      Object.values(piezas).forEach((o) => { o.visible = true; });
+      letreros.quitar();
+      const zona = def.simulacion?.enfoque ? cajaDe(def.simulacion.enfoque) : cajaTodo;
+      volarA(zona.isEmpty() ? cajaTodo : zona, 0.03);
+    },
     /**
      * Muestra el circuito hasta el paso `n`.
      * @param {number} n
@@ -52,6 +99,9 @@ export function crearVisorPractica(contenedor, def) {
       });
       const p = def.pasos[n];
       const nuevas = (p?.piezas || []).map((k) => piezas[k]).filter(Boolean);
+      // La cámara va a lo nuevo (o a lo que diga el paso con `enfoque`); si no hay nada nuevo, a todo.
+      const zona = p?.enfoque ? cajaDe(p.enfoque) : (nuevas.length && n > 0 ? cajaDe(p.piezas) : cajaTodo);
+      volarA(zona.isEmpty() ? cajaTodo : zona);
       if (!conLetrero || !nuevas.length || !p.nuevo) { letreros.quitar(); return; }
       const caja = new THREE.Box3();
       nuevas.forEach((o) => caja.expandByObject(o));

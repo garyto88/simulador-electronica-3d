@@ -17,7 +17,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 
 ## Prácticas con Arduino (cada una con su `.ino` en `codigos/arduino/`)
 
-- [ ] **S7. A1. Encender y apagar un LED**
+- [x] **S7. A1. Encender y apagar un LED**
 - [ ] **S8. A2. Semáforo**
 - [ ] **S9. A3. Botón que enciende un LED**
 - [ ] **S10. A4. Potenciómetro que controla el brillo de un LED**
