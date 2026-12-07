@@ -454,6 +454,76 @@ export function motorDC() {
 }
 
 // ==========================================================
+// Sensor de temperatura LM35 (encapsulado TO-92, como un transistor pequeño)
+// ==========================================================
+/**
+ * De pie, con la cara plana (las letras) hacia enfrente (+z).
+ * Patitas de izquierda a derecha: VS (+5 V), VOUT (salida) y GND.
+ * setCalor(0..1) muestra un resplandor naranja (por ejemplo, cuando lo tocas con los dedos).
+ */
+export function lm35() {
+  const g = new THREE.Group();
+  const PATA = 11, R = 2.4, ALTO = 5, DOBLEZ = 2;
+  const negro = new THREE.MeshStandardMaterial({ color: 0x1a1b1e, roughness: 0.5 });
+  // Medio cilindro: la parte curva mira hacia atrás (−z) y la cara plana queda en z = 0.
+  const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(R * MM, R * MM, ALTO * MM, 24, 1, false, Math.PI / 2, Math.PI), negro);
+  cuerpo.position.y = (PATA + ALTO / 2) * MM;
+  g.add(cuerpo);
+  const { c, ctx } = lienzoMM(2 * R, ALTO, 40);
+  ctx.fillStyle = '#1a1b1e'; ctx.fillRect(0, 0, 2 * R, ALTO);
+  texto(ctx, 'LM35', R, 1.6, 1.35, '#d8dde3');
+  texto(ctx, 'DZ', R, 3.2, 1.1, '#9aa3ad');
+  const cara = new THREE.Mesh(new THREE.PlaneGeometry(2 * R * MM, ALTO * MM), new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.5 }));
+  cara.position.set(0, (PATA + ALTO / 2) * MM, 0.01 * MM);
+  g.add(cara);
+  // Patitas: rectas hasta el doblez y luego se juntan hacia el cuerpo (salen a 1.27 mm entre sí).
+  const r = 0.25 * MM;
+  const geos = [];
+  const tramo = (a, b) => {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const geo = new THREE.CylinderGeometry(r, r, dir.length(), 8);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()));
+    geo.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    geos.push(geo.toNonIndexed());
+  };
+  [-1, 0, 1].forEach((i) => {
+    const abajo = new THREE.Vector3(i * 2.54 * MM, 0, 0);
+    const codo = new THREE.Vector3(i * 2.54 * MM, (PATA - DOBLEZ) * MM, 0);
+    const arriba = new THREE.Vector3(i * 1.27 * MM, (PATA + 0.2) * MM, -0.6 * MM);
+    tramo(abajo, codo);
+    tramo(codo, arriba);
+  });
+  g.add(new THREE.Mesh(mergeGeometries(geos), MAT.metal));
+  geos.forEach((geo) => geo.dispose());
+  // Resplandor de "calor" (se ve cuando el sensor está más caliente que el cuarto).
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texturaResplandor(), color: 0xff7a1a, transparent: true, opacity: 0, depthWrite: false,
+  }));
+  halo.position.set(0, (PATA + ALTO / 2) * MM, 0);
+  halo.scale.set(10 * MM, 10 * MM, 1);
+  halo.visible = false;
+  g.add(halo);
+
+  g.userData = {
+    nombre: 'Sensor de temperatura LM35',
+    pines: {
+      VS: new THREE.Vector3(-2.54 * MM, 0, 0),
+      VOUT: new THREE.Vector3(0, 0, 0),
+      GND: new THREE.Vector3(2.54 * MM, 0, 0),
+    },
+    /** 0 = a la temperatura del cuarto; 1 = bastante más caliente (resplandor naranja). */
+    setCalor(calor) {
+      const k = Math.max(0, Math.min(1, calor));
+      halo.visible = k > 0.03;
+      halo.material.opacity = 0.75 * k;
+      const t = (8 + 8 * k) * MM;
+      halo.scale.set(t, t, 1);
+    },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.

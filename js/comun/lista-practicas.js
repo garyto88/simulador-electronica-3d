@@ -16,6 +16,7 @@ export const PRACTICAS = {
     { id: 'a9', numero: 'A9', titulo: 'LED RGB', resumen: 'Mezcla rojo, verde y azul para hacer otros colores.', listo: true },
     { id: 'a10', numero: 'A10', titulo: 'Mini piano', resumen: 'Cuatro botones y un buzzer que tocan Do, Re, Mi y Fa.', listo: true },
     { id: 'a11', numero: 'A11', titulo: 'Motor de CD con transistor', resumen: 'Un transistor hace de llave para mover un motor.', listo: true },
+    { id: 'a12', numero: 'A12', titulo: 'Sensor de temperatura', resumen: 'Mide los grados con un LM35 y avisa cuando hace calor.', listo: true },
   ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },

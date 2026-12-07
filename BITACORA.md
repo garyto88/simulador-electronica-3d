@@ -628,3 +628,30 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: Chromium a 390 px y 1366 px: 8 pasos y simulación; sin errores en consola ni desplazamiento horizontal.
 - Preguntas para Edgar (agregada arriba): ninguna nueva; si en tus kits hay 2N2222 en vez de TIP120, puedo cambiar la práctica.
 - Sigue: S33. A12. Sensor de temperatura.
+
+### 2026-12-07 16:35 (hora de Ciudad de México) — S33. A12. Sensor de temperatura
+
+- Sesión nueva: el candado anterior (11:55) tenía más de 2 horas, así que se tomó.
+- Habilidades: `verification-before-completion`.
+- **Decisión: LM35** (LM35DZ) y no TMP36. El LM35 se vende en Steren, UNIT Electronics, AG Electrónica y Mercado Libre;
+  el TMP36 casi siempre hay que pedirlo a tiendas en línea o viene solo en kits importados. La práctica lo explica y el
+  código trae, en un comentario, la fórmula del TMP36 por si algún kit lo trae (`(voltaje - 0.5) * 100.0`).
+- Modelo 3D nuevo `M.lm35()`: encapsulado TO-92 (medio cilindro negro con "LM35 DZ" en la cara plana), patitas VS,
+  VOUT y GND, y `setCalor(0..1)` que muestra un resplandor naranja cuando el sensor está caliente.
+- `practicas/a12.html` con `js/practicas/a12.js`: LED de alarma como en A6 (pin 13, 220 Ω c10–c14, LED e14/e15) y
+  LM35 con la cara plana hacia el alumno en e20 (+), e21 (salida) y e22 (−); 5V → a20, A0 → a21, GND → a22. 7 pasos;
+  el 5 y el 7 avisan que si el LM35 queda al revés se calienta mucho y hay que desconectar el USB.
+- El código introduce **float** y la conversión en tres pasos (lectura → volts → grados), explica por qué se escribe
+  5.0 y 1024.0 con punto, y `Serial.print(temperatura, 1)`. LED encendido arriba de 30 °C.
+  Preguntas: 0.28 V → 28 °C, por qué 5.0 con punto, por qué la temperatura cambia de medio grado en medio grado.
+  Reto: promedio de 10 lecturas con for (la variante del reto también compila).
+- Simulación: deslizador "Temperatura del cuarto" (10 a 40 °C) y botón "apretar el sensor con los dedos"; el sensor se
+  calienta y enfría poco a poco (modelo térmico sencillo, más rápido que el real para que se vea en clase) y el último
+  escalón de analogRead "brinca" un poco como en el circuito real. La lista de pines muestra lectura → volts → °C.
+- `codigos/arduino/a12_sensor_temperatura.ino` **compila** con arduino:avr 1.8.8 para el UNO (`--warnings all`, sin advertencias).
+- Verificación: Chromium a 390 px y 1366 px: 7 pasos; al iniciar 49 → 23.9 °C y LED apagado; apretando 7 s → 32.7 °C y
+  LED encendido; al soltar regresa a unos 25 °C y se apaga; cuarto a 35 °C → LED encendido; a 10 °C → 10.3 °C.
+  Sin errores en consola ni desplazamiento horizontal; regresión de las 28 páginas sin errores.
+- Nota de método: esta vez no se pudo dejar un servidor web corriendo en segundo plano; las pruebas abren las páginas
+  con Playwright entregando los archivos del repositorio directamente (mismo resultado).
+- Sigue: S34. A13. Motor paso a paso.
