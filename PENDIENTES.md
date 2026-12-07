@@ -39,8 +39,26 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 - [ ] **S23. E8. Servomotor con PWM**
 - [ ] **S24. E9. Lector de tarjetas RFID RC522:** leer una tarjeta y encender LED verde o rojo
 
+## Mejoras y prácticas nuevas (inspiradas en un curso de referencia, sin copiar su diseño, textos ni código)
+
+- [ ] **S28. Contador de avance:** cada práctica y módulo se marca como completado (guardado en el navegador del alumno con localStorage, dentro de try/catch); en el menú se ve "X de N completadas" y una barra de progreso.
+- [ ] **S29. Pestañas en cada componente** del Banco de componentes y de "Conoce el ESP32": **Resumen**, **Pines** (cada pin resaltado en el modelo 3D al tocarlo), **Ejemplo** (circuito y código mínimo) y **Especificaciones** (voltaje, corriente y medidas).
+- [ ] **S30. A9. LED RGB:** mezclar colores con tres salidas PWM.
+- [ ] **S31. A10. Mini piano:** botones y buzzer que tocan notas musicales.
+- [ ] **S32. A11. Motor de CD con transistor:** por qué el pin no puede mover un motor y cómo ayuda el transistor (con diodo de protección).
+- [ ] **S33. A12. Sensor de temperatura** (TMP36 o LM35, el que sea más fácil de conseguir en México; explicar cuál se eligió).
+- [ ] **S34. A13. Motor paso a paso** (28BYJ-48 con driver ULN2003).
+- [ ] **S35. A14. Planta inteligente:** sensor de humedad de suelo y pantalla OLED.
+- [ ] **S36. A15. Sensor de fuerza (FSR)** que enciende LEDs según la presión.
+- [ ] **S37. A16. Proyecto integrador:** sensor de distancia + semáforo de LEDs + buzzer (alarma de estacionamiento).
+
 ## Cierre
 
 - [ ] **S25. Retos (modo examen):** circuitos con un error para encontrarlo y preguntas de opción múltiple con calificación al final.
 - [ ] **S26. Guía para el maestro:** objetivo, tiempo sugerido, material físico y relación con el programa de cada práctica (página web y `GUIA_MAESTRO.md`).
 - [ ] **S27. Funciona sin internet y revisión final:** service worker que guarde las páginas, three.js y las fotos ya vistas; recorrido completo sin errores; anotar el link de GitHub Pages en la bitácora.
+  (Al hacer S25, S26 y S27, incluye también las prácticas y mejoras nuevas S28–S37.)
+
+## Si alcanza el tiempo (el más grande; hacer al final)
+
+- [ ] **S38. Editor de código que se ejecuta:** el alumno modifica el código de una práctica (empezar por A1 Parpadeo) y lo ejecuta en el navegador, con monitor serie y el LED 3D respondiendo. Investigar la librería libre avr8js (licencia MIT) y si el código se puede compilar sin servidor; si no es posible sin un servidor de pago, documentarlo en la bitácora como pregunta para Edgar y hacer una versión simplificada (por ejemplo, cambiar tiempos y pines con controles y ver el resultado).
