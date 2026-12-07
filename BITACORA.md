@@ -545,3 +545,22 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Decisión: marcar es manual (botón), no automático al contestar, para que el alumno decida cuándo terminó
   (armar, programar y contestar). Si Edgar prefiere que se marque solo al contestar las 3 preguntas, es un cambio pequeño.
 - Sigue: S29. Pestañas en cada componente del banco y de "Conoce el ESP32".
+
+### 2026-12-07 11:45 (hora de Ciudad de México) — S29a. Pestañas en el banco de componentes
+
+- Habilidades: `verification-before-completion`.
+- Dividí S29 en S29a (banco) y S29b ("Conoce el ESP32"), en PENDIENTES.md.
+- La ficha de cada pieza ahora tiene 4 pestañas (en celular van en 2 renglones para que se lean completas):
+  **Resumen** (para qué sirve, cómo se conecta y error común: lo que ya había), **Pines** (cada renglón es un botón:
+  marca el pin en el 3D con un aro amarillo que late y su letrero resaltado; tocarlo otra vez quita la marca),
+  **Ejemplo** (circuito en pasos, programa mínimo con colores y enlace a la práctica donde se usa) y
+  **Especificaciones** (tabla de voltaje, corriente, medidas y otros datos).
+- Datos nuevos en `js/comun/fichas-extra.js` para las 12 piezas (qué pines del modelo marcar, ejemplos y datos técnicos
+  típicos de hoja de datos: LED, resistencia ¼ W, botón 6×6, potenciómetro B10K, buzzer de 12 mm, LDR GL5528, SG90,
+  HC-SR04, protoboard de 400 puntos, cables dupont, Arduino UNO R3 y ESP32 DevKit V1). Los programas mínimos son
+  versiones cortas de los de las prácticas (mismos pines).
+- `banco3d.js`: nueva función `resaltar(pines, nombre)`.
+- Verificación: Chromium a 390 px y 1366 px: en las 12 piezas probé las 4 pestañas, marcar y desmarcar un pin
+  (capturas de LED, botón, servo, protoboard, Arduino y ESP32; ajusté el tamaño del aro para no tapar pines vecinos);
+  sin errores en consola ni desplazamiento horizontal; regresión de las 25 páginas.
+- Sigue: S29b, pestañas en "Conoce el ESP32".

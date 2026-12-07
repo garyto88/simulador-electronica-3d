@@ -5,7 +5,10 @@
 // ==========================================================
 
 import { FICHAS } from './comun/fichas.js';
+import { EXTRA } from './comun/fichas-extra.js';
+import { resaltar as resaltarCodigo } from './comun/practica.js';
 import { iniciarModoProyector } from './comun/ui.js';
+import { PRACTICAS } from './comun/lista-practicas.js';
 
 iniciarModoProyector(document.getElementById('boton-proyector'));
 
@@ -17,6 +20,51 @@ const estado = $('estado-probar');
 
 let visor = null;
 let fichaActual = null;
+let pinElegido = null; // botón del pin marcado (pestaña Pines)
+
+/** Marca (o desmarca) un pin en el 3D desde la pestaña Pines. */
+function elegirPin(boton, pines, nombre) {
+  const mismo = pinElegido === boton;
+  $('ficha-patitas').querySelectorAll('.pin-ficha').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  pinElegido = mismo ? null : boton;
+  if (!mismo) boton.setAttribute('aria-pressed', 'true');
+  if (!visor) return;
+  if (mismo || !pines) {
+    visor.resaltar(null);
+    estado.textContent = !mismo && !pines ? `${nombre}: esta parte no se marca en el 3D.` : '';
+  } else {
+    visor.resaltar(pines, nombre);
+    estado.textContent = `Marcado en el 3D: ${nombre}.`;
+    // En celular, el modelo queda arriba: lo mostramos.
+    if (window.matchMedia('(max-width: 799px)').matches) $('escena-banco').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
+
+// --- Pestañas de la ficha ---
+const PESTANAS_FICHA = ['resumen', 'pines', 'ejemplo', 'specs'];
+function irAPestana(id) {
+  PESTANAS_FICHA.forEach((p) => {
+    $(`tab-${p}`).setAttribute('aria-selected', p === id ? 'true' : 'false');
+    $(`tab-${p}`).tabIndex = p === id ? 0 : -1;
+    $(`panel-${p}`).hidden = p !== id;
+  });
+  // Al salir de Pines se quitan las marcas.
+  if (id !== 'pines' && pinElegido) {
+    pinElegido.setAttribute('aria-pressed', 'false');
+    pinElegido = null;
+    if (visor) visor.resaltar(null);
+    estado.textContent = '';
+  }
+}
+PESTANAS_FICHA.forEach((p) => $(`tab-${p}`).addEventListener('click', () => irAPestana(p)));
+document.querySelector('.pestanas-ficha').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const i = PESTANAS_FICHA.findIndex((p) => $(`tab-${p}`).getAttribute('aria-selected') === 'true');
+  const sig = PESTANAS_FICHA[(i + (e.key === 'ArrowRight' ? 1 : PESTANAS_FICHA.length - 1)) % PESTANAS_FICHA.length];
+  irAPestana(sig);
+  $(`tab-${sig}`).focus();
+});
+irAPestana('resumen');
 
 // --- Lista de componentes (botones grandes) ---
 FICHAS.forEach((f) => {
@@ -88,14 +136,64 @@ function mostrar(id) {
   $('titulo-patitas').textContent = ficha.id === 'protoboard' ? 'Sus partes'
     : ficha.id === 'cable' ? 'Sus puntas'
       : ficha.id === 'servo' ? 'Sus cables' : 'Sus patitas';
-  const dl = $('ficha-patitas');
-  dl.innerHTML = '';
-  ficha.patitas.forEach(([nombre, texto]) => {
-    const dt = document.createElement('dt');
-    dt.textContent = nombre;
-    const dd = document.createElement('dd');
-    dd.textContent = texto;
-    dl.append(dt, dd);
+  // Pines: cada renglón es un botón que marca ese pin en el modelo 3D.
+  const extra = EXTRA[ficha.id] || {};
+  const lista3d = $('ficha-patitas');
+  lista3d.innerHTML = '';
+  pinElegido = null;
+  ficha.patitas.forEach(([nombre, texto], i) => {
+    const pines = extra.pines?.[i] || null;
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pin-ficha';
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<strong></strong><span></span>';
+    b.querySelector('strong').textContent = nombre;
+    b.querySelector('span').textContent = texto;
+    b.addEventListener('click', () => elegirPin(b, pines, nombre));
+    li.append(b);
+    lista3d.append(li);
+  });
+  $('nota-pines').textContent = (extra.pines || []).some(Boolean)
+    ? 'Toca un renglón para verlo marcado en el modelo 3D. Tócalo otra vez para ver todos los nombres.'
+    : 'Esta pieza no tiene patitas que marcar: mira sus puntas en el modelo 3D.';
+
+  // Ejemplo: circuito, programa mínimo y la práctica donde se usa.
+  const ej = extra.ejemplo;
+  llenarLista($('ejemplo-texto'), ej ? ej.texto : ['Pronto.']);
+  const cajaCodigo = $('ejemplo-codigo');
+  cajaCodigo.innerHTML = '';
+  if (ej?.codigo) {
+    const h = document.createElement('h3');
+    h.textContent = 'Programa mínimo';
+    const pre = document.createElement('pre');
+    pre.className = 'codigo-ejemplo';
+    pre.innerHTML = ej.codigo.split('\n').map((l) => resaltarCodigo(l)).join('\n');
+    cajaCodigo.append(h, pre);
+  }
+  const enlace = $('ejemplo-practica');
+  enlace.innerHTML = '';
+  const prac = ej?.practica && [...PRACTICAS.arduino, ...PRACTICAS.esp32].find((x) => x.id === ej.practica && x.listo);
+  if (prac) {
+    const a = document.createElement('a');
+    a.href = `practicas/${prac.id}.html`;
+    a.textContent = `Práctica ${prac.numero}: ${prac.titulo}`;
+    enlace.append('Lo usas paso a paso en la ', a, '.');
+  }
+
+  // Especificaciones.
+  const tabla = $('tabla-specs');
+  tabla.innerHTML = '';
+  (extra.specs || []).forEach(([dato, valor]) => {
+    const tr = document.createElement('tr');
+    const th = document.createElement('th');
+    th.scope = 'row';
+    th.textContent = dato;
+    const td = document.createElement('td');
+    td.textContent = valor;
+    tr.append(th, td);
+    tabla.append(tr);
   });
   $('ficha-error-titulo').textContent = ficha.error.titulo;
   $('ficha-error').textContent = ficha.error.texto;

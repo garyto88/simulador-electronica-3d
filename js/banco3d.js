@@ -67,6 +67,16 @@ export function crearVisor(contenedor) {
   let fichaActual = null;
   let quitarAnimacion = null;
   let paso = 0;
+  let marcas = [];          // aros de la pestaña Pines
+  let conLetreros = true;   // botón "Nombres de patitas"
+  let quitarLatido = null;
+
+  function quitarMarcas() {
+    if (quitarLatido) quitarLatido();
+    quitarLatido = null;
+    marcas.forEach((m) => { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); });
+    marcas = [];
+  }
 
   function detener() {
     if (quitarAnimacion) quitarAnimacion();
@@ -90,6 +100,7 @@ export function crearVisor(contenedor) {
 
   function quitarModelo() {
     detener();
+    quitarMarcas();
     if (!modelo) return;
     vista.scene.remove(modelo);
     liberar(modelo);
@@ -124,8 +135,50 @@ export function crearVisor(contenedor) {
       contenedor.querySelector('canvas')?.setAttribute('aria-label', `Modelo 3D: ${ficha.nombre}`);
     },
 
+    /**
+     * Marca unos pines del modelo (pestaña Pines): un aro que late en cada uno y su letrero resaltado.
+     * @param {Array<string|{hoyo: [string, number]}>|null} pines  null = quitar la marca y volver a todos los letreros
+     * @param {string} [nombre]  texto del letrero si la ficha no trae uno para ese pin
+     */
+    resaltar(pines, nombre = '') {
+      quitarMarcas();
+      if (!modelo) return;
+      if (!pines) { capaLetreros.poner(letreros); capaLetreros.setVisible(conLetreros); return; }
+      const puntos = pines.map((p) => {
+        if (p && p.hoyo) return { punto: modelo.userData.hoyo(p.hoyo[0], p.hoyo[1]), clave: p.hoyo.join('') };
+        const v = modelo.userData.pines?.[p];
+        return v ? { punto: v.clone(), clave: p } : null;
+      }).filter(Boolean);
+      if (!puntos.length) { capaLetreros.poner(letreros); capaLetreros.setVisible(conLetreros); return; }
+      // Aro que late en cada pin (crece y se desvanece).
+      const tam = 1.5; // mm: más o menos medio paso entre pines (2.54 mm), para no tapar a los vecinos
+      puntos.forEach(({ punto }) => {
+        const aro = new THREE.Mesh(new THREE.TorusGeometry(tam * M.MM, 0.45 * M.MM, 8, 32),
+          new THREE.MeshBasicMaterial({ color: 0xffb300, transparent: true, depthTest: false }));
+        aro.rotation.x = Math.PI / 2;
+        aro.position.copy(punto);
+        aro.renderOrder = 10;
+        modelo.add(aro);
+        marcas.push(aro);
+      });
+      quitarLatido = vista.animar((dt, t) => {
+        const f = (t * 1.5) % 1;
+        marcas.forEach((m) => { m.scale.setScalar(1 + f * 0.8); m.material.opacity = 1 - f * 0.7; });
+      });
+      // Letrero: con un solo pin, el de la ficha (si hay) o el nombre; con varios, uno solo con el nombre del grupo.
+      const { punto, clave } = puntos[0];
+      const l = puntos.length === 1
+        ? (fichaActual.letreros || []).find((x) => (x.pin && x.pin === clave) || (x.hoyo && x.hoyo.join('') === clave))
+        : null;
+      const d = l ? l.d : [0, 12, 0];
+      const elegidos = [{ objeto: modelo, punto, texto: l ? l.texto : nombre, clase: 'resaltado', fin: punto.clone().add(new THREE.Vector3(...d).multiplyScalar(M.MM)) }];
+      capaLetreros.poner(elegidos);
+      capaLetreros.setVisible(true);
+    },
+
     /** Muestra u oculta los nombres de las patitas. */
     setLetreros(si) {
+      conLetreros = si;
       capaLetreros.setVisible(si);
     },
 

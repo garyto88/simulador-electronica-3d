@@ -787,3 +787,26 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
 .boton.boton-terminado[aria-pressed="true"] { background: #1f9a3a; border-color: #1f9a3a; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .barra-avance span { transition: none; } }
 .chip-terminada[hidden] { display: none; }
+
+/* ---------- Pestañas de la ficha (banco de componentes) ---------- */
+.pestanas-ficha { overflow-x: auto; scrollbar-width: none; }
+.pestanas-ficha .pestana { flex: 1 1 auto; padding: 8px 6px; font-size: 0.9rem; white-space: nowrap; }
+.ficha .panel > h3:first-child, .ficha .panel > section:first-child h3 { margin-top: 4px; }
+.lista-pines-ficha { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pin-ficha { width: 100%; min-height: 48px; display: grid; gap: 2px; padding: 8px 12px; text-align: left; font: inherit; color: inherit;
+  background: var(--color-superficie); border: 2px solid var(--color-borde); border-radius: 10px; cursor: pointer; }
+.pin-ficha:hover { border-color: var(--color-principal); }
+.pin-ficha:focus-visible { outline: 4px solid var(--color-acento); outline-offset: 2px; }
+.pin-ficha[aria-pressed="true"] { border-color: #e09a00; background: #fff8e1; }
+.pin-ficha strong { color: var(--color-principal-oscuro); }
+.letrero-3d.resaltado { background: #ffb300; color: #1d1300; border-color: #a86f00; }
+.codigo-ejemplo { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #0f1720; color: #e6edf3;
+  font-size: 0.85rem; line-height: 1.45; overflow-x: auto; }
+.tabla-specs { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.tabla-specs th, .tabla-specs td { padding: 8px 6px; border-bottom: 1px solid var(--color-borde); text-align: left; vertical-align: top; }
+.tabla-specs th { width: 40%; color: var(--color-principal-oscuro); }
+/* En pantallas angostas, las 4 pestañas de la ficha van en 2 renglones para que se lean completas. */
+@media (max-width: 480px) {
+  .pestanas-ficha { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
+  .pestanas-ficha .pestana { font-size: 0.95rem; }
+}

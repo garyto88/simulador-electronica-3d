@@ -58,22 +58,46 @@
       </section>
 
       <article class="ficha" id="ficha">
-        <section>
-          <h3>¿Para qué sirve?</h3>
-          <p id="ficha-sirve"></p>
-        </section>
-        <section>
-          <h3>¿Cómo se conecta?</h3>
-          <ol id="ficha-conecta"></ol>
-        </section>
-        <section>
+        <div class="pestanas pestanas-ficha" role="tablist" aria-label="Información del componente">
+          <button type="button" role="tab" class="pestana" id="tab-resumen" aria-controls="panel-resumen" aria-selected="true">Resumen</button>
+          <button type="button" role="tab" class="pestana" id="tab-pines" aria-controls="panel-pines" aria-selected="false">Pines</button>
+          <button type="button" role="tab" class="pestana" id="tab-ejemplo" aria-controls="panel-ejemplo" aria-selected="false">Ejemplo</button>
+          <button type="button" role="tab" class="pestana" id="tab-specs" aria-controls="panel-specs" aria-selected="false">Especificaciones</button>
+        </div>
+
+        <div class="panel" id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen">
+          <section>
+            <h3>¿Para qué sirve?</h3>
+            <p id="ficha-sirve"></p>
+          </section>
+          <section>
+            <h3>¿Cómo se conecta?</h3>
+            <ol id="ficha-conecta"></ol>
+          </section>
+          <section class="error-comun">
+            <h3><span aria-hidden="true">⚠️</span> Error común: <span id="ficha-error-titulo"></span></h3>
+            <p id="ficha-error"></p>
+          </section>
+        </div>
+
+        <div class="panel" id="panel-pines" role="tabpanel" aria-labelledby="tab-pines" hidden>
           <h3 id="titulo-patitas">Sus patitas</h3>
-          <dl class="patitas" id="ficha-patitas"></dl>
-        </section>
-        <section class="error-comun">
-          <h3><span aria-hidden="true">⚠️</span> Error común: <span id="ficha-error-titulo"></span></h3>
-          <p id="ficha-error"></p>
-        </section>
+          <p class="nota" id="nota-pines">Toca un renglón para verlo marcado en el modelo 3D.</p>
+          <ul class="lista-pines-ficha" id="ficha-patitas"></ul>
+        </div>
+
+        <div class="panel" id="panel-ejemplo" role="tabpanel" aria-labelledby="tab-ejemplo" hidden>
+          <h3>Circuito</h3>
+          <ol id="ejemplo-texto"></ol>
+          <div id="ejemplo-codigo"></div>
+          <p id="ejemplo-practica"></p>
+        </div>
+
+        <div class="panel" id="panel-specs" role="tabpanel" aria-labelledby="tab-specs" hidden>
+          <h3>Especificaciones</h3>
+          <table class="tabla-specs"><tbody id="tabla-specs"></tbody></table>
+          <p class="nota">Valores típicos de la pieza más común en los kits; cambian un poco según el fabricante.</p>
+        </div>
       </article>
     </div>
 
