@@ -84,6 +84,8 @@ export function crearArduino(op) {
      * su valor con A.sensor('temperatura') y la simulación lo contesta (NaN = no se pudo leer).
      */
     sensor(nombre) { return op.leerSensor ? op.leerSensor(nombre) : NaN; },
+    /** Pantalla OLED simulada (ver oled-sim.js), si la práctica tiene una. */
+    oled: op.oled || null,
     /** (ESP32) Lectura táctil: un número que baja cuando un dedo toca el pin. */
     touchRead(pin) { return Math.max(0, Math.round(op.leerTactil ? op.leerTactil(pin) : 60)); },
     tone(pin, frecuencia) { avisar(pin, frecuencia, 'tono'); },

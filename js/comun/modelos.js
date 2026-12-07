@@ -1248,8 +1248,70 @@ export function dht11Modulo() {
   return g;
 }
 
+// ==========================================================
+// Pantalla OLED de 0.96" (128 × 64, I2C, chip SSD1306)
+// ==========================================================
+/**
+ * Acostada con la pantalla hacia arriba; los 4 pines salen hacia abajo en la orilla de atrás (−Z)
+ * y el resto de la plaquita queda hacia enfrente (+Z).
+ * Pines (de izquierda a derecha): GND, VCC, SCL y SDA.
+ * setPantalla(canvas) copia un lienzo de 128 × 64 a la pantalla; setPantalla(null) la apaga.
+ */
+export function oledModulo() {
+  const g = new THREE.Group();
+  const ANCHO = 27.3, LARGO = 27.8, PIN = 6, PLASTICO = 2.5;
+  const zPines = -LARGO / 2 + 1.6;
+  const yPcb = PIN + PLASTICO;
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 24);
+  ctx.fillStyle = '#16365e'; ctx.fillRect(0, 0, ANCHO, LARGO);
+  ['GND', 'VCC', 'SCL', 'SDA'].forEach((t, i) => texto(ctx, t, ANCHO / 2 + (i - 1.5) * 2.54, 3.6, 0.85, '#fff'));
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = '#d9b45a';
+    ctx.beginPath(); ctx.arc(ANCHO / 2 + (i - 1.5) * 2.54, 1.6, 0.7, 0, Math.PI * 2); ctx.fill();
+  }
+  const canto = new THREE.MeshStandardMaterial({ color: 0x102844, roughness: 0.7 });
+  const cara = new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.6 });
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(ANCHO * MM, 1.2 * MM, LARGO * MM), [canto, canto, cara, canto, canto, canto]);
+  pcb.position.y = (yPcb + 0.6) * MM;
+  g.add(pcb);
+  // Vidrio negro y, encima, la zona que se ilumina (21.7 × 10.9 mm).
+  g.add(caja(26.7, 1.4, 19.3, new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.15, metalness: 0.2 }), 0, yPcb + 1.9, 3.4));
+  const pantallaCanvas = document.createElement('canvas');
+  pantallaCanvas.width = 128; pantallaCanvas.height = 64;
+  const pctx = pantallaCanvas.getContext('2d');
+  pctx.fillStyle = '#000'; pctx.fillRect(0, 0, 128, 64);
+  const tex = new THREE.CanvasTexture(pantallaCanvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearFilter;
+  const zonaActiva = new THREE.Mesh(new THREE.PlaneGeometry(21.7 * MM, 10.9 * MM),
+    new THREE.MeshBasicMaterial({ map: tex }));
+  zonaActiva.rotation.x = -Math.PI / 2;
+  zonaActiva.position.set(0, (yPcb + 2.62) * MM, 4.4 * MM);
+  g.add(zonaActiva);
+
+  // Tira de pines hacia abajo.
+  g.add(caja(4 * 2.54, PLASTICO, 2.54, MAT.plasticoNegro, 0, PIN + PLASTICO / 2, zPines));
+  const lista = [];
+  for (let i = 0; i < 4; i++) lista.push(pata(yPcb, (i - 1.5) * 2.54, zPines, 0.64));
+  g.add(cajasUnidas(lista, MAT.dorado));
+
+  const pines = {};
+  ['GND', 'VCC', 'SCL', 'SDA'].forEach((n, i) => { pines[n] = new THREE.Vector3((i - 1.5) * 2.54 * MM, 0, zPines * MM); });
+  g.userData = {
+    nombre: 'Pantalla OLED 0.96"',
+    pines,
+    /** Copia el lienzo (128 × 64) a la pantalla, o la apaga con null. */
+    setPantalla(lienzo) {
+      pctx.fillStyle = '#000'; pctx.fillRect(0, 0, 128, 64);
+      if (lienzo) pctx.drawImage(lienzo, 0, 0);
+      tex.needsUpdate = true;
+    },
+  };
+  return g;
+}
+
 /** Catálogo de todos los modelos (útil para el banco de componentes). */
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
-  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo,
+  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo,
 };

@@ -18,6 +18,7 @@
 //       (ESP32) leerTactil(pin, estado), analogicos: [34, ...], tactiles: [4, ...]  // cómo mostrar esos pines
 //       leerSensor(nombre, estado)                   // sensores con biblioteca (A.sensor('temperatura'))
 //       textoPin(pin, estado, arduino) → texto       // (opcional) cómo describir un pin en la lista
+//       oled: { pieza: 'oled' }                      // (opcional) pantalla OLED: A.oled en el programa
 //       reiniciar(piezas),                           // dejar el 3D como al principio
 //       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
 //       explicacion: 'qué debe pasar',
@@ -33,6 +34,7 @@
 
 import { iniciarModoProyector } from './ui.js';
 import { crearArduino } from './arduino-sim.js';
+import { crearOled } from './oled-sim.js';
 import { FICHAS } from './fichas.js';
 
 const PESTANAS = [
@@ -49,7 +51,7 @@ export function textoIno(def) {
 
 // ---------- Resaltado sencillo de C++ ----------
 const PALABRAS = /\b(void|int|long|unsigned|float|bool|boolean|char|byte|const|if|else|for|while|return|true|false|String)\b/g;
-const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read)\b(?=\s*\()/g;
+const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect)\b(?=\s*\()/g;
 const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5])\b/g;
 function escapar(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -244,6 +246,14 @@ export function iniciarPractica(def, op = {}) {
     }
   });
   const btnAccionesSim = el('div', { class: 'banco-acciones' }, btnEjecutar, btnReiniciar, reloj);
+  // Pantalla OLED (opcional): se ve aquí en grande y en el modelo 3D (sim.oled.pieza).
+  const lienzoOled = sim.oled ? el('canvas', { class: 'pantalla-oled', width: 128, height: 64, role: 'img', 'aria-label': 'Pantalla OLED simulada' }) : null;
+  const oled = sim.oled ? crearOled((lienzo) => {
+    const c = lienzoOled.getContext('2d');
+    c.fillStyle = '#000'; c.fillRect(0, 0, 128, 64);
+    if (lienzo) c.drawImage(lienzo, 0, 0);
+    if (vista3d && vista3d.piezas[sim.oled.pieza]) vista3d.piezas[sim.oled.pieza].userData.setPantalla(lienzo);
+  }) : null;
   // Gráfica de la onda PWM (opcional): cuánto tiempo pasa el pin en 5 V y cuánto en 0 V.
   const grafica = sim.graficaPwm ? el('figure', { class: 'grafica-pwm' }) : null;
   let ultimoPwm = null;
@@ -286,6 +296,8 @@ export function iniciarPractica(def, op = {}) {
     sim.explicacion ? el('p', { class: 'instruccion' }, sim.explicacion) : null,
     btnAccionesSim,
     controles,
+    lienzoOled ? el('h3', {}, 'Pantalla OLED') : null,
+    lienzoOled,
     grafica ? el('h3', {}, 'Onda PWM') : null,
     grafica,
     el('h3', {}, 'Pines'),
@@ -395,6 +407,7 @@ export function iniciarPractica(def, op = {}) {
       placa: def.placa,
       leerTactil: (pin) => (sim.leerTactil ? sim.leerTactil(pin, estado) : 60),
       leerSensor: (nombre) => (sim.leerSensor ? sim.leerSensor(nombre, estado) : NaN),
+      oled: oled ? oled.api : null,
       alCambiarPin(pin, valor, tipo) {
         estadoPines[pin] = { valor, tipo };
         if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estado);
@@ -442,6 +455,7 @@ export function iniciarPractica(def, op = {}) {
     lineasMonitor.length = 0;
     monitor.textContent = '(Aquí aparece lo que el programa manda con Serial.println)';
     reloj.textContent = 'Tiempo: 0.0 s';
+    if (oled) oled.apagar();
     if (vista3d && sim.reiniciar) sim.reiniciar(vista3d.piezas);
     pintarPines();
   }

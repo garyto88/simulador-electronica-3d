@@ -32,7 +32,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 - [x] **S16. E1. Parpadeo de LED con ESP32**
 - [x] **S17. E2. Sensor táctil:** encender un LED tocando un pin
 - [x] **S18. E3. Temperatura y humedad con DHT11** en el monitor serie
-- [ ] **S19. E4. Pantalla OLED:** texto y lectura del sensor
+- [x] **S19. E4. Pantalla OLED:** texto y lectura del sensor
 - [ ] **S20. E5. Control por WiFi:** página web en el celular que enciende y apaga un LED
 - [ ] **S21. E6. Estación del clima por WiFi:** temperatura y humedad en una página web
 - [ ] **S22. E7. Control por Bluetooth** desde una app del celular (indicar qué app gratuita usar)

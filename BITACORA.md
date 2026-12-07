@@ -379,3 +379,21 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   desconectado; sin errores en consola; regresión de todas las páginas.
 - Pendiente para después: agregar el DHT11 al banco de componentes (necesita foto con licencia libre verificada).
 - Sigue: S19, E4. Pantalla OLED.
+
+### 2026-12-07 06:58 (hora de Ciudad de México) — S19. E4. Pantalla OLED
+
+- Nuevo modelo 3D `M.oledModulo()`: pantalla OLED 0.96" I2C (GND, VCC, SCL, SDA) acostada, con su pantalla que
+  **muestra lo que dibuja el programa** (`setPantalla(lienzo)`).
+- Nuevo `js/comun/oled-sim.js`: pantalla simulada de 128 × 64 como Adafruit_SSD1306/GFX (clearDisplay, setTextSize,
+  setCursor, print/println con decimales, drawLine, drawRect, fillRect y display, en celdas de 6 × 8 y pixeles de 1 bit).
+  La plantilla la activa con `simulacion.oled = { pieza }`: el programa la usa como `A.oled` y se ve grande en el panel
+  de Simular y también en el 3D.
+- `practicas/e4.html` con `js/practicas/e4.js`: OLED en j20–j23 (pantalla hacia enfrente) por I2C (SDA → GPIO 21,
+  SCL → GPIO 22) y el DHT11 de E3 en e26–e28 tomando la energía de las columnas de la OLED (el 3V3 del ESP32 solo tiene
+  un hoyo libre). 8 pasos; tiempo sugerido: 2 sesiones. Saluda con "Hola!" en tamaño 3 y luego muestra "Estacion del
+  clima" (la letra de la pantalla no tiene acentos), una línea y la temperatura y la humedad en tamaño 2.
+  Preguntas: para qué display(), cuáles son SDA y SCL, cuánto mide la letra de tamaño 2. Reto: barra de temperatura.
+- `codigos/esp32/e4_oled_dht11.ino` **compila** (Adafruit SSD1306, Adafruit GFX y DHT sensor library).
+- Verificación: Chromium a 390 px y 1366 px; capturas de los 8 pasos, del saludo, de los datos (35 C / 80 %) y del
+  mensaje "Error DHT" con el cable desconectado; sin errores en consola; regresión de todas las páginas.
+- Sigue: S20, E5. Control por WiFi.

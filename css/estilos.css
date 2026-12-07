@@ -706,3 +706,6 @@ a.tarjeta:hover { border-color: var(--color-principal); }
   .tabla-comparacion td[data-et]::before { content: attr(data-et) ": "; color: var(--color-texto-suave); }
   .tabla-comparacion td.significa { color: var(--color-texto-suave); font-size: 0.92rem; }
 }
+/* Pantalla OLED simulada (plantilla de práctica) */
+.pantalla-oled { display: block; width: 100%; max-width: 384px; aspect-ratio: 2 / 1; image-rendering: pixelated; background: #000;
+  border: 10px solid #16365e; border-radius: 8px; margin: 4px 0 12px; }
