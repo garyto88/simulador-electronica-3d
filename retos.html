@@ -8,6 +8,14 @@
   <meta name="theme-color" content="#0b6e4f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Cpath d='M11 9a5 5 0 0 1 10 0v9H11z' fill='%23f2a900'/%3E%3Cpath d='M14 19v8M18 19v6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
 </head>
 <body>
   <header class="encabezado">
@@ -23,11 +31,17 @@
 
   <main class="contenedor banco retos-pagina" id="retos">
     <h1>Retos (modo examen)</h1>
-    <p class="intro">Ponte a prueba con preguntas de opción múltiple de las prácticas y los módulos.
-      Al final ves tu calificación y repasas las que fallaste. Con 8 o más, el módulo se marca como terminado.</p>
-    <section class="tarjeta-examen" id="examen" aria-live="polite">
+    <p class="intro">Ponte a prueba de dos formas: un <strong>examen</strong> de opción múltiple con calificación
+      (con 8 o más, el módulo se marca como terminado) y <strong>encuentra el error</strong> en circuitos armados en 3D
+      que tienen una falla puesta a propósito.</p>
+    <div class="pestanas" role="tablist" aria-label="Tipo de reto">
+      <button type="button" role="tab" class="pestana" id="tab-examen" aria-selected="true" aria-controls="examen">Examen</button>
+      <button type="button" role="tab" class="pestana" id="tab-errores" aria-selected="false" aria-controls="errores">Encuentra el error</button>
+    </div>
+    <section class="tarjeta-examen" id="examen" role="tabpanel" aria-labelledby="tab-examen" aria-live="polite">
       <noscript>Para hacer el examen necesitas activar JavaScript.</noscript>
     </section>
+    <section class="tarjeta-examen" id="errores" role="tabpanel" aria-labelledby="tab-errores" hidden></section>
   </main>
 
   <footer class="pie">
@@ -41,6 +55,23 @@
     import { iniciarRetos } from './js/retos.js';
     iniciarModoProyector(document.getElementById('boton-proyector'));
     iniciarRetos(document.getElementById('retos'));
+    // Pestañas: el 3D de "Encuentra el error" se carga hasta que se abre.
+    let erroresListos = false;
+    const tabs = [['tab-examen', 'examen'], ['tab-errores', 'errores']];
+    function abrir(id) {
+      tabs.forEach(([t, panel]) => {
+        const si = panel === id;
+        document.getElementById(t).setAttribute('aria-selected', si ? 'true' : 'false');
+        document.getElementById(panel).hidden = !si;
+      });
+      if (id === 'errores' && !erroresListos) {
+        erroresListos = true;
+        import('./js/retos-error-ui.js').then((m) => m.iniciarErrores(document.getElementById('errores')))
+          .catch(() => { document.getElementById('errores').textContent = 'No se pudo cargar esta parte. Revisa tu conexión.'; });
+      }
+    }
+    tabs.forEach(([t, panel]) => document.getElementById(t).addEventListener('click', () => { abrir(panel); history.replaceState(null, '', `#${panel}`); }));
+    if (location.hash === '#errores') abrir('errores');
   </script>
 </body>
 </html>

@@ -1,0 +1,102 @@
+// ==========================================================
+// "Encuentra el error" (retos.html): circuitos de las prácticas con UN error puesto a propósito.
+// Cada reto toma el montaje 3D de su práctica y lo cambia con modificar(piezas, h):
+//   h = { THREE, M, MM, hoyo(fila, col), pinUno(nombre) }  (mismas posiciones que en la práctica)
+// marcar: piezas donde está el error (se señalan después de contestar).
+// ==========================================================
+
+export const RETOS_ERROR = [
+  {
+    practica: 'a1',
+    sintoma: 'Este circuito debería hacer parpadear el LED con el pin 13, pero el LED nunca prende (el LED "L" de la placa sí parpadea).',
+    modificar(p, { M, MM, hoyo }) {
+      p.led.rotation.y = 0; // la patita larga queda del lado de GND
+      M.colocarEn(p.led, 'anodo', hoyo('e', 15), 3 * MM);
+    },
+    opciones: ['El LED está al revés: su patita larga quedó en la columna de GND', 'La resistencia es de un valor equivocado', 'El cable del pin 13 está en GND'],
+    correcta: 0,
+    explicacion: 'La patita larga (ánodo, +) debe ir del lado de la resistencia y del pin. Al revés, el LED no deja pasar la corriente. No se daña: solo hay que voltearlo.',
+    marcar: ['led'],
+  },
+  {
+    practica: 'a1',
+    sintoma: 'El programa del parpadeo está bien, pero el LED no prende nunca.',
+    modificar(p) { delete p.resistencia; },
+    opciones: ['Falta la resistencia: nada une la columna 10 (donde llega el pin 13) con la columna 14 (donde está el LED)', 'El LED está al revés', 'Falta el cable de 5V'],
+    correcta: 0,
+    explicacion: 'En la protoboard, cada columna está separada de las demás. La resistencia es el "puente" entre la columna 10 y la 14 (y además cuida al LED).',
+    marcar: ['cable13', 'led'],
+  },
+  {
+    practica: 'a2',
+    sintoma: 'En el semáforo, el rojo y el verde funcionan, pero el amarillo nunca prende.',
+    modificar(p) { delete p.gnd_amarillo; },
+    opciones: ['El pin 11 está descompuesto', 'Falta el cable que une la patita corta del LED amarillo (a17) con la línea −', 'El LED amarillo necesita 12 V'],
+    correcta: 1,
+    explicacion: 'La corriente sale del pin, pasa por la resistencia y el LED, y debe regresar a GND. Sin ese cable no hay camino de regreso y el LED no prende.',
+    marcar: ['led_amarillo'],
+  },
+  {
+    practica: 'a4',
+    sintoma: 'El código usa analogWrite(9, brillo), pero al girar el potenciómetro el LED se queda apagado.',
+    modificar(p, { M, MM, hoyo, pinUno }) { p.cable9 = M.cable(pinUno('D8'), hoyo('a', 10), 'naranja', { altura: 16 * MM }); },
+    opciones: ['El potenciómetro está al revés', 'El LED está conectado al pin 8 y no al ~9 que usa el programa', 'Falta la resistencia'],
+    correcta: 1,
+    explicacion: 'El cable naranja llega al pin 8. Además de no ser el del programa, el 8 no tiene ~: no puede hacer PWM. Debe ir al pin ~9.',
+    marcar: ['cable9'],
+  },
+  {
+    practica: 'a6',
+    sintoma: 'En la luz automática, el monitor serie siempre dice "Luz: 1023" aunque tapes la LDR, y el LED nunca prende.',
+    modificar(p, { M, MM, hoyo, pinUno }) { p.cableA0 = M.cable(pinUno('A0'), hoyo('i', 20), 'amarillo', { altura: 16 * MM }); },
+    opciones: ['La LDR está quemada', 'El cable de A0 está en la columna 20, que está unida directo a 5V, y no en la 21 (la unión de la LDR y la resistencia)', 'El umbral está mal'],
+    correcta: 1,
+    explicacion: 'La columna 20 es la de 5V: siempre da 5 V (1023). El punto que cambia con la luz es la columna 21, entre la LDR y la resistencia de 10 kΩ.',
+    marcar: ['cableA0'],
+  },
+  {
+    practica: 'a8',
+    sintoma: 'El sensor ultrasónico siempre marca "Distancia: 0.00 cm", aunque muevas la caja.',
+    modificar(p, { M, MM, hoyo, pinUno }) {
+      p.cableTrig = M.cable(pinUno('D9'), hoyo('h', 22), 'verde', { altura: 16 * MM });
+      p.cableEcho = M.cable(pinUno('D10'), hoyo('g', 21), 'azul', { altura: 20 * MM });
+    },
+    opciones: ['La caja está muy lejos', 'Los cables de TRIG y ECHO están intercambiados: el pin 9 llega a ECHO y el 10 a TRIG', 'Falta la resistencia del sensor'],
+    correcta: 1,
+    explicacion: 'El programa "grita" por el pin 9, pero ese cable llega a ECHO: el sensor nunca recibe la orden, no hay eco y pulseIn da 0. El pin 9 va a TRIG (g21) y el 10 a ECHO (h22).',
+    marcar: ['cableTrig', 'cableEcho'],
+  },
+  {
+    practica: 'a11',
+    sintoma: 'Al subir el programa del motor, el Arduino se reinicia o se apaga cada vez que el motor debería arrancar, y el transistor se calienta.',
+    modificar(p, { M, MM, hoyo }) {
+      p.diodo.rotation.y = Math.PI; // la franja queda del lado del colector
+      M.colocarEn(p.diodo, 'anodo', hoyo('c', 25), 2.5 * MM);
+    },
+    opciones: ['El diodo está al revés: su franja quedó del lado del colector y hace un corto', 'El motor es muy pequeño', 'La resistencia de 1 kΩ sobra'],
+    correcta: 0,
+    explicacion: 'La franja (cátodo) del diodo va hacia 5V. Al revés, cuando el transistor se prende, la corriente se va directo por el diodo: es un corto. Desconecta el USB y voltéalo.',
+    marcar: ['diodo'],
+  },
+  {
+    practica: 'a12',
+    sintoma: 'El monitor serie marca temperaturas sin sentido y el sensor LM35 está muy caliente al tocarlo.',
+    modificar(p, { M, MM, hoyo }) {
+      p.sensor.rotation.y = Math.PI; // cara plana hacia atrás: las patitas quedan al revés
+      M.colocarEn(p.sensor, 'VS', hoyo('e', 22), 3 * MM);
+    },
+    opciones: ['El LM35 está al revés: la cara plana mira hacia atrás y sus patitas + y − quedaron intercambiadas', 'El cuarto está muy caliente', 'Falta un delay más largo'],
+    correcta: 0,
+    explicacion: 'Con la cara plana hacia ti, las patitas son +, salida y −. Al revés, el − recibe 5 V y el sensor se calienta. ¡Desconecta el USB de inmediato!',
+    marcar: ['sensor'],
+  },
+  {
+    practica: 'a15',
+    sintoma: 'Sin tocar el FSR, los números del monitor serie brincan sin control y a veces se prenden LEDs solos.',
+    modificar(p) { delete p.r10k; },
+    opciones: ['El FSR está al revés', 'Falta la resistencia de 10 kΩ que une A0 con GND: sin ella, A0 queda "al aire"', 'Los LEDs son de otro color'],
+    correcta: 1,
+    explicacion: 'Sin tocarlo, el FSR casi no conduce. Sin la resistencia a GND, A0 no está unido a nada firme y lee "ruido". El FSR y la resistencia forman el divisor de voltaje, como en A6.',
+    marcar: ['sensor', 'cableGndFsr'],
+  },
+];

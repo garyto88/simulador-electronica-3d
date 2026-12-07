@@ -240,6 +240,7 @@ export function crearEscena(contenedor, op = {}) {
         }
       });
       renderer.dispose();
+      renderer.forceContextLoss(); // libera el contexto WebGL (el navegador solo permite unos cuantos a la vez)
       contenedor.innerHTML = '';
     },
   };

@@ -858,3 +858,6 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
   .barra-examen span, .opcion-examen { transition: none; }
   .opcion-examen:active { transform: none; }
 }
+.escena-error { height: 320px; margin: 8px 0 4px; }
+@media (min-width: 800px) { .escena-error { height: 420px; } }
+.sintoma { margin: 8px 0; padding: 10px 14px; border-left: 6px solid var(--color-acento); background: #fff8e1; border-radius: 8px; }

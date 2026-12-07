@@ -51,7 +51,7 @@ export const SECCIONES = [
       {
         id: 'retos', pagina: 'retos.html', listo: true, icono: 'retos',
         titulo: 'Retos (modo examen)',
-        texto: 'Contesta preguntas de opción múltiple y obtén tu calificación.',
+        texto: 'Encuentra el error en circuitos 3D y contesta un examen con calificación.',
       },
       {
         id: 'guia', pagina: 'guia.html', listo: false, icono: 'guia',

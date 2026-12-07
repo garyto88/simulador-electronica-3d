@@ -773,3 +773,25 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   marcan la correcta y la incorrecta. Quité una pregunta básica que repetía una de A4. Sin errores en consola ni
   desplazamiento horizontal; regresión de las 33 páginas sin errores.
 - Sigue: S25b. Encuentra el error.
+
+### 2026-12-07 16:42 (hora de Ciudad de México) — S25b. Retos: encuentra el error
+
+- Habilidades: `verification-before-completion`.
+- Pestañas en `retos.html`: **Examen** y **Encuentra el error** (el 3D se carga solo al abrir esa pestaña;
+  `retos.html#errores` abre directo ahí). Agregué el importmap de three.js a la página.
+- `js/retos-errores.js`: 9 circuitos tomados del montaje real de su práctica con UNA falla puesta a propósito:
+  A1 LED al revés · A1 sin resistencia (la columna 10 no llega a la 14) · A2 sin el cable de GND del amarillo ·
+  A4 LED en el pin 8 (sin ~) · A6 cable de A0 en la columna de 5V (lee siempre 1023) · A8 TRIG y ECHO intercambiados
+  (mide 0) · A11 diodo al revés (corto) · A12 LM35 al revés (se calienta) · A15 sin la resistencia de 10 kΩ (A0 al aire).
+  Cada uno trae el síntoma ("¿Qué pasa?"), 3 opciones, la explicación y qué piezas señalar.
+- `js/retos-error-ui.js`: salen en otro orden cada vez; al contestar se marca la correcta, se explica y la cámara va
+  a la falla con el letrero "¡Aquí está el error!". Botón "Ver la práctica bien armada". Al final, cuántos encontró y
+  una lista corta de qué revisar antes de conectar el USB.
+- `escena3d.js`: `destruir()` ahora también libera el contexto WebGL (`forceContextLoss`), porque esta pestaña crea
+  una escena por circuito y el navegador solo permite unas cuantas a la vez. Nadie más llamaba a `destruir()`.
+- Tarjeta del menú: "Encuentra el error en circuitos 3D y contesta un examen con calificación."
+- Verificación: Chromium a 390 px y 1366 px: los 9 circuitos se dibujan (un solo canvas a la vez), la opción marcada
+  como correcta coincide con la del archivo en los 9, aparece el letrero del error y el resultado final; el examen sigue
+  igual (87 preguntas). Sin errores en consola ni desplazamiento horizontal; regresión de las 33 páginas sin errores.
+- Con esto queda S25 completo.
+- Sigue: S26. Guía para el maestro.
