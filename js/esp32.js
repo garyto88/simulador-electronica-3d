@@ -7,6 +7,9 @@ import { iniciarModoProyector } from './comun/ui.js';
 import { PRACTICAS } from './comun/lista-practicas.js';
 import { seccionTerminado, leerAvance, marcarTarjeta } from './comun/avance.js';
 import { GRUPOS, PINES, nombreCorto, COMPARACION, INSTALACION, PROBLEMAS } from './esp32-datos.js';
+import { FICHAS } from './comun/fichas.js';
+import { EXTRA } from './comun/fichas-extra.js';
+import { resaltar as resaltarCodigo } from './comun/practica.js';
 
 iniciarModoProyector(document.getElementById('boton-proyector'));
 
@@ -44,7 +47,7 @@ function mostrarGrupo(id) {
     el('h3', {}, g.titulo),
     el('p', {}, g.resumen),
     el('ul', { class: `pines-grupo grupo-${g.color}` }, items));
-  if (vista3d) {
+  if (vista3d && pestanaActual === 'pines') {
     vista3d.marcar(g.pines.map((pin) => ({
       pin,
       texto: g.id === 'tactiles' ? `${nombreCorto(pin)} · ${g.notas[pin]}` : nombreCorto(pin),
@@ -67,6 +70,51 @@ btnLed.addEventListener('click', () => {
   btnLed.textContent = ledParpadea ? 'Detener el LED azul' : 'Parpadear el LED azul (GPIO 2)';
   if (vista3d) vista3d.parpadear(ledParpadea);
 });
+
+// ---------- Pestañas de la placa: Resumen, Pines, Ejemplo y Especificaciones ----------
+const FICHA = FICHAS.find((f) => f.id === 'esp32');
+const EXTRA_ESP = EXTRA.esp32;
+document.getElementById('panel-resumen').append(
+  el('h3', {}, '¿Para qué sirve?'), el('p', {}, FICHA.sirve),
+  el('h3', {}, '¿Cómo se conecta?'), el('ol', {}, FICHA.conecta.map((t) => el('li', {}, t))),
+  el('section', { class: 'error-comun' },
+    el('h3', {}, el('span', { 'aria-hidden': 'true' }, '⚠️'), ` Error común: ${FICHA.error.titulo}`),
+    el('p', {}, FICHA.error.texto)));
+const codigoEj = el('pre', { class: 'codigo-ejemplo' });
+codigoEj.innerHTML = EXTRA_ESP.ejemplo.codigo.split('\n').map((l) => resaltarCodigo(l)).join('\n');
+document.getElementById('panel-ejemplo').append(
+  el('h3', {}, 'Tu primer programa: el LED azul'),
+  el('ol', {}, EXTRA_ESP.ejemplo.texto.map((t) => el('li', {}, t))),
+  el('p', { class: 'nota' }, 'Antes, instala la placa en el IDE (sección 3, más abajo).'),
+  codigoEj,
+  el('p', {}, 'Lo haces paso a paso, con un LED en la protoboard, en la ', el('a', { href: 'practicas/e1.html' }, 'Práctica E1'), '.'));
+document.getElementById('panel-specs').append(
+  el('h3', {}, 'Especificaciones'),
+  el('table', { class: 'tabla-specs' }, el('tbody', {}, EXTRA_ESP.specs.map(([d, v]) => el('tr', {}, el('th', { scope: 'row' }, d), el('td', {}, v))))),
+  el('p', { class: 'nota' }, 'Valores típicos de la ESP32 DevKit V1 (módulo ESP32-WROOM-32).'));
+
+const PESTANAS = ['resumen', 'pines', 'ejemplo', 'specs'];
+let pestanaActual = 'pines';
+function irAPestana(id) {
+  pestanaActual = id;
+  PESTANAS.forEach((p) => {
+    const t = document.getElementById(`tab-${p}`);
+    t.setAttribute('aria-selected', p === id ? 'true' : 'false');
+    t.tabIndex = p === id ? 0 : -1;
+    document.getElementById(`panel-${p}`).hidden = p !== id;
+  });
+  // Los letreros de los pines solo se ven en la pestaña Pines.
+  if (vista3d) { if (id === 'pines') mostrarGrupo(grupoActual); else vista3d.quitar(); }
+}
+PESTANAS.forEach((p) => document.getElementById(`tab-${p}`).addEventListener('click', () => irAPestana(p)));
+document.querySelector('.ficha-esp32 .pestanas-ficha').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const i = PESTANAS.indexOf(pestanaActual);
+  const sig = PESTANAS[(i + (e.key === 'ArrowRight' ? 1 : PESTANAS.length - 1)) % PESTANAS.length];
+  irAPestana(sig);
+  document.getElementById(`tab-${sig}`).focus();
+});
+irAPestana('pines');
 
 import('./esp32-3d.js')
   .then(({ crearVistaEsp32 }) => {

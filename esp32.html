@@ -38,7 +38,7 @@
 
     <section class="seccion-esp32" aria-labelledby="t-placa">
       <h2 id="t-placa">1. Conoce la placa y sus pines</h2>
-      <p>Es la placa <strong>ESP32 DevKit V1 de 30 pines</strong>. Elige un grupo para ver sus pines en el 3D.
+      <p>Es la placa <strong>ESP32 DevKit V1 de 30 pines</strong>. En la pestaña Pines, elige un grupo para verlo en el 3D.
         En el código se usa el número GPIO: el pin que dice <strong>D4</strong> en la placa es el <strong>4</strong>.</p>
       <div class="esp32-cuerpo">
         <div>
@@ -47,9 +47,20 @@
             <button type="button" class="boton secundario" id="boton-led" aria-pressed="false">Parpadear el LED azul (GPIO 2)</button>
           </div>
         </div>
-        <div>
-          <div class="grupos-pines" id="grupos" role="group" aria-label="Grupos de pines"></div>
-          <div class="detalle-grupo" id="detalle-grupo" aria-live="polite"></div>
+        <div class="ficha ficha-esp32">
+          <div class="pestanas pestanas-ficha" role="tablist" aria-label="Información de la placa">
+            <button type="button" role="tab" class="pestana" id="tab-resumen" aria-controls="panel-resumen" aria-selected="false">Resumen</button>
+            <button type="button" role="tab" class="pestana" id="tab-pines" aria-controls="panel-pines" aria-selected="true">Pines</button>
+            <button type="button" role="tab" class="pestana" id="tab-ejemplo" aria-controls="panel-ejemplo" aria-selected="false">Ejemplo</button>
+            <button type="button" role="tab" class="pestana" id="tab-specs" aria-controls="panel-specs" aria-selected="false">Especificaciones</button>
+          </div>
+          <div class="panel" id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen" hidden></div>
+          <div class="panel" id="panel-pines" role="tabpanel" aria-labelledby="tab-pines">
+            <div class="grupos-pines" id="grupos" role="group" aria-label="Grupos de pines"></div>
+            <div class="detalle-grupo" id="detalle-grupo" aria-live="polite"></div>
+          </div>
+          <div class="panel" id="panel-ejemplo" role="tabpanel" aria-labelledby="tab-ejemplo" hidden></div>
+          <div class="panel" id="panel-specs" role="tabpanel" aria-labelledby="tab-specs" hidden></div>
         </div>
       </div>
     </section>

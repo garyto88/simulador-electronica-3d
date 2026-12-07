@@ -564,3 +564,15 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   (capturas de LED, botón, servo, protoboard, Arduino y ESP32; ajusté el tamaño del aro para no tapar pines vecinos);
   sin errores en consola ni desplazamiento horizontal; regresión de las 25 páginas.
 - Sigue: S29b, pestañas en "Conoce el ESP32".
+
+### 2026-12-07 11:46 (hora de Ciudad de México) — S29b. Pestañas en "Conoce el ESP32" (S29 terminado)
+
+- Habilidades: `verification-before-completion`.
+- En esp32.html, junto a la placa en 3D, la información va en las mismas 4 pestañas del banco: **Resumen** (para qué
+  sirve, cómo se conecta y error común, tomados de la ficha del banco), **Pines** (los 6 grupos de pines que ya había,
+  marcados en el 3D; abre en esta pestaña), **Ejemplo** (primer programa con el LED azul y enlace a E1) y
+  **Especificaciones** (los mismos datos del banco). Los letreros de pines solo se ven en la pestaña Pines.
+  Las secciones de comparación con el UNO, instalación y prácticas siguen igual debajo.
+- Verificación: Chromium a 390 px y 1366 px: las 4 pestañas, letreros que se quitan y regresan, cambio de grupo;
+  sin errores en consola ni desplazamiento horizontal.
+- Sigue: S30. A9. LED RGB.

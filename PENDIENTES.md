@@ -42,9 +42,9 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 ## Mejoras y prácticas nuevas (inspiradas en un curso de referencia, sin copiar su diseño, textos ni código)
 
 - [x] **S28. Contador de avance:** cada práctica y módulo se marca como completado (guardado en el navegador del alumno con localStorage, dentro de try/catch); en el menú se ve "X de N completadas" y una barra de progreso.
-- [ ] **S29. Pestañas en cada componente** del Banco de componentes y de "Conoce el ESP32": **Resumen**, **Pines** (cada pin resaltado en el modelo 3D al tocarlo), **Ejemplo** (circuito y código mínimo) y **Especificaciones** (voltaje, corriente y medidas).
+- [x] **S29. Pestañas en cada componente** del Banco de componentes y de "Conoce el ESP32": **Resumen**, **Pines** (cada pin resaltado en el modelo 3D al tocarlo), **Ejemplo** (circuito y código mínimo) y **Especificaciones** (voltaje, corriente y medidas).
   - [x] **S29a.** Banco de componentes: pestañas Resumen, Pines (marcados en 3D), Ejemplo y Especificaciones en las 12 piezas.
-  - [ ] **S29b.** "Conoce el ESP32": las mismas 4 pestañas.
+  - [x] **S29b.** "Conoce el ESP32": las mismas 4 pestañas.
 - [ ] **S30. A9. LED RGB:** mezclar colores con tres salidas PWM.
 - [ ] **S31. A10. Mini piano:** botones y buzzer que tocan notas musicales.
 - [ ] **S32. A11. Motor de CD con transistor:** por qué el pin no puede mover un motor y cómo ayuda el transistor (con diodo de protección).
