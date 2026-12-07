@@ -254,6 +254,70 @@ export function led(op = {}) {
 }
 
 // ==========================================================
+// LED RGB de 5 mm, cátodo común (4 patitas)
+// ==========================================================
+/**
+ * Cápsula blanca lechosa con tres LEDs dentro (rojo, verde y azul).
+ * Patitas en fila, de izquierda a derecha (−x → +x): rojo, cátodo (la más larga), verde y azul.
+ * setColor(r, g, b) con valores de 0 a 1 (por ejemplo, analogWrite ÷ 255).
+ */
+export function ledRgb() {
+  const g = new THREE.Group();
+  const LARGA = 19, CORTA = 17, ALTO_PATAS = 17;
+  const capsula = new THREE.MeshPhysicalMaterial({
+    color: 0xf3f1ea, transparent: true, opacity: 0.9, roughness: 0.55, emissive: 0x000000, emissiveIntensity: 1,
+  });
+  const desplazamiento = new THREE.Group();
+  desplazamiento.add(cilindro(2.9, 1, capsula, 0, ALTO_PATAS + 0.5, 0, 32));
+  desplazamiento.add(cilindro(2.5, 5.6, capsula, 0, ALTO_PATAS + 1 + 2.8, 0, 32));
+  desplazamiento.add(malla(new THREE.SphereGeometry(2.5 * MM, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), capsula, 0, ALTO_PATAS + 6.6, 0));
+  // Tres chips pequeños dentro (de adorno).
+  desplazamiento.add(cajasUnidas([[0.5, 0.3, 0.5, -0.8, ALTO_PATAS + 3, 0], [0.5, 0.3, 0.5, 0, ALTO_PATAS + 3, 0], [0.5, 0.3, 0.5, 0.8, ALTO_PATAS + 3, 0]], MAT.metalOscuro));
+  const xs = { rojo: -3.81, catodo: -1.27, verde: 1.27, azul: 3.81 };
+  const patas = cajasUnidas(Object.entries(xs).map(([n, x]) => {
+    const largo = n === 'catodo' ? LARGA : CORTA;
+    return [0.5, largo, 0.5, x, ALTO_PATAS - largo / 2, 0];
+  }), MAT.metal);
+  desplazamiento.add(patas);
+  desplazamiento.position.y = (LARGA - ALTO_PATAS) * MM;
+  g.add(desplazamiento);
+
+  const luz = new THREE.PointLight(0xffffff, 0, 0.06, 2);
+  luz.position.y = (LARGA + 6) * MM;
+  g.add(luz);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaResplandor(), color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+  halo.position.y = (LARGA + 3.5) * MM;
+  halo.visible = false;
+  halo.scale.set(9 * MM, 9 * MM, 1);
+  g.add(halo);
+
+  const pines = {};
+  Object.entries(xs).forEach(([n, x]) => { pines[n] = new THREE.Vector3(x * MM, (n === 'catodo' ? 0 : LARGA - CORTA) * MM, 0); });
+  const c = new THREE.Color();
+  g.userData = {
+    nombre: 'LED RGB',
+    pines,
+    /** Mezcla de luz: r, g y b de 0 a 1. */
+    setColor(r, gr, b) {
+      const v = [r, gr, b].map((x) => Math.max(0, Math.min(1, x || 0)));
+      const brillo = Math.max(...v);
+      // El color de la luz: cada componente relativo al más brillante (así el amarillo sale amarillo).
+      c.setRGB(...(brillo > 0 ? v.map((x) => x / brillo) : [0, 0, 0]), THREE.SRGBColorSpace);
+      capsula.emissive.copy(c);
+      capsula.emissiveIntensity = 1.1 * brillo;
+      luz.color.copy(c);
+      luz.intensity = 0.02 * brillo;
+      halo.material.color.copy(c);
+      halo.visible = brillo > 0.01;
+      halo.material.opacity = 0.35 + 0.5 * brillo;
+      const t = (8 + 16 * brillo) * MM;
+      halo.scale.set(t, t, 1);
+    },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -1417,5 +1481,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 /** Catálogo de todos los modelos (útil para el banco de componentes). */
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
-  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid,
+  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb,
 };

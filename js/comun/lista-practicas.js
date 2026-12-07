@@ -13,6 +13,7 @@ export const PRACTICAS = {
     { id: 'a6', numero: 'A6', titulo: 'Luz automática con LDR', resumen: 'Un LED que se prende solo cuando oscurece.', listo: true },
     { id: 'a7', numero: 'A7', titulo: 'Mover un servomotor', resumen: 'Mueve el brazo del servo a los ángulos que quieras.', listo: true },
     { id: 'a8', numero: 'A8', titulo: 'Medir distancia con sensor ultrasónico', resumen: 'Mide en centímetros con el HC-SR04.', listo: true },
+    { id: 'a9', numero: 'A9', titulo: 'LED RGB', resumen: 'Mezcla rojo, verde y azul para hacer otros colores.', listo: true },
   ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },

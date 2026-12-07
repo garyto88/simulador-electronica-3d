@@ -576,3 +576,19 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: Chromium a 390 px y 1366 px: las 4 pestañas, letreros que se quitan y regresan, cambio de grupo;
   sin errores en consola ni desplazamiento horizontal.
 - Sigue: S30. A9. LED RGB.
+
+### 2026-12-07 11:50 (hora de Ciudad de México) — S30. A9. LED RGB
+
+- Habilidades: `verification-before-completion`.
+- Nuevo modelo 3D `M.ledRgb()`: cápsula blanca lechosa, 4 patitas (rojo, cátodo más largo, verde, azul) y
+  `setColor(r, g, b)` que mezcla la luz (amarillo, cian, blanco…) con resplandor del color.
+- `practicas/a9.html` con `js/practicas/a9.js`: LED en i14–i17 (cátodo en i15), una resistencia de 220 Ω por color
+  cruzando el canal (c→f en las columnas 14, 16 y 17), pines ~11 (rojo), ~10 (verde) y ~9 (azul), cátodo a la línea −
+  de abajo y GND del Arduino a esa línea. 6 pasos; el último explica qué cambiar si el LED es de ánodo común.
+- El código introduce una **función con parámetros** `color(r, g, b)` y la mezcla de luz (rojo + verde = amarillo…).
+  Preguntas: qué color da (255, 255, 0), por qué pines con ~ y qué patita va a GND. Reto: degradado de rojo a azul con for.
+- La tarjeta del menú de Arduino ya no dice "8 prácticas" (ahora crecerá).
+- `codigos/arduino/a9_led_rgb.ino` **compila** con arduino:avr 1.8.8 para el UNO (sin advertencias del programa).
+- Verificación: Chromium a 390 px y 1366 px: 6 pasos y simulación (pines 255/0/0 → rojo, 255/255/0 → amarillo; el LED
+  3D cambia de color); sin errores en consola ni desplazamiento horizontal; regresión de las 26 páginas.
+- Sigue: S31. A10. Mini piano.

@@ -36,7 +36,7 @@ export const SECCIONES = [
       {
         id: 'arduino', pagina: 'arduino.html', listo: true, icono: 'arduino',
         titulo: 'Prácticas con Arduino',
-        texto: '8 prácticas guiadas: del LED que parpadea al sensor de distancia.',
+        texto: 'Prácticas guiadas: del LED que parpadea al sensor de distancia y más.',
       },
       {
         id: 'esp32', pagina: 'esp32.html', listo: true, icono: 'esp32',

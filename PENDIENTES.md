@@ -45,7 +45,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 - [x] **S29. Pestañas en cada componente** del Banco de componentes y de "Conoce el ESP32": **Resumen**, **Pines** (cada pin resaltado en el modelo 3D al tocarlo), **Ejemplo** (circuito y código mínimo) y **Especificaciones** (voltaje, corriente y medidas).
   - [x] **S29a.** Banco de componentes: pestañas Resumen, Pines (marcados en 3D), Ejemplo y Especificaciones en las 12 piezas.
   - [x] **S29b.** "Conoce el ESP32": las mismas 4 pestañas.
-- [ ] **S30. A9. LED RGB:** mezclar colores con tres salidas PWM.
+- [x] **S30. A9. LED RGB:** mezclar colores con tres salidas PWM.
 - [ ] **S31. A10. Mini piano:** botones y buzzer que tocan notas musicales.
 - [ ] **S32. A11. Motor de CD con transistor:** por qué el pin no puede mover un motor y cómo ayuda el transistor (con diodo de protección).
 - [ ] **S33. A12. Sensor de temperatura** (TMP36 o LM35, el que sea más fácil de conseguir en México; explicar cuál se eligió).
