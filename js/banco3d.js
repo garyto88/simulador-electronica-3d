@@ -258,7 +258,7 @@ export function crearVisor(contenedor) {
             u.setAngulo(desde + (hasta - desde) * f);
             if (f >= 1) detener();
           });
-          return `myServo.write(${hasta}); → el brazo va a ${hasta}°.`;
+          return `miServo.write(${hasta}); → el brazo va a ${hasta}°.`;
         }
         case 'arduino':
         case 'esp32': {

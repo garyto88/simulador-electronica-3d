@@ -5,6 +5,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 ## Preguntas para Edgar
 
 - ¿Tus alumnos usan la placa ESP32 DevKit de **30 pines** o la de **38 pines**? El modelo 3D es de 30 pines (cabe en la protoboard dejando una fila libre a cada lado).
+- Banco de componentes: ¿el buzzer de tus kits es **activo** o **pasivo**? La ficha explica los dos; si todos son de un tipo, conviene simplificarla.
 
 ## Entradas
 
@@ -49,3 +50,23 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Nota: las posiciones de los pines del UNO siguen las medidas oficiales para shields (incluido el hueco entre el pin 7 y el 8).
   La distribución de pines del ESP32 es la de la DevKit V1 de 30 pines (DOIT), la más común en México; si Edgar usa la de 38 pines, avisar.
 - Sigue: S2, banco de componentes (fotos de Wikimedia Commons + fichas).
+
+### 2026-12-07 02:42 (hora de Ciudad de México) — S2. Banco de componentes
+
+- Nota: al iniciar, `EN_CURSO.md` tenía menos de 2 horas (última actualización 00:18). Esperé sin cambiar nada hasta que venció (02:19) y entonces tomé el candado.
+- Hice `banco.html` con 12 piezas: LED, resistencia, botón, potenciómetro, buzzer, LDR, servo SG90, HC-SR04, protoboard, cables dupont, Arduino UNO y ESP32.
+  Cada una tiene modelo 3D que gira solo (y se gira/acerca con dedo o ratón), **nombres de las patitas** junto al modelo con una línea
+  hasta cada patita, foto real y ficha: para qué sirve, cómo se conecta, sus patitas y un error común.
+- Botón "Probar" según la pieza: encender el LED, cambiar el valor de la resistencia (220 Ω, 1 kΩ, 10 kΩ, 330 Ω), presionar el botón,
+  girar la perilla (con el valor aproximado de analogRead), hacer sonar el buzzer, mover el servo a 0°/90°/180° y parpadear el LED de las placas.
+- Cada pieza tiene su dirección para compartirla o proyectarla: `banco.html#servo`, `#esp32`, etc. Botones Anterior/Siguiente para recorrerlas en clase.
+- Los datos de las fichas están en `js/comun/fichas.js` (fácil de corregir). El 3D se carga aparte: si three.js no carga, la ficha y la foto siguen funcionando.
+- Los letreros se acomodan solos en la pantalla para no encimarse (probado en varios ángulos, en celular y computadora).
+- Fotos: 12 fotos de Wikimedia Commons con licencia libre (CC BY y CC BY-SA), mostradas desde `upload.wikimedia.org`, con autor y licencia
+  debajo de cada foto. Verifiqué cada URL (respuesta 200, imagen JPEG) y que se vea en el navegador. Créditos en `CREDITOS.md`. Si una foto no carga, se muestra un aviso.
+- El menú principal ya enlaza al banco.
+- Verificación: Chromium sin interfaz a 390 px y 1366 px, sin errores en consola, sin desplazamiento horizontal; probé los 12 componentes,
+  todos los botones "Probar", ocultar letreros y modo proyector.
+- Problema: la API de Wikimedia Commons limita mucho las consultas desde aquí (error 429); hubo que esperar entre búsquedas.
+- Sigue: S3, la protoboard por dentro (ya existe `conexion(fila, columna)` en `modelos.js`; hay una foto útil en Commons:
+  "Metal contacts within a breadboard.jpg", de Zeroping, CC BY 4.0, que muestra las laminitas por debajo).

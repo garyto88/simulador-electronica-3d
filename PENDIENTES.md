@@ -9,7 +9,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 
 ## Módulos
 
-- [ ] **S2. Banco de componentes:** cada componente con modelo 3D que se gira y acerca, foto real (Wikimedia Commons), y ficha: para qué sirve, cómo se conecta, sus patitas y un error común.
+- [x] **S2. Banco de componentes:** cada componente con modelo 3D que se gira y acerca, foto real (Wikimedia Commons), y ficha: para qué sirve, cómo se conecta, sus patitas y un error común.
 - [ ] **S3. Protoboard por dentro:** vista 3D transparente de las conexiones internas y ejercicio "¿están conectados estos dos puntos?".
 - [ ] **S4. Código de colores de resistencias:** resistencia 3D donde se cambian las bandas y se ve el valor, y el ejercicio al revés.
 - [ ] **S5. Ley de Ohm y multímetro virtual:** pila, resistencia y LED; deslizadores de voltaje y resistencia; multímetro que mide voltaje y corriente; el LED brilla más o menos y se "quema" si quitas la resistencia.
