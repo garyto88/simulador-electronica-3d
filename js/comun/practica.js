@@ -56,7 +56,7 @@ export function textoIno(def) {
 
 // ---------- Resaltado sencillo de C++ ----------
 const PALABRAS = /\b(void|int|long|unsigned|float|bool|boolean|char|byte|const|if|else|for|while|return|true|false|String)\b/g;
-const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient|status|localIP|available)\b(?=\s*\()/g;
+const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient|status|localIP|available|ledcAttach|ledcWrite)\b(?=\s*\()/g;
 const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5])\b/g;
 function escapar(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -293,12 +293,15 @@ export function iniciarPractica(def, op = {}) {
   function pintarGrafica() {
     if (!grafica) return;
     const v = estadoPines[sim.graficaPwm.pin];
-    // digitalWrite cuenta como 0 % o 100 %.
-    const valor = !v ? 0 : (v.tipo === 'pwm' ? v.valor : (v.valor ? 255 : 0));
-    if (valor === ultimoPwm) return;
-    ultimoPwm = valor;
-    const ciclo = valor / 255;
-    const W = 320, H = 96, x0 = 40, ancho = W - x0 - 8, yAlto = 18, yBajo = 70, periodos = 4;
+    // digitalWrite cuenta como 0 % o 100 %. En el ESP32, ledcWrite tiene su propia frecuencia y resolución.
+    const ledc = v && v.tipo === 'ledc' ? (arduino?.pines[sim.graficaPwm.pin]?.ledc || { frecuencia: 50, bits: 16 }) : null;
+    const valor = !v ? 0 : (ledc ? v.valor / 2 ** ledc.bits : (v.tipo === 'pwm' ? v.valor : (v.valor ? 255 : 0)) / 255);
+    const clave = `${valor}-${ledc ? ledc.frecuencia : ''}`;
+    if (clave === ultimoPwm) return;
+    ultimoPwm = clave;
+    const ciclo = valor;
+    const voltaje = esp32 ? 3.3 : 5;
+    const W = 320, H = 96, x0 = 40, ancho = W - x0 - 8, yAlto = 18, yBajo = 70, periodos = ledc ? 2 : 4;
     const T = ancho / periodos;
     let d = `M ${x0} ${ciclo > 0 ? yAlto : yBajo}`;
     for (let i = 0; i < periodos; i++) {
@@ -307,21 +310,23 @@ export function iniciarPractica(def, op = {}) {
       else if (ciclo >= 1) d += ` L ${xf} ${yAlto}`;
       else d += ` L ${xi} ${yAlto} L ${xc} ${yAlto} L ${xc} ${yBajo} L ${xf} ${yBajo}`;
     }
-    const pct = Math.round(ciclo * 100);
+    const pct = ledc ? (ciclo * 100).toFixed(1) : Math.round(ciclo * 100);
     // En el UNO los pines 5 y 6 hacen PWM a unos 980 Hz; los demás (3, 9, 10, 11), a unos 490 Hz.
     const rapido = [5, 6].includes(Number(sim.graficaPwm.pin));
     grafica.innerHTML = `
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Onda PWM del pin ${sim.graficaPwm.pin}: encendido el ${pct} % del tiempo">
         <line x1="${x0}" y1="${yBajo}" x2="${W - 8}" y2="${yBajo}" class="eje"/>
-        <text x="${x0 - 6}" y="${yAlto + 4}" text-anchor="end">5 V</text>
+        <text x="${x0 - 6}" y="${yAlto + 4}" text-anchor="end">${voltaje} V</text>
         <text x="${x0 - 6}" y="${yBajo + 4}" text-anchor="end">0 V</text>
         ${Array.from({ length: periodos + 1 }, (_, i) => `<line x1="${x0 + i * T}" y1="${yAlto - 6}" x2="${x0 + i * T}" y2="${yBajo}" class="division"/>`).join('')}
         <path d="${d}" class="onda"/>
-        <text x="${x0 + T / 2}" y="${H - 6}" text-anchor="middle" class="nota-eje">≈ ${rapido ? 1 : 2} ms</text>
+        <text x="${x0 + T / 2}" y="${H - 6}" text-anchor="middle" class="nota-eje">${ledc ? `${(1000 / ledc.frecuencia).toFixed(0)} ms` : `≈ ${rapido ? 1 : 2} ms`}</text>
       </svg>
-      <figcaption>Pin ${sim.graficaPwm.pin}${sim.graficaPwm.nombre ? ` (${sim.graficaPwm.nombre})` : ''}: encendido el
+      ${ledc ? `<figcaption>GPIO ${sim.graficaPwm.pin}${sim.graficaPwm.nombre ? ` (${sim.graficaPwm.nombre})` : ''}: pulso de
+        <strong>${(ciclo * 1000 / ledc.frecuencia).toFixed(2)} ms</strong> cada ${(1000 / ledc.frecuencia).toFixed(0)} ms
+        (encendido el ${pct} % del tiempo), ${ledc.frecuencia} veces por segundo.${sim.graficaPwm.nota ? ` ${sim.graficaPwm.nota(ciclo * 1000 / ledc.frecuencia)}` : ''}</figcaption>` : `<figcaption>Pin ${sim.graficaPwm.pin}${sim.graficaPwm.nombre ? ` (${sim.graficaPwm.nombre})` : ''}: encendido el
         <strong>${pct} %</strong> del tiempo → en promedio ≈ <strong>${(ciclo * 5).toFixed(1)} V</strong>.
-        Se prende y se apaga unas ${rapido ? 980 : 490} veces por segundo; el ojo solo nota el promedio.</figcaption>`;
+        Se prende y se apaga unas ${rapido ? 980 : 490} veces por segundo; el ojo solo nota el promedio.</figcaption>`}`;
   }
 
   // (append nativo escribiría "null" como texto: se quitan los vacíos)
@@ -423,6 +428,11 @@ export function iniciarPractica(def, op = {}) {
     if (v.tipo === 'pwm') return `analogWrite ${v.valor} (${Math.round((v.valor / 255) * 100)} %)`;
     if (v.tipo === 'tono') return v.valor ? `tono de ${v.valor} Hz` : 'en silencio';
     if (v.tipo === 'servo') return `servo a ${v.valor}°`;
+    if (v.tipo === 'ledc') {
+      const c = arduino?.pines[pin]?.ledc || { frecuencia: 50, bits: 16 };
+      const ciclo = v.valor / 2 ** c.bits, periodo = 1000 / c.frecuencia;
+      return `PWM ${c.frecuencia} Hz, duty ${v.valor}: pulso de ${(ciclo * periodo).toFixed(2)} ms cada ${periodo.toFixed(0)} ms (${(ciclo * 100).toFixed(1)} %)`;
+    }
     return v.valor ? `HIGH (${esp32 ? '3.3' : '5'} V)` : 'LOW (0 V)';
   }
   function pintarPines() {

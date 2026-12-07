@@ -95,6 +95,20 @@ export function crearArduino(op) {
       pines[pin] = { ...(pines[pin] || { modo: 'OUTPUT' }), valor: v };
       avisar(pin, v, 'pwm');
     },
+    /** (ESP32) PWM con el periférico LEDC (núcleo 3.x): frecuencia en Hz y resolución en bits. */
+    ledcAttach(pin, frecuencia, bits) {
+      pines[pin] = { ...(pines[pin] || { valor: LOW }), modo: 'OUTPUT', ledc: { frecuencia, bits } };
+      return true;
+    },
+    /** (ESP32) duty de 0 a 2^bits − 1: qué parte de cada periodo el pin está en HIGH. */
+    ledcWrite(pin, duty) {
+      const c = pines[pin] && pines[pin].ledc;
+      if (!c) return false; // sin ledcAttach no hace nada, igual que el real
+      const v = Math.max(0, Math.min(2 ** c.bits - 1, Math.round(duty)));
+      pines[pin] = { ...pines[pin], valor: v };
+      avisar(pin, v, 'ledc');
+      return true;
+    },
     analogRead(pin) {
       const v = op.leerAnalogico ? op.leerAnalogico(pin) : 0;
       return Math.max(0, Math.min(MAX_ADC, Math.round(v)));

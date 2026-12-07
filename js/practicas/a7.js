@@ -6,10 +6,10 @@
 // ==========================================================
 
 /** Velocidad del SG90 sin carga: unos 0.1 s por cada 60° → 600° por segundo. */
-const GRADOS_POR_SEGUNDO = 600;
+export const GRADOS_POR_SEGUNDO = 600;
 
 /** Transportador (semicírculo de 0° a 180°) dibujado en un lienzo, para poner debajo del brazo. */
-function transportador(THREE, MM) {
+export function transportador(THREE, MM) {
   const T = 512, c = document.createElement('canvas');
   c.width = c.height = T;
   const ctx = c.getContext('2d');

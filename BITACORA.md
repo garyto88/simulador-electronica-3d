@@ -478,3 +478,24 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   y "LED prendido", "hola" → 3 × "No entiendo" y LED apagado, M2, reinicio; sin errores en consola ni desplazamiento
   horizontal; regresión de las 22 páginas (y E5/E6 completas otra vez).
 - Sigue: S23, E8. Servomotor con PWM.
+
+### 2026-12-07 11:28 (hora de Ciudad de México) — S23. E8. Servomotor con PWM
+
+- Habilidades: `verification-before-completion`.
+- Decisión: en lugar de instalar la biblioteca ESP32Servo, la práctica hace **la señal PWM a mano** con
+  `ledcAttach(13, 50, 16)` y `ledcWrite` (vienen con el núcleo 3.x/4.x). Así se entiende qué es el PWM de un servo:
+  un pulso cada 20 ms cuyo ancho (0.5 a 2.4 ms) da el ángulo. Lo explico con `map` y una regla de tres
+  (90° → 1450 µs → duty 4751). En el código menciono que ESP32Servo existe y lo hace solo.
+- Circuito: todo en la **fila de atrás** del ESP32 (fila a de la protoboard): a2 VIN → rojo, a3 GND → café,
+  a4 GPIO 13 → naranja. VIN da los 5 V del USB para el motor; la señal de 3.3 V sí le alcanza al SG90.
+  El servo va detrás de la protoboard con el transportador de A7 (lo exporté de `a7.js` para reutilizarlo).
+  6 pasos, incluido qué hacer si el ESP32 se reinicia por falta de corriente.
+- Simulador: `A.ledcAttach` / `A.ledcWrite` en `arduino-sim.js`; la lista de pines muestra frecuencia, duty y ancho del
+  pulso; la **gráfica PWM** de la plantilla ahora entiende LEDC (3.3 V, 2 periodos de 20 ms, ancho en ms y una nota
+  de la práctica: "El servo lo lee como 90°"). Revisé que la gráfica de A4 siga igual.
+- Preguntas: cada cuánto llega el pulso, qué decide el ángulo y por qué el rojo va a VIN. Reto: regreso lento con for.
+- `codigos/esp32/e8_servo_pwm.ino` **compila sin advertencias** con los núcleos esp32 **3.3.4** y **4.0.0**.
+- Verificación: Chromium a 390 px y 1366 px: pasos (moví el servo para que los cables entren derechos al conector),
+  simulación (0° → 500 µs / duty 1638, 90° → 1450 µs / 4751, 180° → 2400 µs / 7864, el brazo sigue al pulso);
+  sin errores en consola ni desplazamiento horizontal; regresión de las 23 páginas.
+- Sigue: S24, E9. Lector RFID RC522.
