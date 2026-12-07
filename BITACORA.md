@@ -178,3 +178,17 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: en Chromium a 390 px y 1366 px: lista → A1, los 6 pasos (revisé capturas de cada uno), simulación
   de 5 s (pin 13 alterna HIGH/LOW cada segundo), descarga del .ino; sin errores en consola. La práctica de ejemplo sigue funcionando.
 - Sigue: S8, A2. Semáforo.
+
+### 2026-12-07 03:21 (hora de Ciudad de México) — S8. A2. Semáforo
+
+- `practicas/a2.html` con `js/practicas/a2.js`: semáforo **como los de México** (verde 5 s, verde parpadea 3 veces,
+  amarillo 2 s, rojo 5 s). Tres bloques iguales: pin → resistencia de 220 Ω → LED → cable a la línea − (rojo en el
+  pin 12, amarillo en el 11 y verde en el 10). 7 pasos de armado; el código introduce el ciclo **for** (explicado con
+  los valores que toma i). Preguntas: cuántas veces parpadea, cuánto dura el ciclo (15 s) y por qué cada LED lleva su
+  resistencia. Reto: semáforo peatonal en los pines 7 y 6.
+- `codigos/arduino/a2_semaforo.ino` compila. Comprobé con el Arduino simulado la línea de tiempo completa (0 s verde,
+  5–8 s parpadeos, 8 s amarillo, 10 s rojo, 15 s vuelve a empezar).
+- Plantilla: el monitor serie solo aparece si el programa usa `Serial`, y `simulacion.pines` acepta una lista para
+  elegir el orden (rojo, amarillo, verde).
+- Verificación: Chromium a 390 px y 1366 px, capturas de los 7 pasos y de la simulación, sin errores en consola. A1 sigue bien.
+- Sigue: S9, A3. Botón que enciende un LED.

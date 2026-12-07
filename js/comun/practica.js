@@ -11,7 +11,7 @@
 //     codigo: { archivo: 'a1_parpadeo.ino', bloques: [{ titulo, explicacion, lineas: [['código', 'explicación'], ...] }] },
 //     programa: { *setup(A) {...}, *loop(A) {...} },   // traducción a JavaScript (ver arduino-sim.js)
 //     simulacion: {
-//       pines: { 13: 'LED rojo' },                   // pines que se muestran en la lista de estado
+//       pines: { 13: 'LED rojo' } o [[13, 'LED rojo'], ...], // pines que se muestran en la lista de estado
 //       alPin(pin, valor, tipo, piezas),             // actualizar el 3D cuando cambia un pin
 //       controles: [{ tipo: 'boton' | 'deslizador', id, etiqueta, min, max, valor }],
 //       leerDigital(pin, estado), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),
@@ -245,8 +245,9 @@ export function iniciarPractica(def, op = {}) {
     controles,
     el('h3', {}, 'Pines'),
     listaPines,
-    el('h3', {}, 'Monitor serie'),
-    monitor);
+    // El monitor serie solo aparece si el programa lo usa.
+    textoCompleto.includes('Serial') ? el('h3', {}, 'Monitor serie') : null,
+    textoCompleto.includes('Serial') ? monitor : null);
 
   let arduino = null;
   let corriendo = false;
@@ -271,7 +272,8 @@ export function iniciarPractica(def, op = {}) {
   }
   function pintarPines() {
     listaPines.innerHTML = '';
-    Object.entries(sim.pines || {}).forEach(([pin, nombre]) => {
+    // sim.pines puede ser { 13: 'LED' } o una lista [[12, 'rojo'], [11, 'amarillo']] para elegir el orden.
+    (Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {})).forEach(([pin, nombre]) => {
       const activo = (estadoPines[pin] && estadoPines[pin].valor)
         || (arduino?.pines[pin]?.modo?.startsWith('INPUT') && arduino.A.digitalRead(Number(pin)));
       listaPines.append(el('li', { class: activo ? 'activo' : '' },
