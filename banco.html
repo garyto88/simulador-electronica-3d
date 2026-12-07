@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banco de componentes · Simulador de Electrónica 3D</title>
+  <meta name="description" content="Gira cada componente en 3D, mira su foto real y aprende para qué sirve, cómo se conecta y sus patitas.">
+  <meta name="theme-color" content="#0b6e4f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Cpath d='M11 9a5 5 0 0 1 10 0v9H11z' fill='%23f2a900'/%3E%3Cpath d='M14 19v8M18 19v6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="index.html" aria-label="Volver al menú principal">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff" opacity=".15"/><path d="M19 9l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Menú</span>
+      </a>
+      <button type="button" class="boton secundario" id="boton-proyector" aria-pressed="false"
+        title="Letra más grande y más contraste para el proyector">Modo proyector</button>
+    </div>
+  </header>
+
+  <main class="contenedor banco">
+    <h1>Banco de componentes</h1>
+    <p class="intro">Elige una pieza. Gírala en 3D, compárala con la foto real y lee para qué sirve y cómo se conecta.</p>
+
+    <nav aria-label="Componentes">
+      <ul class="chips" id="lista-componentes"></ul>
+    </nav>
+
+    <div class="banco-cuerpo">
+      <section class="banco-visor" aria-labelledby="nombre-componente">
+        <h2 id="nombre-componente">Cargando…</h2>
+        <p class="tambien" id="tambien-componente"></p>
+        <div class="escena-3d escena-banco" id="escena-banco" data-descripcion="Modelo 3D del componente elegido"></div>
+        <div class="banco-acciones">
+          <button type="button" class="boton" id="boton-probar" hidden>Probar</button>
+          <button type="button" class="boton secundario" id="boton-letreros" aria-pressed="true">Nombres de patitas</button>
+        </div>
+        <p class="estado-probar" id="estado-probar" aria-live="polite"></p>
+
+        <figure class="foto-real" id="foto-real">
+          <div class="foto-marco">
+            <img id="foto-img" alt="" loading="lazy" decoding="async" hidden>
+            <p class="foto-aviso" id="foto-aviso">Foto real pendiente.</p>
+          </div>
+          <figcaption id="foto-credito"></figcaption>
+        </figure>
+      </section>
+
+      <article class="ficha" id="ficha" aria-live="polite">
+        <section>
+          <h3>¿Para qué sirve?</h3>
+          <p id="ficha-sirve"></p>
+        </section>
+        <section>
+          <h3>¿Cómo se conecta?</h3>
+          <ol id="ficha-conecta"></ol>
+        </section>
+        <section>
+          <h3 id="titulo-patitas">Sus patitas</h3>
+          <dl class="patitas" id="ficha-patitas"></dl>
+        </section>
+        <section class="error-comun">
+          <h3><span aria-hidden="true">⚠️</span> Error común: <span id="ficha-error-titulo"></span></h3>
+          <p id="ficha-error"></p>
+        </section>
+      </article>
+    </div>
+
+    <div class="banco-navegar">
+      <a class="boton secundario" id="anterior" href="#">← Anterior</a>
+      <a class="boton secundario" id="siguiente" href="#">Siguiente →</a>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Fotos: Wikimedia Commons, con licencia libre (autor y licencia debajo de cada foto).
+         Modelos 3D hechos con código. Las prácticas son de bajo voltaje (5 V y 3.3 V).</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/banco.js"></script>
+</body>
+</html>

@@ -149,6 +149,7 @@ img { max-width: 100%; height: auto; }
 @media (min-width: 800px) { .escena-3d { height: 360px; } }
 
 .escena-ayuda {
+  z-index: 2;
   position: absolute;
   left: 8px;
   top: 8px;
@@ -165,6 +166,7 @@ img { max-width: 100%; height: auto; }
 .escena-ayuda.oculta { opacity: 0; }
 :root[data-proyector="si"] .escena-ayuda { font-size: 0.65rem; }
 .escena-boton {
+  z-index: 2;
   position: absolute;
   right: 8px;
   bottom: 8px;
@@ -255,3 +257,130 @@ a.tarjeta:hover { border-color: var(--color-principal); }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
 }
+
+/* ==========================================================
+   Banco de componentes (banco.html)
+   ========================================================== */
+.banco h1 { font-size: var(--tam-titulo); line-height: 1.15; margin: 20px 0 6px; }
+.banco .intro { margin: 0 0 14px; color: var(--color-texto-suave); }
+
+/* Lista de piezas: botones grandes que se acomodan solos. */
+.chips {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.chip:hover { border-color: var(--color-principal); }
+/* En celular la lista es una sola fila que se desliza con el dedo. */
+@media (max-width: 599px) {
+  .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 2px 16px 8px;
+    margin: 0 -16px 12px;
+    scrollbar-width: thin;
+  }
+  .chips li { flex: none; scroll-snap-align: start; }
+  .chips .chip { white-space: nowrap; }
+}
+.chip:focus-visible { outline: 4px solid var(--color-acento); outline-offset: 2px; }
+.chip[aria-current="true"] {
+  background: var(--color-principal);
+  border-color: var(--color-principal);
+  color: #fff;
+}
+
+.banco-cuerpo { display: grid; gap: 20px; }
+@media (min-width: 800px) {
+  .banco-cuerpo { grid-template-columns: 1.15fr 1fr; align-items: start; }
+}
+.banco-visor h2 { font-size: 1.5rem; margin: 0; }
+.banco-visor .tambien { margin: 0 0 10px; color: var(--color-texto-suave); font-size: 0.9rem; min-height: 1.4em; }
+.escena-banco { height: 340px; }
+@media (min-width: 800px) { .escena-banco { height: 420px; } }
+
+.banco-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.boton[aria-pressed="false"] { opacity: 0.75; }
+.boton[hidden] { display: none; }
+.estado-probar { min-height: 1.5em; margin: 8px 0 0; font-weight: 600; }
+
+/* Letreros junto a las patitas del modelo 3D. */
+.capa-letreros { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.capa-letreros[hidden], .letrero-3d[hidden] { display: none; }
+.capa-letreros svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.capa-letreros line { stroke: #14202e; stroke-width: 1.2; opacity: 0.6; }
+.capa-letreros circle { fill: #f2a900; stroke: #14202e; stroke-width: 1; }
+.letrero-3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #8a9bb0;
+  color: #14202e;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(20, 32, 46, 0.2);
+}
+:root[data-proyector="si"] .letrero-3d { font-size: 0.7rem; border-color: #14202e; }
+
+/* Foto real. */
+.foto-real { margin: 16px 0 0; }
+.foto-marco {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  border-radius: var(--radio);
+  background: #fff;
+  border: 2px solid var(--color-borde);
+  overflow: hidden;
+}
+.foto-marco img { display: block; width: 100%; max-height: 320px; object-fit: contain; }
+.foto-aviso { margin: 0; padding: 16px; text-align: center; color: var(--color-texto-suave); font-size: 0.9rem; }
+.foto-real figcaption { margin-top: 6px; font-size: 0.75rem; color: var(--color-texto-suave); }
+
+/* Ficha. */
+.ficha {
+  padding: 4px 18px 18px;
+  border: 2px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra);
+}
+.ficha h3 { font-size: 1.1rem; margin: 16px 0 6px; color: var(--color-principal-oscuro); }
+.ficha p, .ficha ol { margin: 0; }
+.ficha ol { padding-left: 1.4em; }
+.ficha li + li { margin-top: 4px; }
+.patitas { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+.patitas dt { font-weight: 700; }
+.patitas dd { margin: 0; }
+.error-comun {
+  margin-top: 16px;
+  padding: 2px 14px 14px;
+  border-left: 6px solid var(--color-acento);
+  border-radius: 8px;
+  background: #fff8e1;
+}
+.error-comun h3 { color: #6b4a00; }
+
+.banco-navegar { display: flex; justify-content: space-between; gap: 10px; margin: 20px 0 8px; flex-wrap: wrap; }
+.banco-navegar .boton { flex: 1 1 160px; }

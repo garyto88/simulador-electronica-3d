@@ -9,7 +9,7 @@ export const SECCIONES = [
     titulo: 'Aprende lo básico',
     modulos: [
       {
-        id: 'banco', pagina: 'banco.html', listo: false, icono: 'componentes',
+        id: 'banco', pagina: 'banco.html', listo: true, icono: 'componentes',
         titulo: 'Banco de componentes',
         texto: 'Gira cada pieza en 3D, mira su foto real y aprende para qué sirve y cómo se conecta.',
       },
