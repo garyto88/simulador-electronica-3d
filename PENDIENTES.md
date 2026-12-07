@@ -35,7 +35,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 - [x] **S19. E4. Pantalla OLED:** texto y lectura del sensor
 - [x] **S20. E5. Control por WiFi:** página web en el celular que enciende y apaga un LED
 - [x] **S21. E6. Estación del clima por WiFi:** temperatura y humedad en una página web
-- [ ] **S22. E7. Control por Bluetooth** desde una app del celular (indicar qué app gratuita usar)
+- [x] **S22. E7. Control por Bluetooth** desde una app del celular (indicar qué app gratuita usar)
 - [ ] **S23. E8. Servomotor con PWM**
 - [ ] **S24. E9. Lector de tarjetas RFID RC522:** leer una tarjeta y encender LED verde o rojo
 

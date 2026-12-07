@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E7. Control por Bluetooth · Simulador de Electrónica 3D</title>
+  <meta name="description" content="Práctica E7 de ESP32: prender y apagar un LED por Bluetooth desde un celular Android con una app gratuita. Armado en 3D, código explicado, simulación con un celular virtual y preguntas.">
+  <meta name="theme-color" content="#0b6e4f">
+  <link rel="stylesheet" href="../css/estilos.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="../index.html" aria-label="Volver al menú principal">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff" opacity=".15"/><path d="M19 9l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Menú</span>
+      </a>
+      <button type="button" class="boton secundario" id="boton-proyector" aria-pressed="false"
+        title="Letra más grande y más contraste para el proyector">Modo proyector</button>
+    </div>
+  </header>
+  <main class="contenedor practica" id="practica">
+    <noscript><p>Para usar la práctica necesitas activar JavaScript.</p></noscript>
+  </main>
+  <footer class="pie">
+    <div class="contenedor"><p>Práctica de bajo voltaje: el ESP32 se alimenta por USB y sus pines trabajan con 3.3 V.</p></div>
+  </footer>
+  <script type="module">
+    import { iniciarPractica } from '../js/comun/practica.js';
+    import practica from '../js/practicas/e7.js';
+    iniciarPractica(practica, { raiz: '../' });
+  </script>
+</body>
+</html>

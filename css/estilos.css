@@ -752,3 +752,17 @@ a.tarjeta:hover { border-color: var(--color-principal); }
 .cel-error { padding: 14px; }
 .cel-error strong { display: block; font-size: 1.1rem; margin-bottom: 4px; }
 .cel-texto { margin: 0; padding: 12px; font-size: 0.9rem; white-space: pre-wrap; }
+/* Celular con Bluetooth (práctica E7) */
+.bt-titulo { flex: 1; min-width: 0; align-self: center; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-conectar { padding: 6px 10px; font-size: 0.85rem; }
+.bt-registro { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85rem; }
+.bt-linea { margin: 0 0 4px; overflow-wrap: anywhere; }
+.bt-linea.enviado { color: #1f5fc0; }
+.bt-linea.enviado::before { content: "→ "; }
+.bt-linea.recibido { color: #0b6e4f; font-weight: 700; }
+.bt-linea.recibido::before { content: "← "; }
+.bt-linea.aviso { color: #6b7787; font-style: italic; }
+.bt-rapidos { display: flex; gap: 6px; padding: 6px 8px; border-top: 1px solid #d5dde7; }
+.bt-rapidos .cel-btn { flex: 1; }
+.bt-escribir { border-bottom: 0; border-top: 1px solid #d5dde7; }
+.bt-abrir { width: 100%; margin-top: 14px; }

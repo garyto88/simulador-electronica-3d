@@ -14,6 +14,9 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   ¿En tu escuela hay una red WiFi a la que puedan conectarse los ESP32 (2.4 GHz, sin página de inicio de sesión)?
   (E6 ya quedó hecha con la red de la casa, pensando en que la hagan de tarea; si en la escuela no hay red, se puede
   adaptar con el modo de E5. Dime y la cambio.)
+- Práctica E7 (Bluetooth): usa Bluetooth clásico y la app gratuita **Serial Bluetooth Terminal** (Android). **No funciona
+  con iPhone.** ¿Tus alumnos tienen al menos un Android por equipo? Si muchos usan iPhone, puedo hacer una versión con
+  Bluetooth de bajo consumo (BLE), que es más complicada de programar.
 
 ## Entradas
 
@@ -450,3 +453,28 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   pudo leer el sensor"; reconectado → datos; reinicio → el celular sigue en MiCasa). E5 sigue funcionando igual.
   Sin errores en consola ni desplazamiento horizontal; regresión de las 21 páginas.
 - Sigue: S22, E7. Control por Bluetooth (hay que elegir una app gratuita y verificar que siga disponible).
+
+### 2026-12-07 11:23 (hora de Ciudad de México) — S22. E7. Control por Bluetooth
+
+- Habilidades usadas en esta sesión: `verification-before-completion` (desde que Edgar agregó la sección de habilidades
+  a CLAUDE.md, a media sesión; E5 y E6 ya se habían verificado igual: compilación, recorrido en navegador y regresión).
+- **App elegida:** "Serial Bluetooth Terminal" de Kai Morich (gratis, Android, paquete `de.kai_morich.serial_bluetooth_terminal`;
+  busqué y su versión 1.52 sigue publicada). El iPhone no permite Bluetooth clásico, así que la práctica lo dice en
+  el material, en un paso y en una pregunta.
+- `practicas/e7.html` con `js/practicas/e7.js`: circuito de E5 (LED en el GPIO 23). 6 pasos (vincular en Ajustes →
+  Bluetooth; en la app: ☰ → Devices → Bluetooth Classic, conectar, mandar P/A y configurar M1 y M2).
+  El código usa **BluetoothSerial**: `SerialBT.begin("ESP32-Equipo1")`, `available()`, `char letra = read()`,
+  comillas simples para letras, `else if`, `&&` y `!=`, e ignora el Enter (\r \n) que manda la app.
+  Preguntas: por qué no sirve el iPhone, qué pasa al mandar "hola" (¡la a apaga el LED, porque lee letra por letra!)
+  y Bluetooth contra WiFi. Reto: letra T que cambia el LED con `!digitalRead(LED)`.
+- Simulador: `A.crearBluetooth()` (begin/available/read/print/println) en `arduino-sim.js` y **celular con Bluetooth**
+  nuevo (`js/comun/celular-bt.js`, se activa con `simulacion.celularBT`): Ajustes → Bluetooth para vincular (el ESP32
+  aparece solo con el programa corriendo) y una app de terminal con conectar/desconectar, conversación (→ enviado,
+  ← recibido), botones M1: P y M2: A y campo para escribir (manda \r\n como la app real). Al reiniciar: "Se perdió la conexión".
+- `codigos/esp32/e7_control_bluetooth.ino` **compila** con el núcleo esp32 **4.0.0** (sin advertencias, 82 %) y con el
+  **3.3.4** (80 %), donde sale un aviso "BluetoothSerial is deprecated" que no impide usarlo; lo explico en el código
+  para que no asuste a los alumnos. E5 y E6 también compilan con los dos núcleos.
+- Verificación: Chromium a 390 px y 1366 px: pasos; conectar sin vincular (aviso), vincular, conectar, M1 → GPIO 23 HIGH
+  y "LED prendido", "hola" → 3 × "No entiendo" y LED apagado, M2, reinicio; sin errores en consola ni desplazamiento
+  horizontal; regresión de las 22 páginas (y E5/E6 completas otra vez).
+- Sigue: S23, E8. Servomotor con PWM.

@@ -21,6 +21,7 @@
 //       oled: { pieza: 'oled' }                      // (opcional) pantalla OLED: A.oled en el programa
 //       celular: true o { redes: [{ nombre, clave }] } // (opcional, ESP32) celular simulado para las prácticas de WiFi;
 //                                                    // redes = el módem de la casa (para WiFi.begin)
+//       celularBT: { botones: [['M1', 'P'], ...] }   // (opcional, ESP32) celular con Bluetooth y app de terminal
 //       reiniciar(piezas),                           // dejar el 3D como al principio
 //       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
 //       explicacion: 'qué debe pasar',
@@ -38,6 +39,7 @@ import { iniciarModoProyector } from './ui.js';
 import { crearArduino } from './arduino-sim.js';
 import { crearOled } from './oled-sim.js';
 import { crearCelular } from './celular-sim.js';
+import { crearCelularBT } from './celular-bt.js';
 import { FICHAS } from './fichas.js';
 
 const PESTANAS = [
@@ -54,7 +56,7 @@ export function textoIno(def) {
 
 // ---------- Resaltado sencillo de C++ ----------
 const PALABRAS = /\b(void|int|long|unsigned|float|bool|boolean|char|byte|const|if|else|for|while|return|true|false|String)\b/g;
-const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient|status|localIP)\b(?=\s*\()/g;
+const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient|status|localIP|available)\b(?=\s*\()/g;
 const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5])\b/g;
 function escapar(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -276,6 +278,15 @@ export function iniciarPractica(def, op = {}) {
     },
     redes: sim.celular.redes,
   }) : null;
+  // Celular con Bluetooth (opcional): se vincula con el ESP32 y le manda letras desde una app de terminal.
+  const celularBT = sim.celularBT ? crearCelularBT({
+    enviar(texto) {
+      if (!arduino) return false;
+      arduino.enviarBluetooth(texto);
+      return true;
+    },
+    botones: sim.celularBT.botones,
+  }) : null;
   // Gráfica de la onda PWM (opcional): cuánto tiempo pasa el pin en 5 V y cuánto en 0 V.
   const grafica = sim.graficaPwm ? el('figure', { class: 'grafica-pwm' }) : null;
   let ultimoPwm = null;
@@ -322,6 +333,8 @@ export function iniciarPractica(def, op = {}) {
     lienzoOled,
     celular ? el('h3', {}, 'Celular') : null,
     celular ? celular.elemento : null,
+    celularBT ? el('h3', {}, 'Celular') : null,
+    celularBT ? celularBT.elemento : null,
     grafica ? el('h3', {}, 'Onda PWM') : null,
     grafica,
     el('h3', {}, 'Pines'),
@@ -415,6 +428,7 @@ export function iniciarPractica(def, op = {}) {
   function pintarPines() {
     pintarGrafica();
     if (celular) celular.ponerRed(arduino ? arduino.red : null);
+    if (celularBT) celularBT.ponerDispositivo(arduino ? arduino.bluetooth : null);
     listaPines.innerHTML = '';
     // sim.pines puede ser { 13: 'LED' } o una lista [[12, 'rojo'], [11, 'amarillo']] para elegir el orden.
     (Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {})).forEach(([pin, nombre]) => {
@@ -434,6 +448,7 @@ export function iniciarPractica(def, op = {}) {
       leerSensor: (nombre) => (sim.leerSensor ? sim.leerSensor(nombre, estado) : NaN),
       oled: oled ? oled.api : null,
       redes: sim.celular && sim.celular.redes,
+      alBluetooth: (t) => celularBT && celularBT.recibir(t),
       alCambiarPin(pin, valor, tipo) {
         estadoPines[pin] = { valor, tipo };
         if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estado);

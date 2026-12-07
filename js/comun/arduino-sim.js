@@ -60,6 +60,8 @@ export function crearArduino(op) {
     if (red) intento = null;
   }
   const peticiones = [];   // peticiones web que esperan a handleClient: { ruta, responder }
+  let bt = null;           // Bluetooth clásico (BluetoothSerial): { nombre }
+  const entradaBt = [];    // letras que mandó el celular y el programa todavía no lee
 
   const avisar = (pin, valor, tipo) => op.alCambiarPin && op.alCambiarPin(pin, valor, tipo);
 
@@ -181,6 +183,21 @@ export function crearArduino(op) {
       return servidor;
     },
 
+    /**
+     * (ESP32) Bluetooth clásico como BluetoothSerial.h: const bt = A.crearBluetooth(); bt.begin('nombre');
+     * bt.available(), bt.read() (regresa una letra) y bt.print/println (le manda texto al celular: op.alBluetooth).
+     */
+    crearBluetooth() {
+      const mandar = (t) => { if (bt && op.alBluetooth) op.alBluetooth(t); };
+      return {
+        begin(nombre = 'ESP32') { bt = { nombre: String(nombre) }; return true; },
+        available() { return bt ? entradaBt.length : 0; },
+        read() { return bt && entradaBt.length ? entradaBt.shift() : -1; },
+        print(x) { mandar(String(x)); },
+        println(x = '') { mandar(`${String(x)}\r\n`); },
+      };
+    },
+
     /** Servo como la biblioteca Servo.h: const s = A.crearServo(); s.attach(9); s.write(90); */
     crearServo() {
       let pinServo = null;
@@ -215,6 +232,10 @@ export function crearArduino(op) {
     get red() { revisarWifi(); return red; },
     /** (ESP32) Un celular pide una página: `responder({ codigo, tipo, cuerpo })` se llama cuando el programa contesta. */
     pedir(ruta, responder) { peticiones.push({ ruta, responder }); },
+    /** (ESP32) Nombre Bluetooth del programa (después de begin), o null. */
+    get bluetooth() { return bt ? bt.nombre : null; },
+    /** (ESP32) El celular manda texto por Bluetooth: llega letra por letra. */
+    enviarBluetooth(texto) { if (bt) entradaBt.push(...String(texto)); },
 
     /**
      * Avanza el tiempo virtual `ms` milisegundos.

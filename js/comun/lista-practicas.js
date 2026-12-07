@@ -21,7 +21,7 @@ export const PRACTICAS = {
     { id: 'e4', numero: 'E4', titulo: 'Pantalla OLED', resumen: 'Escribe texto y la lectura del sensor en una pantallita.', listo: true },
     { id: 'e5', numero: 'E5', titulo: 'Control por WiFi', resumen: 'Una página en tu celular que enciende y apaga un LED.', listo: true },
     { id: 'e6', numero: 'E6', titulo: 'Estación del clima por WiFi', resumen: 'Temperatura y humedad en una página web que se actualiza sola.', listo: true },
-    { id: 'e7', numero: 'E7', titulo: 'Control por Bluetooth', resumen: 'Controla el ESP32 desde una app gratuita del celular.', listo: false },
+    { id: 'e7', numero: 'E7', titulo: 'Control por Bluetooth', resumen: 'Prende y apaga un LED desde una app gratuita del celular.', listo: true },
     { id: 'e8', numero: 'E8', titulo: 'Servomotor con PWM', resumen: 'Mueve un servo con el ESP32.', listo: false },
     { id: 'e9', numero: 'E9', titulo: 'Lector de tarjetas RFID', resumen: 'Lee una tarjeta y enciende el LED verde o el rojo.', listo: false },
   ],
