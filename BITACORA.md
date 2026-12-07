@@ -5,6 +5,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 ## Preguntas para Edgar
 
 - ¿Tus alumnos usan la placa ESP32 DevKit de **30 pines** o la de **38 pines**? El modelo 3D es de 30 pines (cabe en la protoboard dejando una fila libre a cada lado).
+- Ley de Ohm: el LED se "quema" con más de 40 mA y avisa desde 20 mA (valores típicos de un LED rojo de 5 mm). ¿Te parecen bien esos límites para tu clase?
 - Banco de componentes: ¿el buzzer de tus kits es **activo** o **pasivo**? La ficha explica los dos; si todos son de un tipo, conviene simplificarla.
 
 ## Entradas
@@ -112,3 +113,24 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   y malas, tabla abierta; sin errores en consola. Corregí un desbordamiento horizontal en celular al abrir la tabla
   (afectaba a todas las páginas de dos columnas: `.banco-cuerpo > * { min-width: 0 }`).
 - Sigue: S5, Ley de Ohm y multímetro virtual.
+
+### 2026-12-07 03:01 (hora de Ciudad de México) — S5. Ley de Ohm y multímetro virtual
+
+- Hice `ohm.html`: circuito 3D en la protoboard con pila de 9 V (modelo nuevo `pila9v()` en `modelos.js`), resistencia y LED rojo.
+  - Deslizadores de voltaje (0 a 9 V) y de resistencia (sin resistencia, 47 Ω … 10 kΩ). La resistencia 3D cambia sus bandas
+    según el valor (y se muestran escritas); "sin resistencia" pone un cable amarillo en su lugar.
+  - Multímetro dibujado (cuerpo amarillo y pantalla LCD) con 4 modos: voltaje de la pila, en la resistencia, en el LED y corriente (mA).
+    En el 3D las puntas roja y negra se mueven a donde se mide; en corriente se quita el cable rojo porque el multímetro va en serie.
+  - El LED brilla según la corriente. Con más de 20 mA avisa; con más de 40 mA brilla fuerte un instante, sale humo y **se quema**:
+    se queda quemado aunque bajes el voltaje (circuito abierto: 0 mA y todo el voltaje en el LED) hasta presionar "Cambiar el LED quemado".
+  - "Las cuentas": Ley de Ohm en la resistencia con los valores medidos y la suma de voltajes (pila = resistencia + LED).
+  - "Recuerda": V = I × R, cómo calcular la resistencia de un LED (5 V → 220 Ω), medir voltaje en paralelo y corriente en serie,
+    y la advertencia de no poner las puntas en la pila en modo corriente.
+- Física en `js/ohm-logica.js` (sin three.js): ecuación del diodo con resistencia interna, ajustada a un LED rojo típico
+  (2.0 V con 20 mA), resuelta por bisección. Ejemplos: 5 V con 220 Ω → 14 mA (la cuenta de libro da 13.6 mA);
+  9 V con 470 Ω → 15 mA; 9 V con 220 Ω → 31 mA (aviso); 5 V sin resistencia → 306 mA (se quema); 1.5 V → apagado.
+- Verificación: probé con Node 14 combinaciones (la suma de voltajes siempre da el voltaje de la pila) y las bandas de los 11 valores.
+  En Chromium a 390 px y 1366 px: los 4 modos del multímetro, quemar el LED, que siga quemado al bajar el voltaje, cambiarlo,
+  9 V con 220 Ω y con 470 Ω; sin errores en consola ni desplazamiento horizontal. Reacomodé la escena 3D varias veces
+  (pila acostada enfrente, puntas inclinadas hacia afuera) hasta que la resistencia y el LED se vieran bien en el celular.
+- Sigue: S6, plantilla de práctica reutilizable.

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ley de Ohm y multímetro · Simulador de Electrónica 3D</title>
+  <meta name="description" content="Mueve el voltaje y la resistencia, mide con un multímetro virtual y cuida que tu LED no se queme.">
+  <meta name="theme-color" content="#0b6e4f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Cpath d='M11 9a5 5 0 0 1 10 0v9H11z' fill='%23f2a900'/%3E%3Cpath d='M14 19v8M18 19v6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="index.html" aria-label="Volver al menú principal">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff" opacity=".15"/><path d="M19 9l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Menú</span>
+      </a>
+      <button type="button" class="boton secundario" id="boton-proyector" aria-pressed="false"
+        title="Letra más grande y más contraste para el proyector">Modo proyector</button>
+    </div>
+  </header>
+
+  <main class="contenedor banco ohm-pagina">
+    <h1>Ley de Ohm y multímetro</h1>
+    <p class="intro">Una pila, una resistencia y un LED. Mueve el voltaje y la resistencia, mide con el multímetro
+      y descubre por qué el LED necesita su resistencia.</p>
+
+    <div class="banco-cuerpo">
+      <section aria-label="Circuito en 3D">
+        <div class="escena-3d escena-ohm" id="escena-ohm"
+          data-descripcion="Circuito en una protoboard: pila de 9 volts, resistencia y LED rojo, con las puntas del multímetro"></div>
+        <p class="estado-led" id="estado-led" aria-live="polite"></p>
+        <div class="banco-acciones">
+          <button type="button" class="boton peligro" id="boton-cambiar-led" hidden>Cambiar el LED quemado</button>
+        </div>
+
+        <div class="controles-ohm">
+          <div class="control">
+            <label for="voltaje">Voltaje de la pila: <output id="salida-voltaje" for="voltaje"></output></label>
+            <input type="range" id="voltaje" min="0" max="9" step="0.5" value="5">
+          </div>
+          <div class="control">
+            <label for="resistencia">Resistencia: <output id="salida-resistencia" for="resistencia"></output></label>
+            <input type="range" id="resistencia" min="0" max="11" step="1" value="4">
+            <p class="bandas-texto" id="bandas-texto"></p>
+          </div>
+          <div class="banco-acciones">
+            <button type="button" class="boton secundario" id="boton-quitar">Quitar la resistencia</button>
+          </div>
+        </div>
+      </section>
+
+      <div>
+        <section class="multimetro" aria-labelledby="titulo-multimetro">
+          <h2 id="titulo-multimetro" class="solo-lector">Multímetro</h2>
+          <div class="multimetro-cuerpo">
+            <div class="pantalla" aria-live="polite">
+              <span class="pantalla-numero" id="pantalla-numero">0.00</span>
+              <span class="pantalla-unidad" id="pantalla-unidad">V</span>
+            </div>
+            <p class="pantalla-que" id="pantalla-que"></p>
+            <div class="selector" role="group" aria-label="¿Qué quieres medir?">
+              <button type="button" class="modo" data-modo="pila">Voltaje de la pila</button>
+              <button type="button" class="modo" data-modo="resistencia">Voltaje en la resistencia</button>
+              <button type="button" class="modo" data-modo="led">Voltaje en el LED</button>
+              <button type="button" class="modo" data-modo="corriente">Corriente</button>
+            </div>
+          </div>
+          <p class="nota" id="nota-modo"></p>
+        </section>
+
+        <section class="ficha cuentas">
+          <h3>Las cuentas</h3>
+          <p id="cuenta-ohm"></p>
+          <p id="cuenta-suma"></p>
+        </section>
+
+        <section class="ficha como-esta">
+          <h3>Recuerda</h3>
+          <ul>
+            <li><strong>Ley de Ohm:</strong> V = I × R. Despejando: I = V ÷ R y R = V ÷ I.
+              (V en volts, I en amperes, R en ohms. 1 mA = 0.001 A).</li>
+            <li><strong>Resistencia para un LED:</strong> R = (V de la pila − 2 V) ÷ 0.015 A.
+              Con 5 V: (5 − 2) ÷ 0.015 = 200 Ω → se usa la comercial más cercana hacia arriba, <strong>220 Ω</strong>.</li>
+            <li><strong>Voltaje:</strong> las puntas van a los dos lados de lo que mides (en paralelo).</li>
+            <li><strong>Corriente:</strong> el multímetro va <em>en serie</em>: se abre el circuito y la corriente pasa por él.
+              En modo corriente nunca pongas las puntas directo en la pila: es un corto y se puede fundir el fusible del multímetro.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Simulación con valores típicos de un LED rojo de 5 mm (unos 2 V con 20 mA). Tus mediciones reales pueden variar un poco.
+         Practica solo con pilas o con los 5 V del Arduino, nunca con la corriente de la casa.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/ohm.js"></script>
+</body>
+</html>

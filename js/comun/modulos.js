@@ -24,7 +24,7 @@ export const SECCIONES = [
         texto: 'Cambia las bandas de una resistencia y averigua su valor. También al revés.',
       },
       {
-        id: 'ohm', pagina: 'ohm.html', listo: false, icono: 'multimetro',
+        id: 'ohm', pagina: 'ohm.html', listo: true, icono: 'multimetro',
         titulo: 'Ley de Ohm y multímetro',
         texto: 'Mueve el voltaje y la resistencia, mide con un multímetro virtual y cuida tu LED.',
       },

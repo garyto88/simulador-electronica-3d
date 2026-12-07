@@ -499,3 +499,67 @@ a.tarjeta:hover { border-color: var(--color-principal); }
 .tabla-colores table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .tabla-colores th, .tabla-colores td { padding: 6px 8px; border-bottom: 1px solid var(--color-borde); text-align: left; white-space: nowrap; }
 #acciones-reves[hidden] { display: none; }
+
+/* ==========================================================
+   Ley de Ohm y multímetro (ohm.html)
+   ========================================================== */
+.escena-ohm { height: 320px; }
+@media (min-width: 800px) { .escena-ohm { height: 400px; } }
+
+.estado-led { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; font-weight: 600; border-left: 6px solid var(--color-borde); background: var(--color-superficie); }
+.estado-led.apagado, .estado-led.poco { border-left-color: #90a4ae; }
+.estado-led.bien { border-left-color: #1f9a3a; background: #e6f4ea; }
+.estado-led.alto { border-left-color: var(--color-acento); background: #fff8e1; }
+.estado-led.quemando, .estado-led.quemado { border-left-color: var(--color-peligro); background: #fdecea; }
+.boton.peligro { background: var(--color-peligro); }
+.boton.peligro:hover { background: #8c1d17; }
+
+.controles-ohm { margin-top: 14px; display: grid; gap: 14px; }
+.control label { display: block; font-weight: 700; margin-bottom: 4px; }
+.control output { color: var(--color-principal-oscuro); }
+.control input[type="range"] { width: 100%; height: 44px; accent-color: var(--color-principal); cursor: pointer; }
+.bandas-texto { margin: 0; font-size: 0.85rem; color: var(--color-texto-suave); min-height: 1.3em; }
+
+/* Multímetro dibujado con CSS: cuerpo amarillo y pantalla tipo LCD. */
+.multimetro-cuerpo {
+  padding: 16px;
+  border-radius: 22px;
+  background: #f2b705;
+  border: 3px solid #3a3000;
+  box-shadow: var(--sombra);
+}
+.pantalla {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #c9d6b8;
+  border: 3px solid #2d3a22;
+  color: #14200c;
+  font-family: "Courier New", ui-monospace, monospace;
+}
+.pantalla-numero { font-size: clamp(2.4rem, 9vw, 3.4rem); font-weight: 700; letter-spacing: 0.04em; line-height: 1; }
+.pantalla-unidad { font-size: 1.4rem; font-weight: 700; }
+.pantalla-que { margin: 8px 0 10px; font-weight: 700; color: #2b2300; font-size: 0.9rem; }
+.selector { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.modo {
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 2px solid #3a3000;
+  border-radius: 12px;
+  background: #fff6d6;
+  color: #2b2300;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.modo[aria-pressed="true"] { background: #1d2a38; color: #fff; }
+.modo:focus-visible { outline: 4px solid var(--color-principal); outline-offset: 2px; }
+.multimetro .nota { margin-top: 8px; }
+.cuentas { margin-top: 16px; }
+.cuentas p { margin: 0 0 8px; }
+.como-esta ul { margin: 0; padding-left: 1.2em; }
+.como-esta li + li { margin-top: 6px; }

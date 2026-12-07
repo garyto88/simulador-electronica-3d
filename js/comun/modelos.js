@@ -1108,8 +1108,48 @@ export function esp32DevKit() {
   return g;
 }
 
+// ==========================================================
+// Pila de 9 V (de pie, con las terminales arriba)
+// ==========================================================
+/**
+ * Medidas reales: 26.5 × 48.5 × 17.5 mm. Terminales separadas 12.7 mm:
+ * la positiva (+) es la redonda pequeña y la negativa (−) la hexagonal grande.
+ * Pines (encima de cada terminal): positivo y negativo.
+ */
+export function pila9v() {
+  const g = new THREE.Group();
+  const AN = 26.5, AL = 48.5, PR = 17.5;
+  // Etiqueta del frente (+z) dibujada en un lienzo.
+  const { c, ctx } = lienzoMM(AN, AL, 16);
+  ctx.fillStyle = '#1d5fa8'; ctx.fillRect(0, 0, AN, AL);
+  ctx.fillStyle = '#f2c418'; ctx.fillRect(0, AL * 0.55, AN, AL * 0.45);
+  texto(ctx, '9V', AN / 2, AL * 0.3, 11, '#ffffff', '800');
+  texto(ctx, 'PILA', AN / 2, AL * 0.72, 5, '#1d2a38', '700');
+  texto(ctx, '+', AN * 0.28, 4, 5, '#ffffff', '700');
+  texto(ctx, '−', AN * 0.75, 4, 5, '#ffffff', '700');
+  const frente = new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.5 });
+  const lado = new THREE.MeshStandardMaterial({ color: 0x1d5fa8, roughness: 0.5 });
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(AN * MM, AL * MM, PR * MM),
+    [lado, lado, MAT.metalOscuro, lado, frente, lado]);
+  cuerpo.position.y = (AL / 2) * MM;
+  g.add(cuerpo);
+  // Terminales.
+  const xMas = -6.35, xMenos = 6.35;
+  g.add(cilindro(2.8, 3.2, MAT.metal, xMas, AL + 1.6, 0, 24));
+  g.add(cilindro(4.2, 3.2, MAT.metal, xMenos, AL + 1.6, 0, 6));
+  g.add(cilindro(2.6, 3.3, MAT.agujero, xMenos, AL + 1.6, 0, 6));
+  g.userData = {
+    nombre: 'Pila de 9 V',
+    pines: {
+      positivo: new THREE.Vector3(xMas * MM, (AL + 3.2) * MM, 0),
+      negativo: new THREE.Vector3(xMenos * MM, (AL + 3.2) * MM, 0),
+    },
+  };
+  return g;
+}
+
 /** Catálogo de todos los modelos (útil para el banco de componentes). */
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
-  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit,
+  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v,
 };
