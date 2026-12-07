@@ -56,8 +56,8 @@ export function textoIno(def) {
 
 // ---------- Resaltado sencillo de C++ ----------
 const PALABRAS = /\b(void|int|long|unsigned|float|bool|boolean|char|byte|const|if|else|for|while|return|true|false|String)\b/g;
-const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient|status|localIP|available|ledcAttach|ledcWrite)\b(?=\s*\()/g;
-const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5])\b/g;
+const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient|status|localIP|available|ledcAttach|ledcWrite|PCD_Init|PICC_IsNewCardPresent|PICC_ReadCardSerial|PICC_HaltA|toUpperCase)\b(?=\s*\()/g;
+const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5]|HEX|WL_CONNECTED)\b/g;
 function escapar(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }

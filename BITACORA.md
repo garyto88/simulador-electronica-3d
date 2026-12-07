@@ -499,3 +499,29 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   simulación (0° → 500 µs / duty 1638, 90° → 1450 µs / 4751, 180° → 2400 µs / 7864, el brazo sigue al pulso);
   sin errores en consola ni desplazamiento horizontal; regresión de las 23 páginas.
 - Sigue: S24, E9. Lector RFID RC522.
+
+### 2026-12-07 11:34 (hora de Ciudad de México) — S24. E9. Lector de tarjetas RFID RC522
+
+- Habilidades: `verification-before-completion`.
+- Modelos 3D nuevos en `modelos.js`: `rc522Modulo()` (placa azul de 60 × 40 mm con la antena dibujada, chip, cristal
+  y tira de 8 pines hacia arriba: SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V; `setLeyendo` ilumina la antena) y
+  `tarjetaRfid('tarjeta' | 'llavero')` (tarjeta blanca y llavero azul en forma de gota con su aro).
+- `practicas/e9.html` con `js/practicas/e9.js`: lector acostado enfrente de la protoboard con cables hembra–macho a la
+  fila j (3.3V → 3V3, GND, SDA → GPIO 5, SCK → 18, MISO → 19, MOSI → 23, RST → 22; IRQ libre). LED verde (GPIO 26) y
+  rojo (GPIO 27) en la mitad de atrás, con cables desde la fila a y los cátodos al riel − de atrás (unido al GND de a3).
+  8 pasos; tiempo sugerido: 2 sesiones. El último explica instalar "MFRC522" y **copiar el número de tu tarjeta**
+  del monitor serie a TARJETA_PERMITIDA.
+- El código explica SPI, `PICC_IsNewCardPresent`/`PICC_ReadCardSerial` con `return`, cómo se arma el UID en
+  hexadecimal (0 adelante, espacios, `toUpperCase`), la comparación con `==` y `PICC_HaltA`.
+  Preguntas: cómo reconoce la tarjeta, a qué pin va el 3.3V y qué pasa si dejas la tarjeta encima. Reto: dos tarjetas con `||`.
+- Simulación: botones (mantener) para acercar la tarjeta blanca (A3 5F 12 9C, permitida) o el llavero (7B 2E C4 15):
+  la pieza sube encima de la antena, el monitor serie muestra el número y se prende el LED que toca 2 s; si la dejas
+  encima no se vuelve a leer (como con HaltA real) hasta que la alejas.
+- `codigos/esp32/e9_lector_rfid.ino` **compila sin advertencias** (núcleo esp32 4.0.0, MFRC522 1.4.12).
+- Verificación: Chromium a 390 px y 1366 px: 8 pasos (capturas), tarjeta blanca → "Acceso permitido" y GPIO 26 en HIGH,
+  se queda encima → ya no se repite, llavero → "Acceso negado" y GPIO 27 en HIGH; corregí la forma del llavero (el aro
+  quedaba suelto). Sin errores en consola ni desplazamiento horizontal; regresión de las 24 páginas.
+- Pendiente para después: agregar el RC522, el DHT11 y la OLED al banco de componentes (necesitan foto con licencia
+  libre verificada).
+- Con esto quedan todas las prácticas de ESP32 (E1–E9). Sigue: S28 (contador de avance) según el orden nuevo de
+  PENDIENTES.md (las secciones nuevas S28–S37 van antes del Cierre S25–S27).

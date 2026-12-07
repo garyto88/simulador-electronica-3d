@@ -37,7 +37,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 - [x] **S21. E6. Estación del clima por WiFi:** temperatura y humedad en una página web
 - [x] **S22. E7. Control por Bluetooth** desde una app del celular (indicar qué app gratuita usar)
 - [x] **S23. E8. Servomotor con PWM**
-- [ ] **S24. E9. Lector de tarjetas RFID RC522:** leer una tarjeta y encender LED verde o rojo
+- [x] **S24. E9. Lector de tarjetas RFID RC522:** leer una tarjeta y encender LED verde o rojo
 
 ## Mejoras y prácticas nuevas (inspiradas en un curso de referencia, sin copiar su diseño, textos ni código)
 

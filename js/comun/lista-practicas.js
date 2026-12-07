@@ -23,6 +23,6 @@ export const PRACTICAS = {
     { id: 'e6', numero: 'E6', titulo: 'Estación del clima por WiFi', resumen: 'Temperatura y humedad en una página web que se actualiza sola.', listo: true },
     { id: 'e7', numero: 'E7', titulo: 'Control por Bluetooth', resumen: 'Prende y apaga un LED desde una app gratuita del celular.', listo: true },
     { id: 'e8', numero: 'E8', titulo: 'Servomotor con PWM', resumen: 'Mueve un servo creando tú mismo la señal PWM.', listo: true },
-    { id: 'e9', numero: 'E9', titulo: 'Lector de tarjetas RFID', resumen: 'Lee una tarjeta y enciende el LED verde o el rojo.', listo: false },
+    { id: 'e9', numero: 'E9', titulo: 'Lector de tarjetas RFID', resumen: 'Lee una tarjeta y enciende el LED verde o el rojo.', listo: true },
   ],
 };

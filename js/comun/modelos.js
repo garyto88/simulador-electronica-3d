@@ -1310,8 +1310,112 @@ export function oledModulo() {
   return g;
 }
 
+// ==========================================================
+// Lector RFID RC522 (módulo azul de 60 × 40 mm, 13.56 MHz, chip MFRC522)
+// ==========================================================
+/**
+ * Acostado sobre la mesa con la antena hacia arriba. Los 8 pines salen hacia ARRIBA en la orilla
+ * de atrás (−Z); de izquierda a derecha: SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V.
+ * userData.pines[n] es la entrada del cable hembra: la base de plástico de la tira de pines.
+ * setLeyendo(si) prende el resplandor de la antena (cuando lee una tarjeta).
+ */
+export function rc522Modulo() {
+  const g = new THREE.Group();
+  const ANCHO = 40, LARGO = 60, GROSOR = 1.6, SEPARA = 1.5; // se apoya en la mesa sobre bolitas de soldadura
+  const yArriba = SEPARA + GROSOR;
+  const NOMBRES = ['SDA', 'SCK', 'MOSI', 'MISO', 'IRQ', 'GND', 'RST', '3.3V'];
+  const zPines = -LARGO / 2 + 2.2;
+  const xPin = (i) => (i - 3.5) * 2.54;
+
+  // Placa azul con la antena (espiras de cobre) y las letras de los pines.
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 16);
+  ctx.fillStyle = '#1b4fa0'; ctx.fillRect(0, 0, ANCHO, LARGO);
+  ctx.strokeStyle = '#5d8fd6'; ctx.lineWidth = 0.7;
+  for (let k = 0; k < 4; k++) {
+    const m = 3 + k * 1.6;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(m, 18 + m - 3, ANCHO - 2 * m, LARGO - 18 - 2 * (m - 3) - 3, 3) : ctx.rect(m, 18 + m - 3, ANCHO - 2 * m, LARGO - 18 - 2 * (m - 3) - 3);
+    ctx.stroke();
+  }
+  NOMBRES.forEach((n, i) => {
+    ctx.fillStyle = '#d9b45a';
+    ctx.beginPath(); ctx.arc(ANCHO / 2 + xPin(i), 2.2, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(ANCHO / 2 + xPin(i), 6.2);
+    ctx.rotate(-Math.PI / 2);
+    texto(ctx, n, 0, 0, 1.25, '#fff', '700', 'center');
+    ctx.restore();
+  });
+  texto(ctx, 'RFID-RC522', ANCHO / 2, LARGO - 6, 2.6, '#e8eefc');
+  const pcb = placa(ANCHO, LARGO, GROSOR, 0x163f80, c);
+  pcb.position.y = (SEPARA + GROSOR / 2) * MM;
+  g.add(pcb);
+  // Chip, cristal y componentes pequeños (de adorno).
+  g.add(caja(5, 0.9, 5, MAT.chip, 0, yArriba + 0.45, -LARGO / 2 + 14));
+  g.add(caja(3.5, 1.2, 1.6, MAT.metal, 7, yArriba + 0.6, -LARGO / 2 + 13));
+  const cafe = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.6 });
+  [[-8, 12], [-6, 16], [9, 17], [-10, 18]].forEach(([x, z]) => g.add(caja(1.6, 0.8, 0.8, cafe, x, yArriba + 0.4, -LARGO / 2 + z)));
+  // Resplandor de la antena cuando lee (un rectángulo azul claro casi transparente).
+  const brillo = new THREE.Mesh(new THREE.PlaneGeometry(30 * MM, 36 * MM),
+    new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0, depthWrite: false }));
+  brillo.rotation.x = -Math.PI / 2;
+  brillo.position.set(0, (yArriba + 0.05) * MM, 8 * MM);
+  g.add(brillo);
+  // Tira de 8 pines hacia arriba.
+  const BASE = 2.5, LARGO_PIN = 6;
+  g.add(caja(8 * 2.54, BASE, 2.54, MAT.plasticoNegro, 0, yArriba + BASE / 2, zPines));
+  const lista = [];
+  for (let i = 0; i < 8; i++) lista.push([0.64, LARGO_PIN + BASE, 0.64, xPin(i), yArriba + (LARGO_PIN + BASE) / 2, zPines]);
+  g.add(cajasUnidas(lista, MAT.dorado));
+
+  const pines = {};
+  NOMBRES.forEach((n, i) => { pines[n] = new THREE.Vector3(xPin(i) * MM, (yArriba + BASE) * MM, zPines * MM); });
+  g.userData = {
+    nombre: 'Lector RFID RC522',
+    pines,
+    alturaAntena: yArriba * MM,
+    setLeyendo(si) { brillo.material.opacity = si ? 0.45 : 0; },
+  };
+  return g;
+}
+
+/**
+ * Tarjeta RFID: 'tarjeta' (blanca, 85.6 × 54 mm) o 'llavero' (gota azul).
+ * Acostada; su centro está en el origen.
+ */
+export function tarjetaRfid(tipo = 'tarjeta') {
+  const g = new THREE.Group();
+  if (tipo === 'llavero') {
+    const forma = new THREE.Shape();
+    forma.absarc(0, 0, 15 * MM, Math.PI * 0.15, Math.PI * 0.85, true);
+    forma.lineTo(0, 22 * MM);
+    forma.closePath();
+    const geo = new THREE.ExtrudeGeometry(forma, { depth: 4 * MM, bevelEnabled: true, bevelSize: 0.8 * MM, bevelThickness: 0.8 * MM, curveSegments: 24 });
+    geo.rotateX(-Math.PI / 2); // la punta de la gota (y = 22 mm del dibujo) queda hacia −z
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x2f6bd6, roughness: 0.45 }));
+    g.add(m);
+    // Hoyito para el aro del llavero.
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(4 * MM, 0.8 * MM, 8, 24), MAT.metal);
+    aro.rotation.x = Math.PI / 2;
+    aro.position.set(0, 2.5 * MM, -22 * MM);
+    g.add(aro);
+    g.userData = { nombre: 'Llavero RFID' };
+    return g;
+  }
+  const { c, ctx } = lienzoMM(85.6, 54, 8);
+  ctx.fillStyle = '#f4f6f8'; ctx.fillRect(0, 0, 85.6, 54);
+  ctx.strokeStyle = '#c7ced8'; ctx.lineWidth = 0.6;
+  ctx.strokeRect(8, 8, 69.6, 38);
+  texto(ctx, 'TARJETA RFID', 42.8, 27, 5.5, '#8a96a6');
+  const t = placa(85.6, 54, 0.8, 0xe8ebef, c);
+  t.position.y = 0.4 * MM;
+  g.add(t);
+  g.userData = { nombre: 'Tarjeta RFID' };
+  return g;
+}
+
 /** Catálogo de todos los modelos (útil para el banco de componentes). */
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
-  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo,
+  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid,
 };
