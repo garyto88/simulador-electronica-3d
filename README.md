@@ -40,6 +40,8 @@ El botón **Modo proyector** (arriba a la derecha) agranda la letra y sube el co
 | `index.html` | Menú principal con las tarjetas de los módulos |
 | `css/estilos.css` | Estilos compartidos (celular, computadora y proyector) |
 | `js/comun/escena3d.js` | Crea escenas 3D: cámara, luces, piso y controles con dedo y ratón |
+| `js/comun/modelos.js` | Modelos 3D de los componentes (LED, resistencia, botón, sensores, protoboard, Arduino UNO, ESP32…) |
+| `pruebas/modelos.html` | Galería para revisar los modelos (no aparece en el menú) |
 | `js/comun/modulos.js` | Lista de módulos del menú (cambiar `listo: true` cuando uno esté terminado) |
 | `js/comun/ui.js` | Modo proyector y utilidades de la interfaz |
 | `codigos/arduino/`, `codigos/esp32/` | Programas `.ino` para descargar |

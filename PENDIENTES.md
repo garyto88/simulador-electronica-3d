@@ -5,7 +5,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 ## Base
 
 - [x] **S0. Estructura y menú principal:** `index.html` con tarjetas grandes para cada módulo, estilos para celular y proyector, utilidades 3D compartidas (escena, cámara, luces, controles para girar y acercar con dedo y ratón), README con instrucciones para activar GitHub Pages.
-- [ ] **S1. Modelos 3D de componentes** (`js/comun/modelos.js`): LED, resistencia (con bandas de color configurables), botón, potenciómetro, buzzer, LDR, servomotor, sensor ultrasónico HC-SR04, protoboard, cables, Arduino UNO y placa ESP32 DevKit.
+- [x] **S1. Modelos 3D de componentes** (`js/comun/modelos.js`): LED, resistencia (con bandas de color configurables), botón, potenciómetro, buzzer, LDR, servomotor, sensor ultrasónico HC-SR04, protoboard, cables, Arduino UNO y placa ESP32 DevKit.
 
 ## Módulos
 

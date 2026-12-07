@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galería de modelos 3D (prueba)</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="../css/estilos.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    .controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+    select { font: inherit; min-height: 48px; padding: 6px 10px; border-radius: 10px; border: 2px solid var(--color-borde); }
+    #escena { height: 70vh; min-height: 320px; }
+    #info { color: var(--color-texto-suave); font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <header class="encabezado"><div class="contenedor"><a class="marca" href="../index.html">← Simulador de Electrónica 3D</a></div></header>
+  <main class="contenedor">
+    <h1 style="font-size:1.4rem">Galería de modelos 3D</h1>
+    <p id="info">Página de prueba para revisar los modelos de <code>js/comun/modelos.js</code>. No aparece en el menú.</p>
+    <div class="controles">
+      <label for="selector">Modelo:</label>
+      <select id="selector"></select>
+      <button class="boton secundario" id="estado" type="button">Cambiar estado</button>
+    </div>
+    <div class="escena-3d" id="escena" data-descripcion="Modelo 3D de un componente electrónico"></div>
+  </main>
+  <script type="module">
+    import { crearEscena, THREE } from '../js/comun/escena3d.js';
+    import * as M from '../js/comun/modelos.js';
+
+    const vista = crearEscena(document.getElementById('escena'));
+    const selector = document.getElementById('selector');
+    const info = document.getElementById('info');
+
+    // Circuito de ejemplo: Arduino + protoboard + LED + resistencia de 220 Ω.
+    function circuitoEjemplo() {
+      const g = new THREE.Group();
+      const pb = M.protoboard();
+      pb.position.x = 0.05;
+      const uno = M.arduinoUno();
+      uno.position.x = -0.04;
+      g.add(pb, uno);
+      pb.updateMatrix();
+      const hoyo = (f, c) => pb.userData.hoyo(f, c).applyMatrix4(pb.matrix);
+      const led = M.led({ color: 'rojo' });
+      M.colocarEn(led, 'anodo', hoyo('e', 12), 0.004);
+      // El cátodo debe quedar en e11:
+      const r = M.resistencia({ bandas: ['rojo', 'rojo', 'café', 'dorado'], separacion: 4 });
+      M.colocarEn(r, 'a', hoyo('c', 11), 0.003);
+      g.add(led, r);
+      uno.updateMatrix();
+      const pinUno = (n) => uno.userData.pines[n].clone().applyMatrix4(uno.matrix);
+      g.add(M.cable(pinUno('D13'), hoyo('a', 12), 'naranja'));
+      g.add(M.cable(pinUno('GND'), hoyo('sup-', 3), 'negro'));
+      g.add(M.cable(hoyo('a', 15), hoyo('sup-', 12), 'negro'));
+      g.userData = {
+        nombre: 'Circuito de ejemplo',
+        ledEnc: false,
+        cambiar() { this.ledEnc = !this.ledEnc; led.userData.setEncendido(this.ledEnc); uno.userData.setLedL(this.ledEnc); },
+        revisar() {
+          // ¿Las patitas caen en los agujeros esperados?
+          const d = (a, b) => (a.distanceTo(b) * 1000).toFixed(3) + ' mm';
+          const pAn = M.posicionPin(led, 'anodo'), pCa = M.posicionPin(led, 'catodo');
+          const ra = M.posicionPin(r, 'a'), rb = M.posicionPin(r, 'b');
+          const sinY = (v) => new THREE.Vector3(v.x, 0, v.z);
+          return {
+            anodo_e12: d(sinY(pAn), sinY(hoyo('e', 12))),
+            catodo_e11: d(sinY(pCa), sinY(hoyo('e', 11))),
+            resA_c11: d(sinY(ra), sinY(hoyo('c', 11))),
+            resB_c15: d(sinY(rb), sinY(hoyo('c', 15))),
+            conexionCatodo: pb.userData.conexion('e', 11) === pb.userData.conexion('c', 11),
+          };
+        },
+      };
+      return g;
+    }
+
+    const opciones = {
+      'Circuito de ejemplo': circuitoEjemplo,
+      'LED rojo': () => M.led({ color: 'rojo' }),
+      'LED verde': () => M.led({ color: 'verde' }),
+      'LED azul': () => M.led({ color: 'azul' }),
+      'Resistencia 220 Ω': () => M.resistencia({ bandas: ['rojo', 'rojo', 'café', 'dorado'] }),
+      'Resistencia 10 kΩ': () => M.resistencia({ bandas: ['café', 'negro', 'naranja', 'dorado'] }),
+      'Botón': () => M.boton(),
+      'Potenciómetro': () => M.potenciometro(),
+      'Buzzer': () => M.buzzer(),
+      'LDR': () => M.ldr(),
+      'Servomotor SG90': () => M.servomotor(),
+      'Sensor HC-SR04': () => M.sensorUltrasonico(),
+      'Protoboard': () => M.protoboard(),
+      'Arduino UNO': () => M.arduinoUno(),
+      'ESP32 DevKit': () => M.esp32DevKit(),
+      'Cable': () => M.cable(new THREE.Vector3(-0.02, 0, 0), new THREE.Vector3(0.02, 0, 0.01), 'verde'),
+    };
+    Object.keys(opciones).forEach((n) => selector.add(new Option(n, n)));
+
+    let actual = null, estado = 0;
+    function mostrar(nombre) {
+      if (!vista) return;
+      if (actual) {
+        vista.scene.remove(actual);
+        actual.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+      }
+      actual = opciones[nombre]();
+      estado = 0;
+      vista.scene.add(actual);
+      vista.encuadrar(actual, 1.15);
+      const u = actual.userData;
+      info.textContent = `${u.nombre} — pines: ${Object.keys(u.pines || {}).join(', ') || '(ninguno)'}`;
+      window.__modelo = actual;
+    }
+    document.getElementById('estado').addEventListener('click', () => {
+      const u = actual.userData; estado++;
+      if (u.cambiar) u.cambiar();
+      if (u.setEncendido) u.setEncendido(estado % 2 === 1);
+      if (u.setPresionado) u.setPresionado(estado % 2 === 1);
+      if (u.setGiro) u.setGiro((estado % 3) / 2);
+      if (u.setSonando) u.setSonando(estado % 2 === 1);
+      if (u.setAngulo) u.setAngulo([90, 180, 0][estado % 3]);
+      if (u.setLedL) u.setLedL(estado % 2 === 1);
+      if (u.setLedAzul) u.setLedAzul(estado % 2 === 1);
+      if (u.setBandas) u.setBandas(estado % 2 ? ['amarillo', 'violeta', 'rojo', 'plateado'] : ['café', 'negro', 'naranja', 'dorado']);
+    });
+    if (vista) vista.animar((dt, t) => actual?.traverse((o) => o.userData?.actualizar?.(dt, t)));
+    selector.addEventListener('change', () => mostrar(selector.value));
+    const inicial = new URLSearchParams(location.search).get('m');
+    mostrar(inicial && opciones[inicial] ? inicial : selector.value);
+    if (inicial) selector.value = inicial;
+    window.__mostrar = mostrar;
+    window.__vista = vista;
+  </script>
+</body>
+</html>

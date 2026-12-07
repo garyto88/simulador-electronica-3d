@@ -1,0 +1,1055 @@
+// ==========================================================
+// Modelos 3D de componentes, hechos con geometrías de three.js.
+//
+// Reglas para todos los modelos:
+//  - Medidas reales en METROS (1 mm = 0.001). El paso entre agujeros
+//    de la protoboard y de los pines es 2.54 mm (PASO).
+//  - El eje Y apunta hacia arriba. Las piezas se ven "desde arriba"
+//    con X hacia la derecha y Z hacia el que mira.
+//  - Cada modelo es un THREE.Group con `userData`:
+//      nombre   → nombre para mostrar
+//      pines    → { nombrePin: THREE.Vector3 } en coordenadas del modelo.
+//                 En piezas con patitas es la PUNTA de la patita;
+//                 en tarjetas con conectores hembra (Arduino) es la
+//                 ENTRADA del agujero, donde se mete el cable.
+//      y funciones para cambiar su estado (setEncendido, setBandas, …).
+//  - Para poner una pieza en un agujero usa colocarEn().
+//
+// Uso:
+//   import * as M from './js/comun/modelos.js';
+//   const pb  = M.protoboard();
+//   const led = M.led({ color: 'rojo' });
+//   M.colocarEn(led, 'anodo', pb.userData.hoyo('a', 10), 0.004);
+// ==========================================================
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const MM = 0.001;
+export const PASO = 2.54 * MM;
+
+// ----------------------------------------------------------
+// Materiales compartidos (se crean una sola vez)
+// ----------------------------------------------------------
+const MAT = {
+  metal: new THREE.MeshStandardMaterial({ color: 0xc3cad2, metalness: 0.45, roughness: 0.35 }),
+  metalOscuro: new THREE.MeshStandardMaterial({ color: 0x8d969f, metalness: 0.5, roughness: 0.4 }),
+  dorado: new THREE.MeshStandardMaterial({ color: 0xd9b45a, metalness: 0.5, roughness: 0.35 }),
+  plasticoNegro: new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.6 }),
+  plasticoGris: new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.55 }),
+  agujero: new THREE.MeshBasicMaterial({ color: 0x050607 }),
+  blanco: new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7 }),
+  chip: new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.45 }),
+};
+
+// ----------------------------------------------------------
+// Ayudantes
+// ----------------------------------------------------------
+
+/** Malla con posición en milímetros (más fácil de leer). */
+function malla(geo, mat, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x * MM, y * MM, z * MM);
+  return m;
+}
+/** Caja con medidas en mm; (x, y, z) es el centro, también en mm. */
+function caja(ax, ay, az, mat, x = 0, y = 0, z = 0) {
+  return malla(new THREE.BoxGeometry(ax * MM, ay * MM, az * MM), mat, x, y, z);
+}
+/** Cilindro vertical con medidas en mm. */
+function cilindro(r, alto, mat, x = 0, y = 0, z = 0, lados = 24) {
+  return malla(new THREE.CylinderGeometry(r * MM, r * MM, alto * MM, lados), mat, x, y, z);
+}
+/** Une muchas cajas iguales en una sola malla (más rápido en celulares). */
+function cajasUnidas(lista, mat) {
+  // lista: [[ax, ay, az, x, y, z], ...] en mm
+  const geos = lista.map(([ax, ay, az, x, y, z]) => {
+    const g = new THREE.BoxGeometry(ax * MM, ay * MM, az * MM);
+    g.translate(x * MM, y * MM, z * MM);
+    return g;
+  });
+  const unida = mergeGeometries(geos);
+  geos.forEach((g) => g.dispose());
+  return new THREE.Mesh(unida, mat);
+}
+/** Lienzo para dibujar serigrafías y etiquetas en milímetros. */
+function lienzoMM(anchoMM, altoMM, pxPorMM = 20) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(anchoMM * pxPorMM);
+  c.height = Math.round(altoMM * pxPorMM);
+  const ctx = c.getContext('2d');
+  ctx.scale(c.width / anchoMM, c.height / altoMM);
+  return { c, ctx };
+}
+function texturaDe(canvas) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+/** Texto centrado (medidas en mm). */
+function texto(ctx, txt, x, y, tam, color = '#fff', peso = '700', alinear = 'center') {
+  ctx.fillStyle = color;
+  ctx.font = `${peso} ${tam}px Arial, Helvetica, sans-serif`;
+  ctx.textAlign = alinear;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(txt, x, y);
+}
+/** Placa (PCB) con textura solo en la cara de arriba. */
+function placa(anchoMM, largoMM, grosorMM, colorCanto, canvas) {
+  const canto = new THREE.MeshStandardMaterial({ color: colorCanto, roughness: 0.7 });
+  const arriba = new THREE.MeshStandardMaterial({ map: texturaDe(canvas), roughness: 0.65 });
+  // Orden de caras de BoxGeometry: +x, −x, +y (arriba), −y, +z, −z
+  const geo = new THREE.BoxGeometry(anchoMM * MM, grosorMM * MM, largoMM * MM);
+  return new THREE.Mesh(geo, [canto, canto, arriba, canto, canto, canto]);
+}
+/** Patita recta vertical (de y=0 hacia arriba), sección cuadrada como las reales. */
+function pata(largoMM, x, z, grosor = 0.5) {
+  return [grosor, largoMM, grosor, x, largoMM / 2, z];
+}
+
+/**
+ * Mueve `modelo` para que su pin `nombrePin` quede en `destino`.
+ * @param {THREE.Object3D} modelo
+ * @param {string} nombrePin
+ * @param {THREE.Vector3} destino  punto en el mismo espacio que el padre del modelo
+ * @param {number} [profundidad=0] cuánto se hunde la punta (metros), p. ej. en la protoboard
+ */
+export function colocarEn(modelo, nombrePin, destino, profundidad = 0) {
+  const pin = modelo.userData.pines?.[nombrePin];
+  if (!pin) throw new Error(`El modelo ${modelo.userData.nombre} no tiene el pin "${nombrePin}"`);
+  modelo.updateMatrix();
+  const actual = pin.clone().applyMatrix4(modelo.matrix);
+  const meta = destino.clone();
+  meta.y -= profundidad;
+  modelo.position.add(meta.sub(actual));
+  return modelo;
+}
+
+/** Posición de un pin del modelo en coordenadas del mundo. */
+export function posicionPin(modelo, nombrePin) {
+  const pin = modelo.userData.pines?.[nombrePin];
+  if (!pin) throw new Error(`El modelo ${modelo.userData.nombre} no tiene el pin "${nombrePin}"`);
+  modelo.updateWorldMatrix(true, false);
+  return pin.clone().applyMatrix4(modelo.matrixWorld);
+}
+
+// ==========================================================
+// LED de 5 mm
+// ==========================================================
+export const COLORES_LED = {
+  rojo: 0xff2a2a, verde: 0x22dd55, amarillo: 0xffd21f, azul: 0x2f6bff, blanco: 0xf4f7ff,
+};
+
+/**
+ * @param {object} [op]
+ * @param {string} [op.color='rojo'] rojo, verde, amarillo, azul o blanco
+ * Pines: anodo (+, patita larga) y catodo (−, patita corta, lado plano).
+ */
+export function led(op = {}) {
+  const nombreColor = op.color in COLORES_LED ? op.color : 'rojo';
+  const color = COLORES_LED[nombreColor];
+  const g = new THREE.Group();
+  const LARGA = 19, CORTA = 17, ALTO_PATAS = 17; // mm; la cápsula empieza a 17 mm
+
+  const capsula = new THREE.MeshPhysicalMaterial({
+    color, transparent: true, opacity: 0.82, roughness: 0.15,
+    emissive: color, emissiveIntensity: 0,
+  });
+
+  // Base con el lado plano del cátodo (−x).
+  const forma = new THREE.Shape();
+  const R = 2.9, CORTE = 2.45;
+  const ang = Math.acos(CORTE / R);
+  forma.absarc(0, 0, R, Math.PI + ang, Math.PI - ang + Math.PI * 2, false);
+  forma.lineTo(-CORTE, R * Math.sin(Math.PI - ang));
+  const geoBase = new THREE.ExtrudeGeometry(forma, { depth: 1, bevelEnabled: false, curveSegments: 32 });
+  geoBase.rotateX(-Math.PI / 2);
+  geoBase.scale(MM, MM, MM);
+  const base = new THREE.Mesh(geoBase, capsula);
+  base.position.y = ALTO_PATAS * MM;
+
+  const cuerpo = cilindro(2.5, 5.6, capsula, 0, ALTO_PATAS + 1 + 2.8, 0, 32);
+  const domo = malla(new THREE.SphereGeometry(2.5 * MM, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+    capsula, 0, ALTO_PATAS + 6.6, 0);
+
+  // Dentro del LED: el yunque (cátodo, grande) y el poste (ánodo).
+  const interior = cajasUnidas([
+    [1.3, 2.2, 0.4, -0.9, ALTO_PATAS + 1.9, 0],
+    [0.6, 1.4, 0.4, 0.95, ALTO_PATAS + 1.5, 0],
+  ], MAT.metalOscuro);
+
+  // Patitas: el ánodo (+) es más largo; aquí se ven hasta el suelo (y = 0).
+  const patas = cajasUnidas([
+    [0.5, LARGA, 0.5, 1.27, ALTO_PATAS - LARGA / 2, 0],
+    [0.5, CORTA, 0.5, -1.27, ALTO_PATAS - CORTA / 2, 0],
+  ], MAT.metal);
+  patas.position.y = (LARGA - ALTO_PATAS) * MM;
+
+  const desplazamiento = new THREE.Group();
+  desplazamiento.add(base, cuerpo, domo, interior, patas);
+  desplazamiento.position.y = (LARGA - ALTO_PATAS) * MM;
+  g.add(desplazamiento);
+
+  // Luz que sale del LED encendido (apagada al inicio).
+  const luz = new THREE.PointLight(color, 0, 0.06, 2);
+  luz.position.y = (LARGA + 6) * MM;
+  g.add(luz);
+
+  g.userData = {
+    nombre: `LED ${nombreColor}`,
+    pines: {
+      anodo: new THREE.Vector3(1.27 * MM, 0, 0),
+      catodo: new THREE.Vector3(-1.27 * MM, (LARGA - CORTA) * MM, 0),
+    },
+    /** Enciende el LED. `brillo` va de 0 (apagado) a 1 (máximo). */
+    setEncendido(brillo) {
+      const b = typeof brillo === 'number' ? Math.max(0, Math.min(1, brillo)) : (brillo ? 1 : 0);
+      capsula.emissiveIntensity = 1.4 * b;
+      capsula.opacity = 0.82 + 0.15 * b;
+      luz.intensity = 0.02 * b;
+    },
+    /** Muestra el LED "quemado": se oscurece y ya no enciende. */
+    setQuemado(quemado) {
+      capsula.color.set(quemado ? 0x2a2420 : color);
+      capsula.emissiveIntensity = 0;
+      luz.intensity = 0;
+    },
+  };
+  return g;
+}
+
+// ==========================================================
+// Resistencia de 1/4 W con bandas de color
+// ==========================================================
+export const COLORES_RESISTENCIA = [
+  { nombre: 'negro',    hex: 0x1b1b1b, digito: 0, multiplicador: 1 },
+  { nombre: 'café',     hex: 0x7a4a26, digito: 1, multiplicador: 10, tolerancia: 1 },
+  { nombre: 'rojo',     hex: 0xd0211b, digito: 2, multiplicador: 100, tolerancia: 2 },
+  { nombre: 'naranja',  hex: 0xf07d12, digito: 3, multiplicador: 1e3 },
+  { nombre: 'amarillo', hex: 0xf5d40f, digito: 4, multiplicador: 1e4 },
+  { nombre: 'verde',    hex: 0x1f9a3a, digito: 5, multiplicador: 1e5, tolerancia: 0.5 },
+  { nombre: 'azul',     hex: 0x1f4fd0, digito: 6, multiplicador: 1e6, tolerancia: 0.25 },
+  { nombre: 'violeta',  hex: 0x7b2fbf, digito: 7, multiplicador: 1e7, tolerancia: 0.1 },
+  { nombre: 'gris',     hex: 0x8a8a8a, digito: 8, multiplicador: 1e8, tolerancia: 0.05 },
+  { nombre: 'blanco',   hex: 0xf5f5f5, digito: 9, multiplicador: 1e9 },
+  { nombre: 'dorado',   hex: 0xc9a227, multiplicador: 0.1, tolerancia: 5 },
+  { nombre: 'plateado', hex: 0xbfc4c9, multiplicador: 0.01, tolerancia: 10 },
+];
+const COLOR_POR_NOMBRE = Object.fromEntries(COLORES_RESISTENCIA.map((c) => [c.nombre, c]));
+// También acepta "cafe" sin acento.
+COLOR_POR_NOMBRE.cafe = COLOR_POR_NOMBRE['café'];
+
+/**
+ * @param {object} [op]
+ * @param {string[]} [op.bandas=['café','negro','rojo','dorado']] 4 bandas (1 kΩ)
+ * @param {number} [op.separacion=4] distancia entre patitas, en agujeros de protoboard
+ * Pines: a (izquierda) y b (derecha). La resistencia no tiene polaridad.
+ */
+export function resistencia(op = {}) {
+  const bandas = op.bandas || ['café', 'negro', 'rojo', 'dorado'];
+  const sep = (op.separacion || 4) * 2.54; // mm
+  const ALTO = 9; // altura del centro del cuerpo sobre la punta de las patitas (mm)
+  const LARGO = 6.3; // largo del cuerpo (mm)
+  const g = new THREE.Group();
+
+  // Perfil del cuerpo: más grueso en los extremos, como las reales.
+  const radio = (y) => {
+    const a = Math.abs(y);
+    let r = 0.95 + 0.27 * Math.exp(-(((a - 2.35) / 0.55) ** 2));
+    if (a > 2.55) r *= Math.sqrt(Math.max(0, 1 - ((a - 2.55) / 0.62) ** 2)) * 0.75 + 0.25;
+    return r;
+  };
+  const puntos = [];
+  for (let i = 0; i <= 60; i++) {
+    const y = -LARGO / 2 + (LARGO * i) / 60;
+    puntos.push(new THREE.Vector2(Math.max(0.3, radio(y)) * MM, y * MM));
+  }
+  const geoCuerpo = new THREE.LatheGeometry(puntos, 32);
+  geoCuerpo.rotateZ(Math.PI / 2);
+  const cuerpo = new THREE.Mesh(geoCuerpo,
+    new THREE.MeshStandardMaterial({ color: 0xdcc796, roughness: 0.6 }));
+  cuerpo.position.y = ALTO * MM;
+  g.add(cuerpo);
+
+  // Bandas de color: anillos un poco más gruesos que el cuerpo.
+  const posBandas = [-1.95, -1.05, -0.15, 1.95];
+  const matBandas = posBandas.map(() => new THREE.MeshStandardMaterial({ roughness: 0.5 }));
+  posBandas.forEach((x, i) => {
+    const r = radio(x) + 0.03;
+    const geo = new THREE.CylinderGeometry(r * MM, r * MM, 0.55 * MM, 32, 1, true);
+    geo.rotateZ(Math.PI / 2);
+    const b = new THREE.Mesh(geo, matBandas[i]);
+    b.position.set(x * MM, ALTO * MM, 0);
+    g.add(b);
+  });
+
+  // Patitas dobladas hacia abajo (alambre redondo de 0.6 mm).
+  const r = 0.3 * MM;
+  const geosPata = [];
+  [-1, 1].forEach((s) => {
+    const horiz = new THREE.CylinderGeometry(r, r, (sep / 2 - LARGO / 2 + 0.3) * MM, 10);
+    horiz.rotateZ(Math.PI / 2);
+    horiz.translate(s * ((sep / 2 + LARGO / 2 - 0.3) / 2) * MM, ALTO * MM, 0);
+    const vert = new THREE.CylinderGeometry(r, r, ALTO * MM, 10);
+    vert.translate(s * (sep / 2) * MM, (ALTO / 2) * MM, 0);
+    const codo = new THREE.SphereGeometry(r, 10, 8);
+    codo.translate(s * (sep / 2) * MM, ALTO * MM, 0);
+    geosPata.push(horiz, vert, codo);
+  });
+  // Las esferas no tienen el mismo índice de atributos que los cilindros abiertos; se unen igual.
+  const geoPatas = mergeGeometries(geosPata.map((x) => x.toNonIndexed()));
+  g.add(new THREE.Mesh(geoPatas, MAT.metal));
+
+  g.userData = {
+    nombre: 'Resistencia',
+    bandas: [],
+    pines: {
+      a: new THREE.Vector3((-sep / 2) * MM, 0, 0),
+      b: new THREE.Vector3((sep / 2) * MM, 0, 0),
+    },
+    /** Cambia los colores: ['café','negro','rojo','dorado'] */
+    setBandas(lista) {
+      lista.forEach((nombre, i) => {
+        const c = COLOR_POR_NOMBRE[nombre];
+        if (!c || !matBandas[i]) return;
+        matBandas[i].color.set(c.hex);
+        const brillante = nombre === 'dorado' || nombre === 'plateado';
+        matBandas[i].metalness = brillante ? 0.6 : 0;
+        matBandas[i].roughness = brillante ? 0.3 : 0.5;
+      });
+      g.userData.bandas = lista.slice(0, 4);
+    },
+  };
+  g.userData.setBandas(bandas);
+  return g;
+}
+
+/** Calcula el valor (en ohms) y la tolerancia de 4 bandas. */
+export function valorResistencia(bandas) {
+  const [b1, b2, m, t] = bandas.map((n) => COLOR_POR_NOMBRE[n]);
+  if (!b1 || !b2 || !m || b1.digito === undefined || b2.digito === undefined) return null;
+  return { ohms: (b1.digito * 10 + b2.digito) * m.multiplicador, tolerancia: t?.tolerancia ?? 20 };
+}
+
+// ==========================================================
+// Botón (push button de 6 × 6 mm)
+// ==========================================================
+/**
+ * Las patitas a1–a2 están unidas por dentro, igual que b1–b2.
+ * Al presionar, el lado "a" se une con el lado "b".
+ * Las patitas a1 y a2 están separadas 3 agujeros (7.62 mm, en Z),
+ * para que el botón cruce el canal central de la protoboard.
+ */
+export function boton(op = {}) {
+  const g = new THREE.Group();
+  const H = 3.5; // altura de las patitas bajo el cuerpo (mm)
+  g.add(caja(6, 3.4, 6, MAT.plasticoNegro, 0, H + 1.7, 0));
+  g.add(caja(6.1, 0.3, 6.1, MAT.metal, 0, H + 3.55, 0));
+  // Las patitas salen por los lados del cuerpo y bajan.
+  const listaPatas = [];
+  [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => {
+    listaPatas.push(pata(H + 0.6, sx * 2.54, sz * 3.81, 0.6));
+    listaPatas.push([0.6, 0.4, 0.9, sx * 2.54, H + 0.4, sz * 3.45]);
+  }));
+  g.add(cajasUnidas(listaPatas, MAT.metal));
+
+  const colorTapa = op.colorTapa ?? 0x1f1f1f;
+  const tapa = cilindro(1.75, 1.6, new THREE.MeshStandardMaterial({ color: colorTapa, roughness: 0.5 }),
+    0, H + 3.7 + 0.8, 0, 28);
+  g.add(tapa);
+  const yTapa = tapa.position.y;
+
+  g.userData = {
+    nombre: 'Botón',
+    presionado: false,
+    pines: {
+      a1: new THREE.Vector3(-2.54 * MM, 0, -3.81 * MM),
+      a2: new THREE.Vector3(-2.54 * MM, 0, 3.81 * MM),
+      b1: new THREE.Vector3(2.54 * MM, 0, -3.81 * MM),
+      b2: new THREE.Vector3(2.54 * MM, 0, 3.81 * MM),
+    },
+    setPresionado(si) {
+      g.userData.presionado = !!si;
+      tapa.position.y = yTapa - (si ? 0.5 * MM : 0);
+    },
+  };
+  return g;
+}
+
+// ==========================================================
+// Potenciómetro de 10 kΩ con perilla
+// ==========================================================
+/** Pines: izquierda, centro (el cursor, la señal) y derecha. */
+export function potenciometro() {
+  const g = new THREE.Group();
+  const H = 3.5;
+  const azul = new THREE.MeshStandardMaterial({ color: 0x2457b8, roughness: 0.55 });
+  g.add(caja(9.8, 5, 9.8, azul, 0, H + 2.5, 0));
+  g.add(cilindro(4.2, 0.8, MAT.metal, 0, H + 5.4, 0, 32));
+
+  // Perilla con estrías y una marca blanca.
+  const perilla = new THREE.Group();
+  perilla.position.y = (H + 5.8) * MM;
+  const geoP = new THREE.CylinderGeometry(3 * MM, 3.2 * MM, 7 * MM, 18);
+  const p = new THREE.Mesh(geoP, new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.6, flatShading: true }));
+  p.position.y = 3.5 * MM;
+  perilla.add(p, caja(0.7, 0.3, 2.6, MAT.blanco, 0, 7.05, -1.4));
+  g.add(perilla);
+
+  g.add(cajasUnidas([
+    pata(H + 0.5, -5.08, 3.0), pata(H + 0.5, 0, 3.0), pata(H + 0.5, 5.08, 3.0),
+  ], MAT.metal));
+
+  const GIRO = (300 * Math.PI) / 180;
+  g.userData = {
+    nombre: 'Potenciómetro',
+    pines: {
+      izquierda: new THREE.Vector3(-5.08 * MM, 0, 3.0 * MM),
+      centro: new THREE.Vector3(0, 0, 3.0 * MM),
+      derecha: new THREE.Vector3(5.08 * MM, 0, 3.0 * MM),
+    },
+    /** Gira la perilla: 0 = todo a la izquierda, 1 = todo a la derecha. */
+    setGiro(fraccion) {
+      const f = Math.max(0, Math.min(1, fraccion));
+      perilla.rotation.y = GIRO / 2 - f * GIRO;
+      g.userData.giro = f;
+    },
+  };
+  g.userData.setGiro(0.5);
+  return g;
+}
+
+// ==========================================================
+// Buzzer (zumbador) de 12 mm
+// ==========================================================
+/** Pines: positivo (patita larga, marcada con +) y negativo. */
+export function buzzer() {
+  const g = new THREE.Group();
+  const H = 10; // altura de las patitas bajo el cuerpo (mm)
+  const { c, ctx } = lienzoMM(24, 24, 20);
+  ctx.fillStyle = '#18191b';
+  ctx.fillRect(0, 0, 24, 24);
+  ctx.fillStyle = '#060606';
+  ctx.beginPath(); ctx.arc(12, 12, 1.6, 0, Math.PI * 2); ctx.fill();
+  texto(ctx, '+', 19, 12, 6, '#e8e8e8', '400');
+  const tapa = new THREE.Mesh(new THREE.CircleGeometry(6 * MM, 40),
+    new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.6 }));
+  tapa.rotation.x = -Math.PI / 2;
+  tapa.position.y = (H + 9.5 + 0.01) * MM;
+  g.add(cilindro(6, 9.5, MAT.plasticoNegro, 0, H + 4.75, 0, 40), tapa);
+  // Patitas: la positiva (+) es 4 mm más larga.
+  const CORTA = 4;
+  g.add(cajasUnidas([
+    pata(H + 0.5, 3.81, 0),
+    [0.5, H + 0.5 - CORTA, 0.5, -3.81, CORTA + (H + 0.5 - CORTA) / 2, 0],
+  ], MAT.metal));
+
+  // Ondas de sonido (se ven solo cuando suena).
+  const ondas = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0x1f6fd1, transparent: true, opacity: 0.6 });
+    const o = new THREE.Mesh(new THREE.TorusGeometry(7 * MM, 0.3 * MM, 6, 48), mat);
+    o.rotation.x = Math.PI / 2;
+    o.position.y = (H + 11) * MM;
+    ondas.add(o);
+  }
+  ondas.visible = false;
+  g.add(ondas);
+
+  g.userData = {
+    nombre: 'Buzzer',
+    sonando: false,
+    pines: {
+      positivo: new THREE.Vector3(3.81 * MM, 0, 0),
+      negativo: new THREE.Vector3(-3.81 * MM, CORTA * MM, 0),
+    },
+    setSonando(si) { g.userData.sonando = !!si; ondas.visible = !!si; },
+    /** Llamar en cada cuadro para animar las ondas: actualizar(dt, t). */
+    actualizar(dt, t) {
+      if (!ondas.visible) return;
+      ondas.children.forEach((o, i) => {
+        const fase = (t * 1.5 + i / 3) % 1;
+        o.scale.setScalar(1 + fase * 1.6);
+        o.position.y = (H + 11 + fase * 4) * MM;
+        o.material.opacity = 0.75 * (1 - fase);
+      });
+    },
+  };
+  return g;
+}
+
+// ==========================================================
+// LDR (fotorresistencia) de 5 mm
+// ==========================================================
+/** Pines: a y b (no tiene polaridad). */
+export function ldr() {
+  const g = new THREE.Group();
+  const H = 14;
+  // Cara de arriba con la pista en zigzag (material sensible a la luz).
+  const { c, ctx } = lienzoMM(10, 10, 60);
+  ctx.fillStyle = '#e9dcc4';
+  ctx.fillRect(0, 0, 10, 10);
+  ctx.strokeStyle = '#b5431f';
+  ctx.lineWidth = 0.42;
+  ctx.beginPath();
+  const filas = 7;
+  for (let i = 0; i < filas; i++) {
+    const y = 1.6 + (i * 6.8) / (filas - 1);
+    const izq = i % 2 === 0;
+    if (i === 0) ctx.moveTo(1.3, y);
+    ctx.lineTo(izq ? 8.7 : 1.3, y);
+    if (i < filas - 1) ctx.lineTo(izq ? 8.7 : 1.3, y + 6.8 / (filas - 1));
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#c8c2b2';
+  ctx.fillRect(0, 0, 10, 1); ctx.fillRect(0, 9, 10, 1);
+  const cara = new THREE.Mesh(new THREE.CircleGeometry(2.45 * MM, 40),
+    new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.4 }));
+  cara.rotation.x = -Math.PI / 2;
+  cara.position.y = (H + 2 + 0.01) * MM;
+  const cuerpo = cilindro(2.5, 2, new THREE.MeshStandardMaterial({ color: 0xe6dcc9, roughness: 0.5 }), 0, H + 1, 0, 40);
+  // Recubrimiento transparente.
+  const resina = cilindro(2.6, 2.3, new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0.05,
+  }), 0, H + 1.1, 0, 40);
+  g.add(cuerpo, cara, resina);
+  g.add(cajasUnidas([pata(H, -1.7, 0, 0.45), pata(H, 1.7, 0, 0.45)], MAT.metal));
+  g.userData = {
+    nombre: 'Fotorresistencia (LDR)',
+    pines: { a: new THREE.Vector3(-1.7 * MM, 0, 0), b: new THREE.Vector3(1.7 * MM, 0, 0) },
+  };
+  return g;
+}
+
+// ==========================================================
+// Servomotor SG90
+// ==========================================================
+/**
+ * Pines (en el conector del cable): gnd (café), vcc (rojo, 5 V) y senal (naranja).
+ * setAngulo(0..180) mueve el brazo.
+ */
+export function servomotor() {
+  const g = new THREE.Group();
+  const azul = new THREE.MeshPhysicalMaterial({ color: 0x2c6fd6, transparent: true, opacity: 0.92, roughness: 0.35 });
+  // Cuerpo: 22.5 × 12 × 22.7 mm; orejas a 15.9 mm de altura.
+  g.add(caja(22.5, 15.9, 12, azul, 0, 15.9 / 2, 0));
+  g.add(caja(32.2, 2.5, 12, azul, 0, 15.9 + 1.25, 0));
+  g.add(caja(22.5, 4.3, 12, azul, 0, 18.4 + 2.15, 0));
+  // Agujeros de las orejas.
+  g.add(cilindro(1, 2.6, MAT.agujero, -14, 17.15, 0, 12), cilindro(1, 2.6, MAT.agujero, 14, 17.15, 0, 12));
+  // Torre de engranes y eje (el eje está cerca de un extremo).
+  const xEje = 22.5 / 2 - 5.9;
+  g.add(cilindro(5.9, 4, azul, xEje, 22.7 + 2, 0, 32));
+  g.add(cilindro(2.4, 3.5, azul, xEje - 8, 22.7 + 1.75, 0, 20));
+  g.add(cilindro(2.3, 3.2, MAT.blanco, xEje, 26.7 + 1.6, 0, 20));
+
+  // Brazo (horn) blanco de un solo lado.
+  const brazo = new THREE.Group();
+  brazo.position.set(xEje * MM, 29.9 * MM, 0);
+  const formaBrazo = new THREE.Shape();
+  formaBrazo.absarc(0, 0, 3.5, Math.PI / 2, Math.PI * 1.5, false);
+  formaBrazo.lineTo(16, -1.8);
+  formaBrazo.absarc(16, 0, 1.8, -Math.PI / 2, Math.PI / 2, false);
+  formaBrazo.lineTo(0, 3.5);
+  const geoBrazo = new THREE.ExtrudeGeometry(formaBrazo, { depth: 1.6, bevelEnabled: false, curveSegments: 16 });
+  geoBrazo.rotateX(-Math.PI / 2);
+  geoBrazo.scale(MM, MM, MM);
+  brazo.add(new THREE.Mesh(geoBrazo, MAT.blanco));
+  // Agujeritos del brazo.
+  [7, 10, 13, 16].forEach((x) => brazo.add(cilindro(0.5, 1.8, MAT.agujero, x, 0.8, 0, 8)));
+  g.add(brazo);
+
+  // Cable plano de 3 hilos que sale por un lado hasta el conector hembra.
+  const colores = { gnd: 0x6b3d1f, vcc: 0xd42a1f, senal: 0xf08a12 };
+  const desdeX = -11.25, hastaX = -60, yCable = 3.2;
+  const pines = {};
+  ['gnd', 'vcc', 'senal'].forEach((nombre, i) => {
+    const z = (i - 1) * 1.1;
+    const curva = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(desdeX * MM, yCable * MM, z * MM),
+      new THREE.Vector3((desdeX - 12) * MM, 2.2 * MM, z * MM),
+      new THREE.Vector3((desdeX - 28) * MM, 1.4 * MM, (z + 4) * MM),
+      new THREE.Vector3((hastaX + 14) * MM, 1.4 * MM, (z + 6) * MM),
+    ]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 30, 0.55 * MM, 8),
+      new THREE.MeshStandardMaterial({ color: colores[nombre], roughness: 0.5 })));
+    pines[nombre] = new THREE.Vector3(hastaX * MM, 1.4 * MM, (z + 6) * MM);
+  });
+  // Conector negro de 3 agujeros (los cables entran por la cara −x).
+  g.add(caja(14, 2.6, 7.6, MAT.plasticoNegro, hastaX + 7, 1.4, 6));
+  ['gnd', 'vcc', 'senal'].forEach((n, i) => {
+    const h = caja(0.2, 1, 1, MAT.agujero, hastaX - 0.05, 1.4, 6 + (i - 1) * 2.54);
+    g.add(h);
+    pines[n] = new THREE.Vector3((hastaX - 0.1) * MM, 1.4 * MM, (6 + (i - 1) * 2.54) * MM);
+  });
+
+  g.userData = {
+    nombre: 'Servomotor SG90',
+    angulo: 90,
+    pines,
+    /** Mueve el brazo: 0° a 180°. */
+    setAngulo(grados) {
+      const a = Math.max(0, Math.min(180, grados));
+      g.userData.angulo = a;
+      brazo.rotation.y = THREE.MathUtils.degToRad(a - 90);
+    },
+  };
+  g.userData.setAngulo(90);
+  return g;
+}
+
+// ==========================================================
+// Sensor ultrasónico HC-SR04
+// ==========================================================
+/** De pie, con los "ojos" hacia +Z. Pines: VCC, TRIG, ECHO, GND (de izquierda a derecha). */
+export function sensorUltrasonico() {
+  const g = new THREE.Group();
+  const yPcb = 7.5; // la placa empieza 7.5 mm arriba de la punta de los pines
+  const { c, ctx } = lienzoMM(45, 20, 24);
+  ctx.fillStyle = '#1d5fa8';
+  ctx.fillRect(0, 0, 45, 20);
+  texto(ctx, 'HC-SR04', 22.5, 9, 1.5, '#fff');
+  ['Vcc', 'Trig', 'Echo', 'Gnd'].forEach((t, i) => texto(ctx, t, 22.5 + (i - 1.5) * 2.54, 16.7, 0.85, '#fff'));
+  texto(ctx, 'T', 9.5, 19.2, 1.2, '#fff');
+  texto(ctx, 'R', 35.5, 19.2, 1.2, '#fff');
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = '#d9b45a';
+    ctx.beginPath(); ctx.arc(22.5 + (i - 1.5) * 2.54, 18.6, 0.75, 0, Math.PI * 2); ctx.fill();
+  }
+  const azulCanto = new THREE.MeshStandardMaterial({ color: 0x174d88, roughness: 0.7 });
+  const frente = new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.6 });
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(45 * MM, 20 * MM, 1.6 * MM),
+    [azulCanto, azulCanto, azulCanto, azulCanto, frente, azulCanto]);
+  pcb.position.y = (yPcb + 10) * MM;
+  g.add(pcb);
+
+  // Transductores (emisor y receptor).
+  const { c: c2, ctx: ctx2 } = lienzoMM(16, 16, 24);
+  ctx2.fillStyle = '#4a4f55'; ctx2.fillRect(0, 0, 16, 16);
+  ctx2.strokeStyle = '#2c3035'; ctx2.lineWidth = 0.25;
+  for (let i = 0; i < 16; i += 0.7) {
+    ctx2.beginPath(); ctx2.moveTo(i, 0); ctx2.lineTo(i, 16); ctx2.stroke();
+    ctx2.beginPath(); ctx2.moveTo(0, i); ctx2.lineTo(16, i); ctx2.stroke();
+  }
+  const malla2 = new THREE.MeshStandardMaterial({ map: texturaDe(c2), roughness: 0.8 });
+  [-13, 13].forEach((x) => {
+    const lata = new THREE.CylinderGeometry(8 * MM, 8 * MM, 12 * MM, 40, 1, true);
+    lata.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(lata, MAT.metal);
+    m.position.set(x * MM, (yPcb + 9.5) * MM, (0.8 + 6) * MM);
+    const tapa = new THREE.Mesh(new THREE.CircleGeometry(7.6 * MM, 40), malla2);
+    tapa.position.set(x * MM, (yPcb + 9.5) * MM, (0.8 + 11.5) * MM);
+    const aro = new THREE.Mesh(new THREE.RingGeometry(7.5 * MM, 8 * MM, 40), MAT.metalOscuro);
+    aro.position.set(x * MM, (yPcb + 9.5) * MM, (0.8 + 12) * MM);
+    g.add(m, tapa, aro);
+  });
+  // Cristal (oscilador) entre los dos.
+  const cristal = caja(10, 3.6, 3.4, MAT.metal, 0, yPcb + 16, 2.5);
+  g.add(cristal);
+
+  // Pines: tira negra de plástico y 4 pines hacia abajo.
+  g.add(caja(10.2, 2.5, 2.5, MAT.plasticoNegro, 0, yPcb - 1.25, -2.1));
+  const pinesGeo = [];
+  for (let i = 0; i < 4; i++) pinesGeo.push(pata(yPcb + 2, (i - 1.5) * 2.54, -2.1, 0.64));
+  g.add(cajasUnidas(pinesGeo, MAT.dorado));
+
+  const nombres = ['VCC', 'TRIG', 'ECHO', 'GND'];
+  const pines = {};
+  nombres.forEach((n, i) => { pines[n] = new THREE.Vector3((i - 1.5) * 2.54 * MM, 0, -2.1 * MM); });
+  g.userData = { nombre: 'Sensor ultrasónico HC-SR04', pines };
+  return g;
+}
+
+// ==========================================================
+// Protoboard de 400 puntos
+// ==========================================================
+/**
+ * 30 columnas (1 a 30), filas a–e y f–j separadas por el canal central,
+ * y dos pares de líneas de alimentación (arriba y abajo) de 25 agujeros.
+ *
+ * userData.hoyo(fila, columna) → THREE.Vector3 en la superficie.
+ *    fila: 'a'..'j'  o  'sup+', 'sup-', 'inf+', 'inf-' (líneas de alimentación)
+ *    columna: 1..30 (filas a–j)  o  1..25 (líneas de alimentación)
+ * userData.conexion(fila, columna) → nombre del grupo de agujeros unidos por dentro.
+ */
+export function protoboard() {
+  const g = new THREE.Group();
+  const ANCHO = 83.5, LARGO = 54.5, ALTO = 8.5;
+  const P = 2.54;
+  const FILAS = 'abcdefghij';
+  const zFila = (f) => {
+    const i = FILAS.indexOf(f);
+    return i < 5 ? (-5.5 + i) * P : (1.5 + (i - 5)) * P;
+  };
+  const zRiel = { 'sup-': -9 * P, 'sup+': -8 * P, 'inf-': 8 * P, 'inf+': 9 * P };
+  const xCol = (n) => (n - 15.5) * P;
+  const xRiel = (n) => { const i = n - 1; return (i + Math.floor(i / 5) - 14) * P; };
+
+  // Serigrafía de la cara de arriba (dibujada en mm, origen en la esquina).
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 22);
+  const ox = ANCHO / 2, oz = LARGO / 2;
+  ctx.fillStyle = '#f4f3ee'; ctx.fillRect(0, 0, ANCHO, LARGO);
+  // Canal central.
+  ctx.fillStyle = '#d6d4cc'; ctx.fillRect(0, oz - 1.2, ANCHO, 2.4);
+  ctx.fillStyle = '#c4c2b9'; ctx.fillRect(0, oz - 0.5, ANCHO, 1);
+  // Líneas rojas y azules de las líneas de alimentación.
+  const linea = (z, color) => { ctx.fillStyle = color; ctx.fillRect(ox - 14.5 * P, oz + z - 0.3, 29 * P, 0.6); };
+  linea(zRiel['sup-'] - 1.45, '#1f5fd1');
+  linea(zRiel['sup+'] + 1.45, '#d42a1f');
+  linea(zRiel['inf-'] - 1.45, '#1f5fd1');
+  linea(zRiel['inf+'] + 1.45, '#d42a1f');
+  texto(ctx, '−', ox - 15.6 * P, oz + zRiel['sup-'], 3, '#1f5fd1');
+  texto(ctx, '+', ox - 15.6 * P, oz + zRiel['sup+'], 3, '#d42a1f');
+  texto(ctx, '−', ox - 15.6 * P, oz + zRiel['inf-'], 3, '#1f5fd1');
+  texto(ctx, '+', ox - 15.6 * P, oz + zRiel['inf+'], 3, '#d42a1f');
+  texto(ctx, '−', ox + 15.6 * P, oz + zRiel['sup-'], 3, '#1f5fd1');
+  texto(ctx, '+', ox + 15.6 * P, oz + zRiel['sup+'], 3, '#d42a1f');
+  texto(ctx, '−', ox + 15.6 * P, oz + zRiel['inf-'], 3, '#1f5fd1');
+  texto(ctx, '+', ox + 15.6 * P, oz + zRiel['inf+'], 3, '#d42a1f');
+  // Agujeros.
+  ctx.fillStyle = '#2b2d30';
+  const hoyoDib = (x, z) => ctx.fillRect(ox + x - 0.55, oz + z - 0.55, 1.1, 1.1);
+  for (let n = 1; n <= 30; n++) for (const f of FILAS) hoyoDib(xCol(n), zFila(f));
+  for (let n = 1; n <= 25; n++) for (const r of Object.keys(zRiel)) hoyoDib(xRiel(n), zRiel[r]);
+  // Letras de las filas y números de las columnas.
+  for (const f of FILAS) {
+    texto(ctx, f, ox - 16.4 * P, oz + zFila(f), 1.7, '#55595f', '400');
+    texto(ctx, f, ox + 16.4 * P, oz + zFila(f), 1.7, '#55595f', '400');
+  }
+  for (let n = 1; n <= 30; n++) {
+    if (n === 1 || n % 5 === 0) {
+      texto(ctx, String(n), ox + xCol(n), oz + zFila('a') - 1.55, 1.5, '#55595f', '400');
+      texto(ctx, String(n), ox + xCol(n), oz + zFila('j') + 1.55, 1.5, '#55595f', '400');
+    }
+  }
+  const tablero = placa(ANCHO, LARGO, ALTO, 0xe4e2da, c);
+  tablero.position.y = (ALTO / 2) * MM;
+  g.add(tablero);
+
+  const y = ALTO * MM;
+  g.userData = {
+    nombre: 'Protoboard (400 puntos)',
+    pines: {},
+    alto: y,
+    hoyo(fila, col) {
+      if (fila in zRiel) {
+        if (col < 1 || col > 25) throw new Error(`Columna fuera de rango en ${fila}: ${col}`);
+        return new THREE.Vector3(xRiel(col) * MM, y, zRiel[fila] * MM);
+      }
+      if (!FILAS.includes(fila) || col < 1 || col > 30) throw new Error(`Agujero inválido: ${fila}${col}`);
+      return new THREE.Vector3(xCol(col) * MM, y, zFila(fila) * MM);
+    },
+    conexion(fila, col) {
+      if (fila in zRiel) return `linea ${fila}`;
+      return `columna ${col} ${FILAS.indexOf(fila) < 5 ? 'a-e' : 'f-j'}`;
+    },
+  };
+  return g;
+}
+
+// ==========================================================
+// Cable dupont macho-macho entre dos puntos
+// ==========================================================
+export const COLORES_CABLE = {
+  rojo: 0xd42a1f, negro: 0x222222, azul: 0x1f5fd1, verde: 0x1f9a3a, amarillo: 0xf2c418,
+  naranja: 0xf07d12, blanco: 0xf0f0f0, cafe: 0x6b3d1f, morado: 0x7b2fbf, gris: 0x8a8a8a,
+};
+/**
+ * @param {THREE.Vector3} desde  entrada del agujero (p. ej. pb.userData.hoyo('a', 3))
+ * @param {THREE.Vector3} hasta
+ * @param {string|number} [color='rojo']
+ * @param {object} [op]
+ * @param {number} [op.altura]  qué tan alto sube el arco (metros)
+ * @param {number} [op.profundidad=0.003] cuánto entra la punta en el agujero
+ */
+export function cable(desde, hasta, color = 'rojo', op = {}) {
+  const g = new THREE.Group();
+  const hex = typeof color === 'number' ? color : (COLORES_CABLE[color] ?? COLORES_CABLE.rojo);
+  const matForro = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.5 });
+  const prof = op.profundidad ?? 3 * MM;
+  const CARCASA = 12 * MM;
+  const distancia = desde.distanceTo(hasta);
+  const altura = op.altura ?? Math.max(10 * MM, distancia * 0.35);
+
+  // Carcasas negras y puntas metálicas en cada extremo.
+  [desde, hasta].forEach((p) => {
+    const carcasa = new THREE.Mesh(new THREE.BoxGeometry(2.5 * MM, CARCASA, 2.5 * MM), MAT.plasticoNegro);
+    carcasa.position.set(p.x, p.y + 0.4 * MM + CARCASA / 2, p.z);
+    const punta = new THREE.Mesh(new THREE.BoxGeometry(0.64 * MM, prof + 0.6 * MM, 0.64 * MM), MAT.dorado);
+    punta.position.set(p.x, p.y - prof / 2 + 0.3 * MM, p.z);
+    g.add(carcasa, punta);
+  });
+  // Alambre forrado: sale de arriba de cada carcasa y hace un arco.
+  const a = desde.clone(); a.y += 0.4 * MM + CARCASA;
+  const b = hasta.clone(); b.y += 0.4 * MM + CARCASA;
+  const arriba = Math.max(a.y, b.y) + altura;
+  const curva = new THREE.CubicBezierCurve3(
+    a, new THREE.Vector3(a.x, arriba, a.z), new THREE.Vector3(b.x, arriba, b.z), b);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curva, 48, 0.8 * MM, 10), matForro));
+  g.userData = { nombre: 'Cable', pines: {} };
+  return g;
+}
+
+// ==========================================================
+// Arduino UNO (modelo genérico, sin logotipos)
+// ==========================================================
+/**
+ * Visto desde arriba: conector USB y de corriente a la izquierda,
+ * pines digitales arriba (−Z), pines de corriente y analógicos abajo (+Z).
+ * Pines: D0..D13, GND (arriba), AREF, SDA, SCL, IOREF, RESET, 3.3V, 5V,
+ *        GND1, GND2 (abajo), VIN, A0..A5.
+ * setLedL(si) enciende el LED "L" de la placa (conectado al pin 13).
+ */
+export function arduinoUno() {
+  const g = new THREE.Group();
+  const ANCHO = 68.6, LARGO = 53.3, GROSOR = 1.6;
+  const PATAS = 2.5; // separadores de goma bajo la placa
+  const yArriba = PATAS + GROSOR; // cara superior de la placa (mm)
+  const ALTO_HEMBRA = 8.5;
+  const mil = (m) => m * 0.0254; // milésimas de pulgada → mm
+  // Posiciones oficiales (en mils, origen abajo a la izquierda) → mm centrados.
+  const px = (m) => mil(m) - ANCHO / 2;
+  const pz = (m) => LARGO / 2 - mil(m);
+
+  const arriba = [ // fila de arriba, y = 2000 mils
+    ['SCL', 840], ['SDA', 940], ['AREF', 1040], ['GND', 1140],
+    ['D13', 1240], ['D12', 1340], ['D11', 1440], ['D10', 1540], ['D9', 1640], ['D8', 1740],
+    ['D7', 1900], ['D6', 2000], ['D5', 2100], ['D4', 2200], ['D3', 2300], ['D2', 2400], ['D1', 2500], ['D0', 2600],
+  ];
+  const abajo = [ // fila de abajo, y = 100 mils
+    ['NC', 900], ['IOREF', 1000], ['RESET', 1100], ['3.3V', 1200], ['5V', 1300], ['GND1', 1400], ['GND2', 1500], ['VIN', 1600],
+    ['A0', 1800], ['A1', 1900], ['A2', 2000], ['A3', 2100], ['A4', 2200], ['A5', 2300],
+  ];
+  const etiquetaCorta = {
+    SCL: 'SCL', SDA: 'SDA', AREF: 'AREF', GND: 'GND', GND1: 'GND', GND2: 'GND', NC: '',
+    D13: '13', D12: '12', D11: '~11', D10: '~10', D9: '~9', D8: '8', D7: '7', D6: '~6', D5: '~5', D4: '4',
+    D3: '~3', D2: '2', D1: 'TX 1', D0: 'RX 0',
+  };
+
+  // --- Serigrafía ---
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 22);
+  ctx.fillStyle = '#0a7f86'; ctx.fillRect(0, 0, ANCHO, LARGO);
+  ctx.strokeStyle = '#3aa2a8'; ctx.lineWidth = 0.25; // pistas decorativas
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath(); ctx.moveTo(20 + i * 3, 12); ctx.lineTo(24 + i * 3, 20); ctx.lineTo(24 + i * 3, 30); ctx.stroke();
+  }
+  const X = (m) => mil(m), Zs = (m) => LARGO - mil(m);
+  arriba.forEach(([n, m]) => {
+    const t = etiquetaCorta[n] ?? n;
+    ctx.save(); ctx.translate(X(m), Zs(2000) + 2.6); ctx.rotate(-Math.PI / 2);
+    texto(ctx, t, 0, 0, 1.1, '#fff', '700', 'right'); ctx.restore();
+  });
+  abajo.forEach(([n, m]) => {
+    const t = etiquetaCorta[n] ?? n;
+    ctx.save(); ctx.translate(X(m), Zs(100) - 2.6); ctx.rotate(-Math.PI / 2);
+    texto(ctx, t, 0, 0, 1.1, '#fff', '700', 'left'); ctx.restore();
+  });
+  texto(ctx, 'DIGITAL (PWM ~)', X(1900), Zs(2000) + 10, 1.8, '#fff');
+  texto(ctx, 'POWER', X(1250), LARGO - 10.6, 1.8, '#fff');
+  texto(ctx, 'ANALOG IN', X(2050), LARGO - 10.6, 1.8, '#fff');
+  texto(ctx, 'UNO', 41, LARGO - 25, 6, '#fff', '700');
+  texto(ctx, 'L', X(1000) - 2.4, Zs(1650), 1.3, '#fff');
+  texto(ctx, 'TX', X(1000) - 2.4, Zs(1500), 1.3, '#fff');
+  texto(ctx, 'RX', X(1000) - 2.4, Zs(1400), 1.3, '#fff');
+  texto(ctx, 'ON', X(2450) + 2.6, Zs(1450), 1.3, '#fff');
+  texto(ctx, 'RESET', X(250), Zs(1900) + 5, 1.2, '#fff');
+  // Contorno: la esquina superior derecha de la placa real es recortada; aquí solo se insinúa.
+  const pcb = placa(ANCHO, LARGO, GROSOR, 0x08666c, c);
+  pcb.position.y = (PATAS + GROSOR / 2) * MM;
+  g.add(pcb);
+  // Patitas de goma.
+  [[-30, -22], [30, -22], [-30, 22], [30, 22]].forEach(([x, z]) =>
+    g.add(cilindro(1.6, PATAS, MAT.plasticoGris, x, PATAS / 2, z, 12)));
+
+  // --- Conectores hembra (negros) ---
+  const tiras = [
+    [arriba.slice(0, 10), 2000], [arriba.slice(10), 2000],
+    [abajo.slice(0, 8), 100], [abajo.slice(8), 100],
+  ];
+  const cuerposHembra = [], hoyos = [];
+  tiras.forEach(([lista, my]) => {
+    const x1 = px(lista[0][1]), x2 = px(lista[lista.length - 1][1]);
+    cuerposHembra.push([Math.abs(x2 - x1) + 2.54, ALTO_HEMBRA, 2.54, (x1 + x2) / 2, yArriba + ALTO_HEMBRA / 2, pz(my)]);
+    lista.forEach(([, m]) => hoyos.push([1, 0.1, 1, px(m), yArriba + ALTO_HEMBRA + 0.02, pz(my)]));
+  });
+  g.add(cajasUnidas(cuerposHembra, MAT.plasticoNegro));
+  g.add(cajasUnidas(hoyos, MAT.agujero));
+
+  const pines = {};
+  [...arriba.map((p) => [...p, 2000]), ...abajo.map((p) => [...p, 100])].forEach(([n, m, my]) => {
+    if (n === 'NC') return;
+    pines[n] = new THREE.Vector3(px(m) * MM, (yArriba + ALTO_HEMBRA) * MM, pz(my) * MM);
+  });
+
+  // --- Conector USB tipo B y conector de corriente (jack) ---
+  g.add(caja(16, 11, 12, MAT.metal, -ANCHO / 2 + 16 / 2 - 6.2, yArriba + 5.5, pz(1500)));
+  g.add(caja(0.2, 6, 8, MAT.agujero, -ANCHO / 2 - 6.25, yArriba + 5.5, pz(1500)));
+  g.add(caja(14, 11, 9, MAT.plasticoNegro, -ANCHO / 2 + 7 - 1.8, yArriba + 5.5, pz(330)));
+  g.add(cilindro(3, 0.3, MAT.agujero, -ANCHO / 2 - 1.9, yArriba + 5.5, pz(330), 20).rotateZ(Math.PI / 2));
+
+  // --- Microcontrolador (chip grande de 28 patitas en su base) ---
+  const xChip = px(1950), zChip = pz(680);
+  g.add(caja(36.5, 1.5, 8.6, MAT.plasticoGris, xChip, yArriba + 0.75, zChip));
+  g.add(caja(35.6, 3.3, 7.4, MAT.chip, xChip, yArriba + 1.5 + 1.65, zChip));
+  const patasChip = [];
+  for (let i = 0; i < 14; i++) {
+    const x = xChip + (i - 6.5) * 2.54;
+    patasChip.push([0.5, 2, 0.3, x, yArriba + 2.4, zChip - 3.85], [0.5, 2, 0.3, x, yArriba + 2.4, zChip + 3.85]);
+  }
+  g.add(cajasUnidas(patasChip, MAT.metal));
+  g.add(cilindro(0.8, 0.1, MAT.plasticoGris, xChip - 16.2, yArriba + 4.85, zChip, 12)); // muesca
+
+  // --- Otros componentes de la placa ---
+  g.add(caja(7, 1.2, 7, MAT.chip, px(1050), yArriba + 0.6, pz(1150)));          // chip USB
+  g.add(caja(11.5, 3.5, 4.6, MAT.metal, px(1600), yArriba + 1.75, pz(1250)));    // cristal
+  g.add(caja(6, 3.5, 6, MAT.metal, px(220), yArriba + 1.75, pz(1880)));           // botón RESET
+  g.add(cilindro(1.6, 1, new THREE.MeshStandardMaterial({ color: 0xc6372e, roughness: 0.4 }), px(220), yArriba + 4, pz(1880), 16));
+  g.add(cilindro(3.2, 6, MAT.plasticoGris, px(620), yArriba + 3, pz(250), 20));     // capacitores
+  g.add(cilindro(3.2, 6, MAT.plasticoGris, px(300), yArriba + 3, pz(650), 20));
+  g.add(caja(6.5, 2.3, 7, MAT.chip, px(700), yArriba + 1.15, pz(700)));           // regulador
+  // Cabezales ICSP (2 × 3 pines macho).
+  const icsp = [];
+  [[2550, 1050], [700, 1650]].forEach(([mx, my]) => {
+    icsp.push([5.1, 2.5, 7.6, px(mx), yArriba + 1.25, pz(my)]);
+  });
+  g.add(cajasUnidas(icsp, MAT.plasticoNegro));
+  const pinesIcsp = [];
+  [[2550, 1050], [700, 1650]].forEach(([mx, my]) => {
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
+      pinesIcsp.push([0.64, 6, 0.64, px(mx) + (i - 0.5) * 2.54, yArriba + 3, pz(my) + (j - 1) * 2.54]);
+    }
+  });
+  g.add(cajasUnidas(pinesIcsp, MAT.dorado));
+
+  // --- LEDs de la placa (L, TX, RX, ON) ---
+  const ledPlaca = (color, mx, my) => {
+    const m = new THREE.MeshStandardMaterial({ color: 0xf3f0e0, emissive: color, emissiveIntensity: 0, roughness: 0.3 });
+    g.add(caja(1.6, 0.8, 0.9, m, px(mx), yArriba + 0.4, pz(my)));
+    return m;
+  };
+  const matL = ledPlaca(0xffa21a, 1000, 1650);
+  ledPlaca(0xffd21a, 1000, 1500);
+  ledPlaca(0xffd21a, 1000, 1400);
+  const matOn = ledPlaca(0x2bff5a, 2450, 1450);
+  matOn.emissiveIntensity = 1.2; // encendido siempre que la placa tiene corriente
+
+  g.userData = {
+    nombre: 'Arduino UNO',
+    pines,
+    /** LED "L" de la placa (está conectado al pin 13). */
+    setLedL(si) { matL.emissiveIntensity = si ? 1.6 : 0; },
+    /** LED "ON": prendido cuando la placa tiene corriente. */
+    setEncendida(si) { matOn.emissiveIntensity = si ? 1.2 : 0; },
+  };
+  return g;
+}
+
+// ==========================================================
+// ESP32 DevKit V1 (30 pines)
+// ==========================================================
+/**
+ * Acostado con la antena a la derecha (+X) y el USB a la izquierda.
+ * Las dos filas de pines están separadas 22.86 mm (9 agujeros):
+ * en la protoboard caben en las filas b e i, cruzando el canal central.
+ * Pines (punta, hacia abajo): EN, VP, VN, D34, D35, D32, D33, D25, D26, D27,
+ *   D14, D12, D13, GND, VIN (fila de atrás) y D23, D22, TX0, RX0, D21, D19,
+ *   D18, D5, TX2, RX2, D4, D2, D15, GND2, 3V3 (fila de enfrente).
+ * setLedAzul(si) enciende el LED azul de la placa (GPIO 2).
+ */
+export function esp32DevKit() {
+  const g = new THREE.Group();
+  const LARGO = 51.5, ANCHO = 28.3, GROSOR = 1.6;
+  const PIN = 6, PLASTICO = 2.5;
+  const yBajo = PIN + PLASTICO;      // cara de abajo de la placa (mm)
+  const yArriba = yBajo + GROSOR;
+  const filaAtras = ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
+  const filaFrente = ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND2', '3V3'];
+  const xPin = (i) => (7 - i) * 2.54 - 0.5; // i = 0 junto a la antena (derecha)
+  const zAtras = -4.5 * 2.54, zFrente = 4.5 * 2.54;
+
+  // --- Serigrafía ---
+  const { c, ctx } = lienzoMM(LARGO, ANCHO, 22);
+  ctx.fillStyle = '#1b1d22'; ctx.fillRect(0, 0, LARGO, ANCHO);
+  const ox = LARGO / 2, oz = ANCHO / 2;
+  const circuloPin = (x, z) => {
+    ctx.fillStyle = '#d9b45a'; ctx.beginPath(); ctx.arc(ox + x, oz + z, 0.95, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#16171a'; ctx.beginPath(); ctx.arc(ox + x, oz + z, 0.45, 0, Math.PI * 2); ctx.fill();
+  };
+  filaAtras.forEach((n, i) => {
+    circuloPin(xPin(i), zAtras);
+    texto(ctx, n, ox + xPin(i), oz + zAtras - 1.75, 0.9, '#fff');
+  });
+  filaFrente.forEach((n, i) => {
+    circuloPin(xPin(i), zFrente);
+    texto(ctx, n === 'GND2' ? 'GND' : n, ox + xPin(i), oz + zFrente + 1.75, 0.9, '#fff');
+  });
+  texto(ctx, 'EN', 4.5, oz - 8.7, 1.1, '#fff');
+  texto(ctx, 'BOOT', 4.5, oz + 8.7, 1.1, '#fff');
+  texto(ctx, 'ESP32 DEVKIT', ox - 4.5, oz, 1.3, '#fff');
+  const pcb = placa(LARGO, ANCHO, GROSOR, 0x101114, c);
+  pcb.position.y = (yBajo + GROSOR / 2) * MM;
+  g.add(pcb);
+
+  // --- Módulo ESP32 (blindaje metálico + antena) ---
+  const xMod = LARGO / 2 - 25.5 / 2 + 1.5;
+  g.add(caja(25.5, 0.8, 18, MAT.plasticoNegro, xMod, yArriba + 0.4, 0));
+  g.add(caja(17.6, 2.3, 16, MAT.metal, xMod - 3.3, yArriba + 0.8 + 1.15, 0));
+  // Antena en zigzag (dorada) en la punta del módulo.
+  const zig = [];
+  for (let i = 0; i < 6; i++) zig.push([0.4, 0.05, 12, xMod + 7.5 + i * 0.9, yArriba + 0.83, 0]);
+  g.add(cajasUnidas(zig, MAT.dorado));
+  // Texto del blindaje.
+  const { c: c3, ctx: ctx3 } = lienzoMM(17.6, 16, 24);
+  ctx3.fillStyle = '#c7ccd2'; ctx3.fillRect(0, 0, 17.6, 16);
+  texto(ctx3, 'ESP32', 8.8, 6.2, 2.6, '#3c4148');
+  texto(ctx3, 'WiFi + Bluetooth', 8.8, 9.8, 1.5, '#3c4148', '400');
+  const etiqueta = new THREE.Mesh(new THREE.PlaneGeometry(17.6 * MM, 16 * MM),
+    new THREE.MeshStandardMaterial({ map: texturaDe(c3), metalness: 0.3, roughness: 0.4 }));
+  etiqueta.rotation.x = -Math.PI / 2;
+  etiqueta.position.set((xMod - 3.3) * MM, (yArriba + 3.12) * MM, 0);
+  g.add(etiqueta);
+
+  // --- USB, botones y otros chips ---
+  g.add(caja(5.6, 2.6, 7.6, MAT.metal, -LARGO / 2 + 2.3, yArriba + 1.3, 0));
+  g.add(caja(3.5, 1.5, 3, MAT.metal, -LARGO / 2 + 4.5, yArriba + 0.75, -6.5));
+  g.add(caja(3.5, 1.5, 3, MAT.metal, -LARGO / 2 + 4.5, yArriba + 0.75, 6.5));
+  g.add(cilindro(0.8, 0.6, MAT.plasticoNegro, -LARGO / 2 + 4.5, yArriba + 1.8, -6.5, 12));
+  g.add(cilindro(0.8, 0.6, MAT.plasticoNegro, -LARGO / 2 + 4.5, yArriba + 1.8, 6.5, 12));
+  g.add(caja(5, 1, 5, MAT.chip, -LARGO / 2 + 13, yArriba + 0.5, 0));     // convertidor USB
+  g.add(caja(6.5, 1.6, 3.5, MAT.chip, -LARGO / 2 + 13, yArriba + 0.8, -6.6)); // regulador 3.3 V
+
+  // LEDs de la placa: rojo (encendido) y azul (GPIO 2).
+  const matRojo = new THREE.MeshStandardMaterial({ color: 0xf3e8e0, emissive: 0xff2a1a, emissiveIntensity: 1.2 });
+  const matAzul = new THREE.MeshStandardMaterial({ color: 0xe8eef8, emissive: 0x2a6bff, emissiveIntensity: 0 });
+  g.add(caja(1.6, 0.7, 0.9, matRojo, -LARGO / 2 + 19.5, yArriba + 0.35, 6.2));
+  g.add(caja(1.6, 0.7, 0.9, matAzul, -LARGO / 2 + 19.5, yArriba + 0.35, -6.2));
+
+  // --- Pines macho hacia abajo ---
+  g.add(cajasUnidas([
+    [15 * 2.54, PLASTICO, 2.54, xPin(7), PIN + PLASTICO / 2, zAtras],
+    [15 * 2.54, PLASTICO, 2.54, xPin(7), PIN + PLASTICO / 2, zFrente],
+  ], MAT.plasticoNegro));
+  const lista = [];
+  for (let i = 0; i < 15; i++) {
+    lista.push(pata(yArriba + 1, xPin(i), zAtras, 0.64), pata(yArriba + 1, xPin(i), zFrente, 0.64));
+  }
+  g.add(cajasUnidas(lista, MAT.dorado));
+
+  const pines = {};
+  filaAtras.forEach((n, i) => { pines[n] = new THREE.Vector3(xPin(i) * MM, 0, zAtras * MM); });
+  filaFrente.forEach((n, i) => { pines[n] = new THREE.Vector3(xPin(i) * MM, 0, zFrente * MM); });
+
+  g.userData = {
+    nombre: 'ESP32 DevKit V1',
+    pines,
+    setLedAzul(si) { matAzul.emissiveIntensity = si ? 1.6 : 0; },
+  };
+  return g;
+}
+
+/** Catálogo de todos los modelos (útil para el banco de componentes). */
+export const CATALOGO = {
+  led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
+  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit,
+};
