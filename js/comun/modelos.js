@@ -318,6 +318,142 @@ export function ledRgb() {
 }
 
 // ==========================================================
+// Diodo rectificador 1N4007 (cuerpo negro con franja plateada del lado del cátodo)
+// ==========================================================
+/**
+ * Acostado como la resistencia. Pines: anodo (−x) y catodo (+x, del lado de la franja).
+ * @param {object} [op]
+ * @param {number} [op.separacion=4] agujeros entre patitas
+ */
+export function diodo(op = {}) {
+  const sep = (op.separacion || 4) * 2.54;
+  const ALTO = 8, LARGO = 5.2, R = 1.35;
+  const g = new THREE.Group();
+  const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(R * MM, R * MM, LARGO * MM, 24),
+    new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.45 }));
+  cuerpo.rotation.z = Math.PI / 2;
+  cuerpo.position.y = ALTO * MM;
+  g.add(cuerpo);
+  const franja = new THREE.Mesh(new THREE.CylinderGeometry((R + 0.03) * MM, (R + 0.03) * MM, 0.8 * MM, 24, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0xd0d4d8, metalness: 0.4, roughness: 0.35 }));
+  franja.rotation.z = Math.PI / 2;
+  franja.position.set((LARGO / 2 - 0.7) * MM, ALTO * MM, 0);
+  g.add(franja);
+  const r = 0.4 * MM;
+  const geos = [];
+  [-1, 1].forEach((s) => {
+    const horiz = new THREE.CylinderGeometry(r, r, (sep / 2 - LARGO / 2 + 0.3) * MM, 10);
+    horiz.rotateZ(Math.PI / 2);
+    horiz.translate(s * ((sep / 2 + LARGO / 2 - 0.3) / 2) * MM, ALTO * MM, 0);
+    const vert = new THREE.CylinderGeometry(r, r, ALTO * MM, 10);
+    vert.translate(s * (sep / 2) * MM, (ALTO / 2) * MM, 0);
+    geos.push(horiz.toNonIndexed(), vert.toNonIndexed());
+  });
+  g.add(new THREE.Mesh(mergeGeometries(geos), MAT.metal));
+  g.userData = {
+    nombre: 'Diodo 1N4007',
+    pines: { anodo: new THREE.Vector3((-sep / 2) * MM, 0, 0), catodo: new THREE.Vector3((sep / 2) * MM, 0, 0) },
+  };
+  return g;
+}
+
+// ==========================================================
+// Transistor TIP120 (encapsulado TO-220)
+// ==========================================================
+/**
+ * De pie, con las letras hacia enfrente (+z). Patitas de izquierda a derecha: B (base), C (colector), E (emisor).
+ */
+export function transistorTip120() {
+  const g = new THREE.Group();
+  const PATA = 12, ANCHO = 10, ALTO = 9, GROSOR = 4.5;
+  const { c, ctx } = lienzoMM(ANCHO, ALTO, 24);
+  ctx.fillStyle = '#18191b'; ctx.fillRect(0, 0, ANCHO, ALTO);
+  texto(ctx, 'TIP120', ANCHO / 2, 3.2, 1.9, '#d8dde3');
+  texto(ctx, 'B  C  E', ANCHO / 2, 6.6, 1.5, '#9aa3ad');
+  const negro = new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.5 });
+  const cara = new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.5 });
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(ANCHO * MM, ALTO * MM, GROSOR * MM), [negro, negro, negro, negro, cara, negro]);
+  cuerpo.position.set(0, (PATA + ALTO / 2) * MM, 0);
+  g.add(cuerpo);
+  // Aleta de metal (atrás) con su agujero para tornillo.
+  const aleta = new THREE.Shape();
+  aleta.moveTo(-ANCHO / 2 * MM, 0); aleta.lineTo(ANCHO / 2 * MM, 0); aleta.lineTo(ANCHO / 2 * MM, 15 * MM); aleta.lineTo(-ANCHO / 2 * MM, 15 * MM); aleta.closePath();
+  const hoyo = new THREE.Path(); hoyo.absarc(0, 11.5 * MM, 1.8 * MM, 0, Math.PI * 2, true);
+  aleta.holes.push(hoyo);
+  const geoAleta = new THREE.ExtrudeGeometry(aleta, { depth: 1.3 * MM, bevelEnabled: false, curveSegments: 20 });
+  const mAleta = new THREE.Mesh(geoAleta, MAT.metal);
+  mAleta.position.set(0, PATA * MM, -(GROSOR / 2 + 1.3) * MM + 0.01 * MM);
+  g.add(mAleta);
+  g.add(cajasUnidas([-2.54, 0, 2.54].map((x) => [0.8, PATA, 0.5, x, PATA / 2, 0]), MAT.metal));
+  g.userData = {
+    nombre: 'Transistor TIP120',
+    pines: { B: new THREE.Vector3(-2.54 * MM, 0, 0), C: new THREE.Vector3(0, 0, 0), E: new THREE.Vector3(2.54 * MM, 0, 0) },
+  };
+  return g;
+}
+
+// ==========================================================
+// Motor de CD pequeño (tipo 130) con hélice
+// ==========================================================
+/**
+ * Acostado sobre la mesa a lo largo de x: la flecha y la hélice miran a +x; las dos terminales
+ * están atrás (−x), arriba. Pines: positivo (terminal con punto rojo) y negativo.
+ * setVelocidad(0..1) y actualizar(dt) giran la hélice.
+ */
+export function motorDC() {
+  const g = new THREE.Group();
+  const R = 10, LARGO = 25, Y = R + 2; // el motor descansa sobre dos soportes
+  const lata = cilindro(R, LARGO, MAT.metal, 0, 0, 0, 32);
+  lata.rotation.z = Math.PI / 2;
+  lata.position.set(0, Y * MM, 0);
+  g.add(lata);
+  const tapa = cilindro(R * 0.92, 3, new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.6 }), 0, 0, 0, 32);
+  tapa.rotation.z = Math.PI / 2;
+  tapa.position.set(-(LARGO / 2 + 1.2) * MM, Y * MM, 0);
+  g.add(tapa);
+  // Soportes (para que no ruede) y terminales.
+  g.add(caja(16, 2, 14, MAT.plasticoGris, 0, 1, 0));
+  g.add(cajasUnidas([[0.4, 4, 2.2, -(LARGO / 2 + 2.9), Y + 5, -4], [0.4, 4, 2.2, -(LARGO / 2 + 2.9), Y + 5, 4]], MAT.dorado));
+  g.add(malla(new THREE.SphereGeometry(0.9 * MM, 12, 8), new THREE.MeshStandardMaterial({ color: 0xd42a1f }), -(LARGO / 2 + 2.9), Y + 8.2, -4));
+  // Flecha y hélice.
+  const flecha = cilindro(1, 8, MAT.metal, 0, 0, 0, 12);
+  flecha.rotation.z = Math.PI / 2;
+  flecha.position.set((LARGO / 2 + 4) * MM, Y * MM, 0);
+  g.add(flecha);
+  const helice = new THREE.Group();
+  helice.position.set((LARGO / 2 + 7.5) * MM, Y * MM, 0);
+  const matAspa = new THREE.MeshStandardMaterial({ color: 0xf2a900, roughness: 0.5, side: THREE.DoubleSide });
+  [0, Math.PI].forEach((a) => {
+    const aspa = new THREE.Mesh(new THREE.BoxGeometry(1.2 * MM, 22 * MM, 7 * MM), matAspa);
+    aspa.position.y = 11 * MM;
+    aspa.rotation.y = 0.35;
+    const brazo = new THREE.Group();
+    brazo.rotation.x = a;
+    brazo.add(aspa);
+    helice.add(brazo);
+  });
+  helice.add(cilindro(3, 4, matAspa, 0, 0, 0, 16).rotateZ(Math.PI / 2));
+  g.add(helice);
+
+  let velocidad = 0;
+  g.userData = {
+    nombre: 'Motor de CD',
+    pines: {
+      positivo: new THREE.Vector3(-(LARGO / 2 + 2.9) * MM, (Y + 7) * MM, -4 * MM),
+      negativo: new THREE.Vector3(-(LARGO / 2 + 2.9) * MM, (Y + 7) * MM, 4 * MM),
+    },
+    get velocidad() { return velocidad; },
+    /** 0 = quieto, 1 = a toda velocidad. */
+    setVelocidad(v) { velocidad = Math.max(0, Math.min(1, v)); },
+    actualizar(dt) {
+      // A toda velocidad se dibuja a unas 4 vueltas por segundo (el real da miles: el ojo vería un borrón).
+      helice.rotation.x += dt * velocidad * Math.PI * 2 * 4;
+    },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -1481,5 +1617,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 /** Catálogo de todos los modelos (útil para el banco de componentes). */
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
-  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb,
+  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
 };

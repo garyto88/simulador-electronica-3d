@@ -608,3 +608,23 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: Chromium a 390 px y 1366 px: 7 pasos; Do → pin 2 LOW y tono de 262 Hz, Mi → 330 Hz, al soltar →
   silencio; sin errores en consola ni desplazamiento horizontal.
 - Sigue: S32. A11. Motor de CD con transistor.
+
+### 2026-12-07 11:55 (hora de Ciudad de México) — S32. A11. Motor de CD con transistor
+
+- Habilidades: `verification-before-completion`.
+- Modelos 3D nuevos: `M.diodo()` (1N4007 negro con franja del cátodo), `M.transistorTip120()` (TO-220 con aleta y
+  patitas B, C, E) y `M.motorDC()` (motor tipo 130 con hélice que gira según `setVelocidad`).
+- Decisión: usé el **TIP120** y no el 2N2222 porque el TIP120 tiene el mismo orden de patitas (B, C, E con las letras
+  hacia ti) en todos los fabricantes; el 2N2222A en TO-92 viene como E-B-C o C-B-E según la marca y es fácil
+  equivocarse. Base con 1 kΩ al pin ~9, emisor a GND, motor entre 5V y el colector, y diodo 1N4007 en paralelo con el
+  motor (franja hacia 5V).
+- `practicas/a11.html` con `js/practicas/a11.js`: 8 pasos (incluye revisar la franja del diodo y qué hacer si el
+  Arduino se reinicia: portapilas de 4 AA con GND común). Tiempo sugerido: 2 sesiones. El código explica por qué hace
+  falta el transistor (20 mA del pin contra 100–300 mA del motor), PWM para la velocidad y para qué es el diodo.
+  Preguntas sobre esas tres ideas. Reto: velocidad con potenciómetro (analogRead / 4).
+- Simulación: la hélice gira lento con 120 y rápido con 255 (con menos de 50 no arranca, como un motor real); la lista
+  dice qué pasa y la gráfica PWM muestra la señal de la base.
+- `codigos/arduino/a11_motor_transistor.ino` **compila** (UNO).
+- Verificación: Chromium a 390 px y 1366 px: 8 pasos y simulación; sin errores en consola ni desplazamiento horizontal.
+- Preguntas para Edgar (agregada arriba): ninguna nueva; si en tus kits hay 2N2222 en vez de TIP120, puedo cambiar la práctica.
+- Sigue: S33. A12. Sensor de temperatura.

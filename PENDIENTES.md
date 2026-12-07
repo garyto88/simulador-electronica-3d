@@ -47,7 +47,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
   - [x] **S29b.** "Conoce el ESP32": las mismas 4 pestañas.
 - [x] **S30. A9. LED RGB:** mezclar colores con tres salidas PWM.
 - [x] **S31. A10. Mini piano:** botones y buzzer que tocan notas musicales.
-- [ ] **S32. A11. Motor de CD con transistor:** por qué el pin no puede mover un motor y cómo ayuda el transistor (con diodo de protección).
+- [x] **S32. A11. Motor de CD con transistor:** por qué el pin no puede mover un motor y cómo ayuda el transistor (con diodo de protección).
 - [ ] **S33. A12. Sensor de temperatura** (TMP36 o LM35, el que sea más fácil de conseguir en México; explicar cuál se eligió).
 - [ ] **S34. A13. Motor paso a paso** (28BYJ-48 con driver ULN2003).
 - [ ] **S35. A14. Planta inteligente:** sensor de humedad de suelo y pantalla OLED.
