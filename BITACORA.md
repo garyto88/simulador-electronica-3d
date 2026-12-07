@@ -9,6 +9,9 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Banco de componentes: ¿el buzzer de tus kits es **activo** o **pasivo**? La ficha explica los dos; si todos son de un tipo, conviene simplificarla.
 - Práctica E3: ¿tu DHT11 viene en **plaquita de 3 pines** (S, +, −) o es el sensor solo de **4 patitas**? La práctica usa el
   de plaquita y explica en un paso qué cambiar si es el de 4 patitas (resistencia de 10 kΩ entre DATA y 3V3).
+- Práctica E5: el ESP32 crea **su propia red WiFi** (modo punto de acceso) para no depender de la red de la escuela.
+  Para E6 (estación del clima) pienso usar el otro modo: el ESP32 se conecta a una red que ya existe (la de la casa o la escuela).
+  ¿En tu escuela hay una red WiFi a la que puedan conectarse los ESP32 (2.4 GHz, sin página de inicio de sesión)? Si no, E6 también usará punto de acceso.
 
 ## Entradas
 
@@ -397,3 +400,28 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: Chromium a 390 px y 1366 px; capturas de los 8 pasos, del saludo, de los datos (35 C / 80 %) y del
   mensaje "Error DHT" con el cable desconectado; sin errores en consola; regresión de todas las páginas.
 - Sigue: S20, E5. Control por WiFi.
+
+### 2026-12-07 11:05 (hora de Ciudad de México) — S20. E5. Control por WiFi
+
+- `practicas/e5.html` con `js/practicas/e5.js`: el circuito de E2 sin el aluminio (LED rojo en el **GPIO 23** con 220 Ω).
+  6 pasos: armado, cambiar el nombre de la red por el número de equipo (clave de 8 caracteres o más), botón EN para ver
+  la dirección en el monitor serie, y cómo conectar el celular ("sin internet" → mantener conexión; apagar datos móviles).
+  Tiempo sugerido: 2 sesiones.
+- El código usa **WiFi.softAP** (el ESP32 crea su propia red "ESP32-Equipo1", sin internet) y **WebServer.h**:
+  `mandarPagina()` arma la página HTML en un String (explica h1, p, enlaces y el estilo), `servidor.on("/prender", prender)`,
+  `send(200, "text/html", html)` y `handleClient()` en el loop. Preguntas: qué dirección escribir (192.168.4.1), si
+  necesita internet y qué pasa sin handleClient. Reto: dos botones más para el LED azul (GPIO 2).
+- **Celular simulado** nuevo (`js/comun/celular-sim.js`, se activa con `simulacion.celular`): lista de redes Wi-Fi
+  (la del ESP32 aparece solo cuando el programa corre), contraseña (avisa si es incorrecta), navegador con barra de
+  dirección y la **página que arma el programa**, dibujada en un iframe sin scripts; al tocar Prender/Apagar le pide
+  esa dirección al ESP32 simulado. Mensajes para dirección equivocada, https, 404 ("Not found: /…", como WebServer),
+  programa en pausa y conexión perdida al reiniciar.
+- `arduino-sim.js`: `A.WiFi.softAP` / `softAPIP` (rechaza claves de 1 a 7 caracteres, como el ESP32 real),
+  `A.crearServidor(80)` con on/begin/handleClient/send, `A.globales` y `arduino.pedir(ruta, responder)`.
+- Comprobé con un script que la página del simulador es **idéntica** a la que arma el C++ (con el LED prendido y apagado).
+- `codigos/esp32/e5_control_wifi.ino` **compila sin advertencias** (`--warnings all`) con el núcleo esp32 3.3.4.
+  Revisé en el código fuente del núcleo el mensaje 404 de WebServer y el mínimo de 8 caracteres de softAP.
+- Verificación: Chromium a 390 px y 1366 px: capturas de los 6 pasos; recorrido completo del celular (clave mala y buena,
+  www.google.com, 192.168.4.1, Prender → GPIO 23 en HIGH y "PRENDIDO", Apagar, /hola → 404, pausa, reinicio);
+  modo proyector; sin errores en consola ni desplazamiento horizontal; regresión de las 20 páginas.
+- Sigue: S21, E6. Estación del clima por WiFi (el celular simulado ya sirve; ver pregunta para Edgar sobre el modo WiFi).

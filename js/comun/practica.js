@@ -19,6 +19,7 @@
 //       leerSensor(nombre, estado)                   // sensores con biblioteca (A.sensor('temperatura'))
 //       textoPin(pin, estado, arduino) → texto       // (opcional) cómo describir un pin en la lista
 //       oled: { pieza: 'oled' }                      // (opcional) pantalla OLED: A.oled en el programa
+//       celular: true                                // (opcional, ESP32) celular simulado para las prácticas de WiFi
 //       reiniciar(piezas),                           // dejar el 3D como al principio
 //       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
 //       explicacion: 'qué debe pasar',
@@ -35,6 +36,7 @@
 import { iniciarModoProyector } from './ui.js';
 import { crearArduino } from './arduino-sim.js';
 import { crearOled } from './oled-sim.js';
+import { crearCelular } from './celular-sim.js';
 import { FICHAS } from './fichas.js';
 
 const PESTANAS = [
@@ -51,7 +53,7 @@ export function textoIno(def) {
 
 // ---------- Resaltado sencillo de C++ ----------
 const PALABRAS = /\b(void|int|long|unsigned|float|bool|boolean|char|byte|const|if|else|for|while|return|true|false|String)\b/g;
-const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect)\b(?=\s*\()/g;
+const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient)\b(?=\s*\()/g;
 const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5])\b/g;
 function escapar(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -254,6 +256,14 @@ export function iniciarPractica(def, op = {}) {
     if (lienzo) c.drawImage(lienzo, 0, 0);
     if (vista3d && vista3d.piezas[sim.oled.pieza]) vista3d.piezas[sim.oled.pieza].userData.setPantalla(lienzo);
   }) : null;
+  // Celular simulado (opcional): se conecta a la red WiFi del ESP32 y abre su página.
+  const celular = sim.celular ? crearCelular({
+    pedir(ruta, responder) {
+      if (!arduino) return false;
+      arduino.pedir(ruta, responder);
+      return true;
+    },
+  }) : null;
   // Gráfica de la onda PWM (opcional): cuánto tiempo pasa el pin en 5 V y cuánto en 0 V.
   const grafica = sim.graficaPwm ? el('figure', { class: 'grafica-pwm' }) : null;
   let ultimoPwm = null;
@@ -298,6 +308,8 @@ export function iniciarPractica(def, op = {}) {
     controles,
     lienzoOled ? el('h3', {}, 'Pantalla OLED') : null,
     lienzoOled,
+    celular ? el('h3', {}, 'Celular') : null,
+    celular ? celular.elemento : null,
     grafica ? el('h3', {}, 'Onda PWM') : null,
     grafica,
     el('h3', {}, 'Pines'),
@@ -390,6 +402,7 @@ export function iniciarPractica(def, op = {}) {
   }
   function pintarPines() {
     pintarGrafica();
+    if (celular) celular.ponerRed(arduino ? arduino.red : null);
     listaPines.innerHTML = '';
     // sim.pines puede ser { 13: 'LED' } o una lista [[12, 'rojo'], [11, 'amarillo']] para elegir el orden.
     (Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {})).forEach(([pin, nombre]) => {

@@ -32,6 +32,10 @@ export const LOW = 0;
  * @param {'arduino'|'esp32'} [op.placa='arduino']  en ESP32: LED_BUILTIN = 2, analogRead de 0 a 4095 y touchRead
  * @param {(pin) => number} [op.leerTactil]  (ESP32) valor de touchRead: baja cuando se toca
  * @param {(nombre) => any} [op.leerSensor]  valor de un sensor con biblioteca (ver A.sensor)
+ *
+ * WiFi (ESP32): el programa crea su red con A.WiFi.softAP(nombre, clave) y un servidor web con
+ * A.crearServidor(80) (como WebServer.h: on, begin, handleClient y send). La página de la práctica
+ * manda peticiones con arduino.pedir(ruta, responder) y lee la red con arduino.red.
  */
 export function crearArduino(op) {
   const pines = {};        // pin → { modo, valor }
@@ -42,6 +46,8 @@ export function crearArduino(op) {
   let vueltas = 0;
   let detenido = false;
   const lineaSerie = { texto: '' };
+  let red = null;          // red WiFi creada con softAP: { nombre, clave, ip }
+  const peticiones = [];   // peticiones web que esperan a handleClient: { ruta, responder }
 
   const avisar = (pin, valor, tipo) => op.alCambiarPin && op.alCambiarPin(pin, valor, tipo);
 
@@ -110,6 +116,45 @@ export function crearArduino(op) {
       },
     },
 
+    /** Variables globales del programa (se borran al reiniciar). */
+    globales: {},
+
+    /** (ESP32) WiFi como WiFi.h, solo en modo "punto de acceso": el ESP32 crea su propia red. */
+    WiFi: {
+      softAP(nombre, clave = '') {
+        // Igual que el ESP32 real: una clave de 1 a 7 caracteres no sirve y la red no se crea.
+        if (clave && String(clave).length < 8) return false;
+        red = { nombre: String(nombre), clave: clave ? String(clave) : '', ip: '192.168.4.1' };
+        return true;
+      },
+      softAPIP() { return red ? red.ip : '0.0.0.0'; },
+    },
+
+    /** (ESP32) Servidor web como WebServer.h: const s = A.crearServidor(80); s.on('/', fn); s.begin(); s.handleClient(); */
+    crearServidor() {
+      const rutas = {};
+      let activo = false;
+      let actual = null; // petición que se está contestando
+      const servidor = {
+        on(ruta, fn) { rutas[ruta] = fn; },
+        begin() { activo = true; },
+        handleClient() {
+          if (!activo || !peticiones.length) return;
+          actual = peticiones.shift();
+          const fn = rutas[actual.ruta];
+          // Sin función para esa dirección, WebServer contesta 404 "Not found".
+          if (fn) fn(); else servidor.send(404, 'text/html', `Not found: ${actual.ruta}`);
+          if (actual) { actual.responder(null); actual = null; } // la función no mandó nada
+        },
+        send(codigo, tipo = 'text/html', cuerpo = '') {
+          if (!actual) return;
+          actual.responder({ codigo, tipo, cuerpo: String(cuerpo) });
+          actual = null;
+        },
+      };
+      return servidor;
+    },
+
     /** Servo como la biblioteca Servo.h: const s = A.crearServo(); s.attach(9); s.write(90); */
     crearServo() {
       let pinServo = null;
@@ -140,6 +185,10 @@ export function crearArduino(op) {
     pines,
     get reloj() { return reloj; },
     get vueltas() { return vueltas; },
+    /** (ESP32) Red WiFi creada por el programa, o null. */
+    get red() { return red; },
+    /** (ESP32) Un celular pide una página: `responder({ codigo, tipo, cuerpo })` se llama cuando el programa contesta. */
+    pedir(ruta, responder) { peticiones.push({ ruta, responder }); },
 
     /**
      * Avanza el tiempo virtual `ms` milisegundos.
