@@ -147,6 +147,24 @@ export const COLORES_LED = {
  * @param {string} [op.color='rojo'] rojo, verde, amarillo, azul o blanco
  * Pines: anodo (+, patita larga) y catodo (−, patita corta, lado plano).
  */
+let texturaHalo = null;
+/** Textura circular que se desvanece hacia afuera (se crea una sola vez). */
+function texturaResplandor() {
+  if (texturaHalo) return texturaHalo;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const gr = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.3, 'rgba(255,255,255,0.6)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, 64, 64);
+  texturaHalo = new THREE.CanvasTexture(c);
+  texturaHalo.colorSpace = THREE.SRGBColorSpace;
+  return texturaHalo;
+}
+
 export function led(op = {}) {
   const nombreColor = op.color in COLORES_LED ? op.color : 'rojo';
   const color = COLORES_LED[nombreColor];
@@ -197,6 +215,16 @@ export function led(op = {}) {
   luz.position.y = (LARGA + 6) * MM;
   g.add(luz);
 
+  // Resplandor alrededor de la cápsula: crece con el brillo para que se note "a medias" (PWM).
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texturaResplandor(), color, transparent: true, opacity: 0,
+    depthWrite: false, // mezcla normal: con suma de colores no se ve sobre fondos claros
+  }));
+  halo.position.y = (LARGA + 3.5) * MM;
+  halo.visible = false;
+  halo.scale.set(9 * MM, 9 * MM, 1); // (sin esto mediría 1 m y movería el encuadre de la cámara)
+  g.add(halo);
+
   g.userData = {
     nombre: `LED ${nombreColor}`,
     pines: {
@@ -209,12 +237,17 @@ export function led(op = {}) {
       capsula.emissiveIntensity = 1.4 * b;
       capsula.opacity = 0.82 + 0.15 * b;
       luz.intensity = 0.02 * b;
+      halo.visible = b > 0.01;
+      halo.material.opacity = 0.35 + 0.5 * b;
+      const t = (8 + 16 * b) * MM;
+      halo.scale.set(t, t, 1);
     },
     /** Muestra el LED "quemado": se oscurece y ya no enciende. */
     setQuemado(quemado) {
       capsula.color.set(quemado ? 0x2a2420 : color);
       capsula.emissiveIntensity = 0;
       luz.intensity = 0;
+      halo.visible = false;
     },
   };
   return g;

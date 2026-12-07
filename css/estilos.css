@@ -580,6 +580,8 @@ a.tarjeta:hover { border-color: var(--color-principal); }
 }
 .lista-material img { width: 40px; height: 32px; object-fit: contain; flex: none; border-radius: 6px; background: #fff; }
 .lista-material .cantidad { font-weight: 800; color: var(--color-principal-oscuro); flex: none; }
+/* Palabras largas (Potenciómetro, Protoboard) no se salen de la tarjeta. */
+.lista-material li > span:last-child { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
 
 .practica-cuerpo { display: grid; gap: 16px; }
 .practica-cuerpo > * { min-width: 0; }
@@ -656,3 +658,13 @@ a.tarjeta:hover { border-color: var(--color-principal); }
   background: var(--color-principal); color: #fff; font-weight: 800; font-size: 1.2rem;
 }
 .tarjeta-practica.pronto .numero-practica { background: #90a4ae; }
+
+/* Gráfica de la onda PWM (plantilla de práctica) */
+.grafica-pwm { margin: 6px 0 12px; padding: 10px; background: var(--color-superficie); border: 1px solid var(--color-borde); border-radius: 10px; }
+.grafica-pwm svg { display: block; width: 100%; max-width: 480px; height: auto; }
+.grafica-pwm svg text { font: 700 12px system-ui, sans-serif; fill: var(--color-texto-suave); }
+.grafica-pwm svg .nota-eje { font-weight: 400; }
+.grafica-pwm .eje { stroke: var(--color-borde); stroke-width: 1.5; }
+.grafica-pwm .division { stroke: var(--color-borde); stroke-width: 1; stroke-dasharray: 3 3; }
+.grafica-pwm .onda { fill: none; stroke: var(--color-principal); stroke-width: 3; stroke-linejoin: round; }
+.grafica-pwm figcaption { margin-top: 6px; font-size: 0.95em; }

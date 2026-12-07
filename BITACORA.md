@@ -205,3 +205,27 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   interruptor (con pista de detección del cambio y antirrebote).
 - `codigos/arduino/a3_boton_led.ino` compila. Probado a 390 px y 1366 px sin errores.
 - Sigue: S10, A4. Potenciómetro que controla el brillo de un LED.
+
+### 2026-12-07 06:07 (hora de Ciudad de México) — S10. A4. Potenciómetro y brillo de un LED
+
+- Candado: `EN_CURSO.md` seguía en el repositorio con hora de las 03:22 (la sesión anterior no lo borró, quizá se cortó).
+  Como tenía más de 2 horas, esta sesión lo tomó.
+- `practicas/a4.html` con `js/practicas/a4.js`: LED como en A1 pero en el **pin ~9** (a10) y potenciómetro con sus
+  patitas en f20, f22 y f24 (cuerpo sobre el canal); j20 → GND de abajo, h22 → A0, j24 → 5V. 8 pasos de armado
+  (uno por cable para que no se confundan). El código introduce **analogRead** (0–1023), **map** (0–1023 → 0–255),
+  **analogWrite/PWM** y `Serial.print` contra `Serial.println` ("Lectura: 512   Brillo: 127").
+  Preguntas: rango de analogRead, qué da map con 512 (127) y por qué el pin 9 y no el 13 (solo los pines con ~ hacen PWM).
+  Reto: que la perilla controle la velocidad de parpadeo (map a 50–1000 ms).
+- `codigos/arduino/a4_potenciometro_brillo.ino` generado desde la práctica; **compila** con arduino-cli (los 4 .ino compilan).
+- Mejoras a la plantilla y modelos (sirven para las siguientes prácticas):
+  - `simulacion.graficaPwm: { pin, nombre }` dibuja la **onda PWM** (5 V / 0 V, 4 ciclos) con el % de tiempo encendido
+    y el voltaje promedio; dice 490 Hz (≈2 ms) o 980 Hz (≈1 ms) en los pines 5 y 6.
+  - El LED 3D ahora tiene un **resplandor** que crece con el brillo; antes casi no se notaba la diferencia entre 20 %, 50 % y 100 %.
+    En A4 el brillo visible usa raíz cuadrada porque el ojo no ve el brillo de forma lineal.
+  - **Corregí un error**: en A1 y A2 aparecía el texto "nullnull" en la pestaña Simular (lo causaba el monitor serie
+    oculto). Ya no pasa en ninguna práctica.
+  - Las palabras largas del material (Potenciómetro, Protoboard) ya no se salen de su tarjeta (se cortan con guion).
+- Verificación: Chromium a 390 px y 1366 px: capturas de los 8 pasos, simulación con la perilla en 0, 200, 512 y 1023
+  (pines, onda PWM, monitor serie y brillo del LED correctos), sin errores en consola ni desplazamiento horizontal.
+  Revisé también index, arduino, banco, ohm, resistencias, protoboard, A1, A2, A3 y la práctica de ejemplo.
+- Sigue: S11, A5. Alarma con buzzer.

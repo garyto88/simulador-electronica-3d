@@ -16,6 +16,7 @@
 //       controles: [{ tipo: 'boton' | 'deslizador', id, etiqueta, min, max, valor }],
 //       leerDigital(pin, estado), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),
 //       reiniciar(piezas),                           // dejar el 3D como al principio
+//       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
 //       explicacion: 'qué debe pasar',
 //     },
 //     preguntas: [{ pregunta, opciones: [...], correcta: índice, explicacion }],
@@ -239,15 +240,56 @@ export function iniciarPractica(def, op = {}) {
       controles.append(el('div', { class: 'control' }, el('label', { for: `control-${c.id}` }, `${c.etiqueta}: `, salida), input));
     }
   });
-  paneles.simular.append(
+  // Gráfica de la onda PWM (opcional): cuánto tiempo pasa el pin en 5 V y cuánto en 0 V.
+  const grafica = sim.graficaPwm ? el('figure', { class: 'grafica-pwm' }) : null;
+  let ultimoPwm = null;
+  function pintarGrafica() {
+    if (!grafica) return;
+    const v = estadoPines[sim.graficaPwm.pin];
+    // digitalWrite cuenta como 0 % o 100 %.
+    const valor = !v ? 0 : (v.tipo === 'pwm' ? v.valor : (v.valor ? 255 : 0));
+    if (valor === ultimoPwm) return;
+    ultimoPwm = valor;
+    const ciclo = valor / 255;
+    const W = 320, H = 96, x0 = 40, ancho = W - x0 - 8, yAlto = 18, yBajo = 70, periodos = 4;
+    const T = ancho / periodos;
+    let d = `M ${x0} ${ciclo > 0 ? yAlto : yBajo}`;
+    for (let i = 0; i < periodos; i++) {
+      const xi = x0 + i * T, xc = xi + ciclo * T, xf = xi + T;
+      if (ciclo <= 0) d += ` L ${xf} ${yBajo}`;
+      else if (ciclo >= 1) d += ` L ${xf} ${yAlto}`;
+      else d += ` L ${xi} ${yAlto} L ${xc} ${yAlto} L ${xc} ${yBajo} L ${xf} ${yBajo}`;
+    }
+    const pct = Math.round(ciclo * 100);
+    // En el UNO los pines 5 y 6 hacen PWM a unos 980 Hz; los demás (3, 9, 10, 11), a unos 490 Hz.
+    const rapido = [5, 6].includes(Number(sim.graficaPwm.pin));
+    grafica.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Onda PWM del pin ${sim.graficaPwm.pin}: encendido el ${pct} % del tiempo">
+        <line x1="${x0}" y1="${yBajo}" x2="${W - 8}" y2="${yBajo}" class="eje"/>
+        <text x="${x0 - 6}" y="${yAlto + 4}" text-anchor="end">5 V</text>
+        <text x="${x0 - 6}" y="${yBajo + 4}" text-anchor="end">0 V</text>
+        ${Array.from({ length: periodos + 1 }, (_, i) => `<line x1="${x0 + i * T}" y1="${yAlto - 6}" x2="${x0 + i * T}" y2="${yBajo}" class="division"/>`).join('')}
+        <path d="${d}" class="onda"/>
+        <text x="${x0 + T / 2}" y="${H - 6}" text-anchor="middle" class="nota-eje">≈ ${rapido ? 1 : 2} ms</text>
+      </svg>
+      <figcaption>Pin ${sim.graficaPwm.pin}${sim.graficaPwm.nombre ? ` (${sim.graficaPwm.nombre})` : ''}: encendido el
+        <strong>${pct} %</strong> del tiempo → en promedio ≈ <strong>${(ciclo * 5).toFixed(1)} V</strong>.
+        Se prende y se apaga unas ${rapido ? 980 : 490} veces por segundo; el ojo solo nota el promedio.</figcaption>`;
+  }
+
+  // (append nativo escribiría "null" como texto: se quitan los vacíos)
+  paneles.simular.append(...[
     sim.explicacion ? el('p', { class: 'instruccion' }, sim.explicacion) : null,
     el('div', { class: 'banco-acciones' }, btnEjecutar, btnReiniciar, reloj),
     controles,
+    grafica ? el('h3', {}, 'Onda PWM') : null,
+    grafica,
     el('h3', {}, 'Pines'),
     listaPines,
     // El monitor serie solo aparece si el programa lo usa.
     textoCompleto.includes('Serial') ? el('h3', {}, 'Monitor serie') : null,
-    textoCompleto.includes('Serial') ? monitor : null);
+    textoCompleto.includes('Serial') ? monitor : null,
+  ].filter(Boolean));
 
   let arduino = null;
   let corriendo = false;
@@ -271,6 +313,7 @@ export function iniciarPractica(def, op = {}) {
     return v.valor ? 'HIGH (5 V)' : 'LOW (0 V)';
   }
   function pintarPines() {
+    pintarGrafica();
     listaPines.innerHTML = '';
     // sim.pines puede ser { 13: 'LED' } o una lista [[12, 'rojo'], [11, 'amarillo']] para elegir el orden.
     (Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {})).forEach(([pin, nombre]) => {
@@ -365,12 +408,13 @@ export function iniciarPractica(def, op = {}) {
     return campo;
   });
   actualizarMarcador();
-  paneles.preguntas.append(
+  paneles.preguntas.append(...[
     marcador, ...preguntas,
     def.reto ? el('section', { class: 'reto' },
       el('h3', {}, '🏆 Reto extra'),
       el('p', {}, def.reto.texto),
-      def.reto.pista ? el('details', {}, el('summary', {}, 'Ver una pista'), el('p', {}, def.reto.pista)) : null) : null);
+      def.reto.pista ? el('details', {}, el('summary', {}, 'Ver una pista'), el('p', {}, def.reto.pista)) : null) : null,
+  ].filter(Boolean));
 
   // ---------- Armar la página ----------
   const enlaceLista = el('p', { class: 'volver' },
