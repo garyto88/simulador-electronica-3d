@@ -54,7 +54,7 @@ export const SECCIONES = [
         texto: 'Encuentra el error en circuitos 3D y contesta un examen con calificación.',
       },
       {
-        id: 'guia', pagina: 'guia.html', listo: false, icono: 'guia',
+        id: 'guia', pagina: 'guia.html', listo: true, icono: 'guia',
         titulo: 'Guía para el maestro',
         texto: 'Objetivo, tiempo, material y relación con el programa de cada práctica.',
       },

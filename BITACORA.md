@@ -21,6 +21,9 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   el de dos picos metálicos (YL-69 / FC-28)? Los dos funcionan con el mismo programa (solo cambia la calibración); la
   práctica lo explica, pero si todos tienen el de picos puedo cambiar el modelo 3D y agregar el truco de prenderlo solo
   al medir para que dure más.
+- Guía para el maestro: relacioné cada práctica con los 8 contenidos de Tecnología del Programa sintético de la Fase 6
+  (son los mismos para 1°, 2° y 3°). Es una sugerencia: ¿quieres que la ajuste a tu programa analítico o a los procesos
+  de desarrollo de aprendizaje de un grado en particular? Si me pasas tu planeación, la adapto.
 
 ## Entradas
 
@@ -795,3 +798,27 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   igual (87 preguntas). Sin errores en consola ni desplazamiento horizontal; regresión de las 33 páginas sin errores.
 - Con esto queda S25 completo.
 - Sigue: S26. Guía para el maestro.
+
+### 2026-12-07 16:47 (hora de Ciudad de México) — S26. Guía para el maestro
+
+- Habilidades: `verification-before-completion`.
+- Investigué el programa vigente: Programa sintético de la Fase 6 (Plan de estudio 2022), campo formativo "De lo Humano
+  y lo Comunitario", disciplina Tecnología, con 8 contenidos iguales para los 3 grados; y el catálogo de énfasis
+  (secundarias técnicas: "Electrónica, comunicación y sistemas de control", "Programación y control de sistemas").
+  Fuentes (SEP): https://educacionbasica.sep.gob.mx/wp-content/uploads/2024/08/7.pdf y
+  https://educacionbasica.sep.gob.mx/wp-content/uploads/2024/08/b7.pdf
+- `js/guia-datos.js`: los 8 contenidos, el énfasis, las fuentes y, por módulo y por práctica, los contenidos
+  relacionados (sugerencia), qué se aprende y una nota para el maestro (errores comunes, seguridad, qué instalar antes).
+  El objetivo, el tiempo y el material se toman solos de cada práctica, así no se duplican.
+- `guia.html` + `js/guia.js`: cómo usarlo en clase (proyector, celular en casa, orden sugerido, evaluación,
+  seguridad), relación con el programa, tabla resumen (tiempo y contenidos; en celular cada renglón es una tarjeta) y
+  detalle desplegable de los 6 módulos y las 25 prácticas con enlace a la práctica y al .ino. Botones "Abrir todos los
+  detalles" e "Imprimir o guardar en PDF" (estilos de impresión). `guia.html#guia-a11` abre esa práctica.
+- `GUIA_MAESTRO.md` se genera con `node herramientas/generar-guia.mjs` (y `--revisar` comprueba que esté al día),
+  con los mismos datos que la página.
+- Tarjeta "Guía para el maestro" activa en el menú.
+- Verificación: Chromium a 390 px y 1366 px: 31 detalles y 31 renglones, ninguna nota vacía, 89 enlaces y todos los
+  locales existen, el enlace con #guia-a11 la abre, "Abrir todos" abre los 31; PDF de impresión de 17 páginas carta;
+  sin errores en consola ni desplazamiento horizontal; regresión de las 34 páginas sin errores.
+- Pregunta para Edgar (agregada arriba): ajustar la relación con el programa a su planeación.
+- Sigue: S27. Funciona sin internet y revisión final.

@@ -1,0 +1,484 @@
+# Guía para el maestro — Simulador de Electrónica 3D
+
+> Archivo generado con `node herramientas/generar-guia.mjs` a partir de las prácticas y de `js/guia-datos.js`.
+> Para cambiarlo, edita esos archivos y vuelve a generarlo. La misma guía se ve en `guia.html`.
+
+## Cómo usarlo en clase
+
+- **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
+- **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A16 → "Conoce el ESP32" → E1 a E9.
+- **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
+- **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
+- **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
+
+## Relación con el programa
+
+Contenidos de la disciplina de Tecnología del Programa sintético de la Fase 6 (Plan de estudio 2022), campo formativo "De lo Humano y lo Comunitario". Son los mismos para 1°, 2° y 3°.
+
+1. Herramientas, máquinas e instrumentos, como extensión corporal, en la satisfacción continua de intereses y necesidades humanas.
+2. Materiales, procesos técnicos y comunidad.
+3. Usos e implicaciones de la energía en los procesos técnicos.
+4. Factores que inciden en los procesos técnicos.
+5. Procesos técnicos.
+6. Comunicación y representación técnica.
+7. Pensamiento estratégico y creativo en la resolución de problemas.
+8. Evaluación de sistemas tecnológicos.
+
+En el catálogo de énfasis de Tecnología para secundarias técnicas, estas prácticas encajan sobre todo en "Electrónica, comunicación y sistemas de control" y "Programación y control de sistemas".
+
+*La relación de cada práctica con estos contenidos es una sugerencia: ajústala a tu programa analítico y a tu codiseño.*
+
+Fuentes:
+
+- [SEP. Programa sintético de la Fase 6 (secundaria), Plan de estudio 2022.](https://educacionbasica.sep.gob.mx/wp-content/uploads/2024/08/7.pdf)
+- [SEP. Énfasis de la disciplina de Tecnología (catálogo de énfasis de secundarias generales y técnicas).](https://educacionbasica.sep.gob.mx/wp-content/uploads/2024/08/b7.pdf)
+
+## Resumen: tiempo y contenidos
+
+| Módulo o práctica | Tiempo | Contenidos |
+|---|---|---|
+| Banco de componentes | 30–50 min | 1, 2, 6 |
+| La protoboard por dentro | 30 min | 1, 6 |
+| Código de colores | 30–50 min | 2, 6 |
+| Ley de Ohm y multímetro | 50 min | 1, 3, 8 |
+| Conoce el ESP32 | 50 min | 1, 5, 6 |
+| Retos (modo examen) | 20–30 min | 7, 8 |
+| A1. Encender y apagar un LED | 50 min | 1, 5, 6 |
+| A2. Semáforo | 50 min | 5, 6, 7 |
+| A3. Botón que enciende un LED | 50 min | 1, 5, 7 |
+| A4. Potenciómetro y brillo de un LED | 50 min | 1, 3, 5 |
+| A5. Alarma con buzzer | 50 min | 1, 5, 7 |
+| A6. Luz automática con LDR | 50 min | 3, 4, 5 |
+| A7. Mover un servomotor | 50 min | 1, 5, 6 |
+| A8. Medir distancia con sensor ultrasónico | 50 min | 1, 3, 8 |
+| A9. LED RGB | 50 min | 5, 6, 7 |
+| A10. Mini piano | 50 min | 2, 5, 7 |
+| A11. Motor de CD con transistor | 2 sesiones de 50 min | 1, 3, 4 |
+| A12. Sensor de temperatura | 50 min | 1, 3, 8 |
+| A13. Motor paso a paso | 50 min | 1, 5, 6 |
+| A14. Planta inteligente | 2 sesiones de 50 min | 2, 4, 7 |
+| A15. Sensor de fuerza (FSR) | 50 min | 1, 5, 8 |
+| A16. Proyecto integrador: alarma de estacionamiento | 2 sesiones de 50 min | 5, 7, 8 |
+| E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
+| E2. Sensor táctil | 50 min | 1, 2, 5 |
+| E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
+| E4. Pantalla OLED | 2 sesiones de 50 min | 1, 5, 6 |
+| E5. Control por WiFi | 2 sesiones de 50 min | 4, 6, 7 |
+| E6. Estación del clima por WiFi | 50 min | 4, 6, 8 |
+| E7. Control por Bluetooth | 50 min | 1, 5, 6 |
+| E8. Servomotor con PWM | 50 min | 1, 3, 5 |
+| E9. Lector de tarjetas RFID | 2 sesiones de 50 min | 1, 4, 8 |
+
+## Módulos básicos
+
+### Banco de componentes (30–50 min)
+
+- **Qué se ve:** Nombre, función, patitas y error común de cada componente; fotos reales.
+- **Contenidos:** Herramientas e instrumentos · Materiales y comunidad · Comunicación y representación
+- **Para el maestro:** Úselo como "catálogo" al inicio y cada vez que aparezca un componente nuevo. Funciona bien con el proyector (botón "Modo proyector").
+- Página: `banco.html`
+
+### La protoboard por dentro (30 min)
+
+- **Qué se ve:** Qué agujeros están unidos por dentro; ejercicio "¿están conectados?".
+- **Contenidos:** Herramientas e instrumentos · Comunicación y representación
+- **Para el maestro:** Es la causa número uno de circuitos que "no funcionan". Vale la pena hacer el ejercicio completo antes de A1.
+- Página: `protoboard.html`
+
+### Código de colores (30–50 min)
+
+- **Qué se ve:** Leer el valor de una resistencia por sus bandas y al revés.
+- **Contenidos:** Materiales y comunidad · Comunicación y representación
+- **Para el maestro:** Combine con resistencias reales: que los alumnos lean una y la comprueben con el multímetro.
+- Página: `resistencias.html`
+
+### Ley de Ohm y multímetro (50 min)
+
+- **Qué se ve:** Relación entre voltaje, corriente y resistencia; medir con el multímetro; por qué el LED lleva resistencia.
+- **Contenidos:** Herramientas e instrumentos · Energía · Evaluación
+- **Para el maestro:** Antes de las prácticas de Arduino. El LED virtual se "quema" sin resistencia: sirve para discutir seguridad sin dañar material.
+- Página: `ohm.html`
+
+### Conoce el ESP32 (50 min)
+
+- **Qué se ve:** Pines del ESP32, diferencias con el UNO (3.3 V, WiFi, Bluetooth) e instalación en el IDE.
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Comunicación y representación
+- **Para el maestro:** Instale el soporte del ESP32 en las computadoras antes de la clase: la descarga es grande y tarda.
+- Página: `esp32.html`
+
+### Retos (modo examen) (20–30 min)
+
+- **Qué se ve:** Examen de opción múltiple con calificación y "Encuentra el error" en circuitos 3D.
+- **Contenidos:** Resolución de problemas · Evaluación
+- **Para el maestro:** Útil como evaluación diagnóstica o de cierre. El avance se guarda solo en el dispositivo del alumno: pida captura de pantalla de la calificación si la necesita.
+- Página: `retos.html`
+
+## Prácticas con Arduino UNO
+
+### A1. Encender y apagar un LED (50 min)
+
+- **Objetivo:** Programar el Arduino para que un LED se encienda y se apague cada segundo.
+- **Qué se aprende:** Estructura setup/loop, pinMode, digitalWrite, delay. LED con resistencia en la protoboard.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 2 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Comunicación y representación
+- **Para el maestro:** Revise la polaridad del LED en cada equipo: es el error más común. Si el LED externo no prende pero el "L" de la placa sí, el problema está en la protoboard.
+- Página: `practicas/a1.html` · Código: `codigos/arduino/a1_parpadeo.ino`
+
+### A2. Semáforo (50 min)
+
+- **Objetivo:** Controlar tres LEDs con tiempos distintos para imitar un semáforo, usando un ciclo for para el parpadeo.
+- **Qué se aprende:** Varias salidas, constantes con nombre y ciclo for (parpadeo del verde).
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 3 × LEDs: rojo, amarillo y verde
+  - 3 × Resistencias de 220 Ω
+  - 7 × Cables macho–macho
+- **Contenidos:** Procesos técnicos · Comunicación y representación · Resolución de problemas
+- **Para el maestro:** Buena práctica para relacionar con un sistema real de la comunidad (el semáforo de la esquina) y sus tiempos.
+- Página: `practicas/a2.html` · Código: `codigos/arduino/a2_semaforo.ino`
+
+### A3. Botón que enciende un LED (50 min)
+
+- **Objetivo:** Leer un botón con digitalRead y usar if/else para encender el LED solo mientras está presionado.
+- **Qué se aprende:** Entradas digitales: digitalRead, INPUT_PULLUP e if/else.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Botón (push button)
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω
+  - 4 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Resolución de problemas
+- **Para el maestro:** El botón debe cruzar el canal central de la protoboard. Explique que con INPUT_PULLUP presionado = LOW.
+- Página: `practicas/a3.html` · Código: `codigos/arduino/a3_boton_led.ino`
+
+### A4. Potenciómetro y brillo de un LED (50 min)
+
+- **Objetivo:** Leer un potenciómetro con analogRead y usar ese valor para cambiar el brillo de un LED con analogWrite (PWM).
+- **Qué se aprende:** Entrada analógica (analogRead 0–1023), salida PWM (analogWrite 0–255) y map.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Potenció­metro de 10 kΩ
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 5 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Energía · Procesos técnicos
+- **Para el maestro:** El LED debe ir en un pin con ~ (aquí el 9). La gráfica PWM de la simulación ayuda a explicar el "prendido una parte del tiempo".
+- Página: `practicas/a4.html` · Código: `codigos/arduino/a4_potenciometro_brillo.ino`
+
+### A5. Alarma con buzzer (50 min)
+
+- **Objetivo:** Hacer sonar una sirena de dos tonos con tone() y noTone() cuando se presiona un botón.
+- **Qué se aprende:** tone() y noTone(); frecuencia y sonido.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Buzzer pasivo
+  - 1 × Botón (push button)
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 4 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Resolución de problemas
+- **Para el maestro:** Pida silencio y volumen bajo: 15 buzzers a la vez son ruidosos. Con buzzer activo la sirena suena distinto (vea la ficha del banco).
+- Página: `practicas/a5.html` · Código: `codigos/arduino/a5_alarma_buzzer.ino`
+
+### A6. Luz automática con LDR (50 min)
+
+- **Objetivo:** Medir la luz con una fotorresistencia (LDR) y encender un LED automáticamente cuando oscurece.
+- **Qué se aprende:** Divisor de voltaje con LDR, umbral y decisión con if (sistema automático).
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Fotorresistencia (LDR)
+  - 1 × Resistencia de 10 kΩ (café, negro, naranja, dorado)
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 5 × Cables macho–macho
+- **Contenidos:** Energía · Factores · Procesos técnicos
+- **Para el maestro:** Relacione con el alumbrado público automático. Cada salón tiene distinta luz: que cada equipo ajuste su UMBRAL con el monitor serie.
+- Página: `practicas/a6.html` · Código: `codigos/arduino/a6_luz_automatica_ldr.ino`
+
+### A7. Mover un servomotor (50 min)
+
+- **Objetivo:** Usar la biblioteca Servo para mover el brazo de un servomotor a los ángulos que elijamos.
+- **Qué se aprende:** Bibliotecas (#include), objetos (Servo) y ángulos con write.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Servomotor SG90 con su brazo
+  - 3 × Cables macho–macho (negro, rojo y naranja)
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Comunicación y representación
+- **Para el maestro:** Si varios servos se mueven a la vez, el USB puede quedarse corto: un servo por Arduino.
+- Página: `practicas/a7.html` · Código: `codigos/arduino/a7_servomotor.ino`
+
+### A8. Medir distancia con sensor ultrasónico (50 min)
+
+- **Objetivo:** Medir en centímetros la distancia a un objeto con el sensor HC-SR04 y mostrarla en el monitor serie.
+- **Qué se aprende:** Sensor ultrasónico, pulseIn, variables long y float, fórmula con la velocidad del sonido.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Sensor ultrasónico HC-SR04
+  - 4 × Cables macho–macho
+  - 1 × Una caja o un cuaderno (para medir)
+- **Contenidos:** Herramientas e instrumentos · Energía · Evaluación
+- **Para el maestro:** Compare la medida con una regla real: es una buena actividad de evaluación del instrumento (precisión).
+- Página: `practicas/a8.html` · Código: `codigos/arduino/a8_distancia_ultrasonico.ino`
+
+### A9. LED RGB (50 min)
+
+- **Objetivo:** Mezclar luz roja, verde y azul en un LED RGB con tres salidas PWM para formar otros colores.
+- **Qué se aprende:** Tres salidas PWM y una función propia con parámetros: color(r, g, b).
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × LED RGB de 5 mm de cátodo común (4 patitas)
+  - 3 × Resistencias de 220 Ω (rojo, rojo, café, dorado)
+  - 5 × Cables macho–macho
+- **Contenidos:** Procesos técnicos · Comunicación y representación · Resolución de problemas
+- **Para el maestro:** Revise si sus LEDs RGB son de cátodo común (la práctica) o de ánodo común: el último paso explica el cambio.
+- Página: `practicas/a9.html` · Código: `codigos/arduino/a9_led_rgb.ino`
+
+### A10. Mini piano (50 min)
+
+- **Objetivo:** Tocar las notas Do, Re, Mi y Fa con cuatro botones y un buzzer, usando if, else if y la función tone().
+- **Qué se aprende:** Varias entradas, else if y una variable para recordar la nota anterior.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Buzzer pasivo (por abajo se ve la plaquita verde)
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 4 × Botones de 4 patitas
+  - 11 × Cables macho–macho
+- **Contenidos:** Procesos técnicos · Resolución de problemas · Materiales y comunidad
+- **Para el maestro:** Puede ligarse con Artes (escala musical). Pregunte qué pasa si se presionan dos teclas: gana la primera del if.
+- Página: `practicas/a10.html` · Código: `codigos/arduino/a10_mini_piano.ino`
+
+### A11. Motor de CD con transistor (2 sesiones de 50 min)
+
+- **Objetivo:** Encender un motor y cambiar su velocidad usando un transistor como llave, porque el pin del Arduino solo no puede moverlo.
+- **Qué se aprende:** Transistor como llave (TIP120), diodo de protección y velocidad con PWM.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Motor de CD pequeño de 3 a 6 V (de juguete) con una hélice o un pedazo de cinta en la flecha
+  - 1 × Transistor TIP120
+  - 1 × Diodo 1N4007 (o 1N4001)
+  - 1 × Resistencia de 1 kΩ (café, negro, rojo, dorado)
+  - 6 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Energía · Factores
+- **Para el maestro:** Revise la franja del diodo ANTES de conectar el USB (al revés hace un corto). Si el Arduino se reinicia, use un portapilas de 4 AA para el motor con GND común. Cuidado con la hélice.
+- Página: `practicas/a11.html` · Código: `codigos/arduino/a11_motor_transistor.ino`
+
+### A12. Sensor de temperatura (50 min)
+
+- **Objetivo:** Medir la temperatura con un sensor LM35, convertir la lectura a grados Celsius y prender un LED cuando hace calor.
+- **Qué se aprende:** Variables float, conversión lectura → volts → grados, Serial.print con decimales.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Sensor de temperatura LM35 (LM35DZ, parece un transistor pequeño)
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 5 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Energía · Evaluación
+- **Para el maestro:** Se eligió el LM35 por ser el más fácil de conseguir en México. Si un LM35 se calienta al tocarlo, está al revés: desconectar de inmediato.
+- Página: `practicas/a12.html` · Código: `codigos/arduino/a12_sensor_temperatura.ino`
+
+### A13. Motor paso a paso (50 min)
+
+- **Objetivo:** Girar un motor paso a paso 28BYJ-48 un número exacto de pasos, hacia un lado y hacia el otro, con su driver ULN2003.
+- **Qué se aprende:** Motor paso a paso, biblioteca Stepper, pasos exactos, signo para el sentido y ciclo for.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Motor paso a paso 28BYJ-48 de 5 V con su driver ULN2003 (casi siempre se venden juntos)
+  - 6 × Cables hembra–macho
+  - 1 × Un pedacito de cinta adhesiva (para hacerle una "manecilla" a la flecha)
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Comunicación y representación
+- **Para el maestro:** El orden de pines 8, 10, 9, 11 en el código es a propósito (si no, el motor solo vibra). El motor y el driver casi siempre vienen juntos.
+- Página: `practicas/a13.html` · Código: `codigos/arduino/a13_motor_paso_a_paso.ino`
+
+### A14. Planta inteligente (2 sesiones de 50 min)
+
+- **Objetivo:** Medir la humedad de la tierra de una maceta y mostrar en una pantalla OLED el porcentaje y si la planta necesita agua.
+- **Qué se aprende:** Calibración de un sensor, map con escala invertida, constrain, pantalla OLED por I2C y la macro F().
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Sensor de humedad de suelo capacitivo v1.2 (con su cable de 3 hilos)
+  - 1 × Pantalla OLED 0.96" I2C de 4 pines (128 × 64, SSD1306)
+  - 1 × Maceta con tierra y una planta (y un vaso con agua para regarla)
+  - 9 × Cables macho–macho (6 para el circuito y 3 para alargar el cable del sensor)
+- **Contenidos:** Materiales y comunidad · Factores · Resolución de problemas
+- **Para el maestro:** Proyecto que conecta con la comunidad (huertos, plantas del salón). Cuide que el agua no llegue al Arduino ni a la protoboard. Instalar antes las bibliotecas Adafruit SSD1306 y GFX.
+- Página: `practicas/a14.html` · Código: `codigos/arduino/a14_planta_inteligente.ino`
+
+### A15. Sensor de fuerza (FSR) (50 min)
+
+- **Objetivo:** Medir qué tan fuerte aprietas un sensor de fuerza (FSR) y prender uno, dos o tres LEDs según la presión.
+- **Qué se aprende:** Sensor de fuerza en divisor de voltaje y tres if separados (barra de LEDs).
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Sensor de fuerza FSR 402 (el redondo)
+  - 1 × Resistencia de 10 kΩ (café, negro, naranja, dorado)
+  - 3 × LEDs: verde, amarillo y rojo
+  - 3 × Resistencias de 220 Ω (rojo, rojo, café, dorado)
+  - 10 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Evaluación
+- **Para el maestro:** El FSR no es una báscula: sirve para comparar "poco o mucho". No doblar la película junto a las patitas.
+- Página: `practicas/a15.html` · Código: `codigos/arduino/a15_sensor_fuerza.ino`
+
+### A16. Proyecto integrador: alarma de estacionamiento (2 sesiones de 50 min)
+
+- **Objetivo:** Construir una alarma de estacionamiento que mide la distancia con el HC-SR04 y avisa con un semáforo de LEDs y pitidos cada vez más rápidos.
+- **Qué se aprende:** Proyecto integrador: funciones que regresan un valor (return), funciones con parámetros, else if por zonas y tone con duración.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Sensor ultrasónico HC-SR04
+  - 3 × LEDs: verde, amarillo y rojo
+  - 1 × Buzzer (de preferencia pasivo, como en A5)
+  - 4 × Resistencias de 220 Ω (rojo, rojo, café, dorado)
+  - 14 × Cables macho–macho
+  - 1 × Una caja o un cuaderno (hace de pared) y un coche de juguete, si quieres
+- **Contenidos:** Resolución de problemas · Evaluación · Procesos técnicos
+- **Para el maestro:** Sirve como proyecto de cierre del bloque de Arduino: pida que cada equipo explique un sistema real parecido (sensores de reversa) y proponga una mejora.
+- Página: `practicas/a16.html` · Código: `codigos/arduino/a16_alarma_estacionamiento.ino`
+
+## Prácticas con ESP32
+
+### E1. Parpadeo de LED con ESP32 (50 min)
+
+- **Objetivo:** Programar el ESP32 para que su LED azul y un LED rojo en la protoboard se prendan por turnos.
+- **Qué se aprende:** Primer programa en el ESP32: GPIO, LED_BUILTIN (azul) y diferencias con el UNO.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 2 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Comunicación y representación
+- **Para el maestro:** Si no sube el programa, mantenga presionado BOOT al empezar a cargar. Use un cable USB de datos (algunos solo cargan).
+- Página: `practicas/e1.html` · Código: `codigos/esp32/e1_parpadeo_esp32.ino`
+
+### E2. Sensor táctil (50 min)
+
+- **Objetivo:** Usar un pin táctil del ESP32 con touchRead para encender un LED cuando tocas un cuadro de papel aluminio.
+- **Qué se aprende:** Pines táctiles (touchRead) y umbral.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 3 × Cables macho–macho
+  - 1 × Cuadro de papel aluminio de 3 × 3 cm (o una moneda) y cinta adhesiva
+- **Contenidos:** Herramientas e instrumentos · Materiales y comunidad · Procesos técnicos
+- **Para el maestro:** El papel aluminio funciona mejor bien pegado y con el cable corto. El umbral cambia según la humedad del ambiente.
+- Página: `practicas/e2.html` · Código: `codigos/esp32/e2_sensor_tactil.ino`
+
+### E3. Temperatura y humedad con DHT11 (50 min)
+
+- **Objetivo:** Leer la temperatura y la humedad del aire con el sensor DHT11 y mostrarlas en el monitor serie.
+- **Qué se aprende:** Sensor DHT11 con biblioteca, float, isnan y monitor serie a 115200.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × Sensor DHT11 en módulo de 3 pines (S, +, −)
+  - 3 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Evaluación · Comunicación y representación
+- **Para el maestro:** Instalar la biblioteca "DHT sensor library" antes de la clase. El DHT11 mide como máximo cada 2 segundos.
+- Página: `practicas/e3.html` · Código: `codigos/esp32/e3_dht11_monitor.ino`
+
+### E4. Pantalla OLED (2 sesiones de 50 min)
+
+- **Objetivo:** Escribir texto en una pantalla OLED y mostrar en ella la temperatura y la humedad del DHT11.
+- **Qué se aprende:** Pantalla OLED por I2C (Wire, Adafruit SSD1306/GFX), coordenadas de pixeles.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × Pantalla OLED 0.96" I2C de 4 pines (128 × 64, SSD1306)
+  - 1 × Sensor DHT11 en módulo de 3 pines (de la práctica E3)
+  - 7 × Cables macho–macho
+- **Contenidos:** Comunicación y representación · Procesos técnicos · Herramientas e instrumentos
+- **Para el maestro:** Algunas OLED traen VCC y GND al revés: que lean las letras de su pantalla.
+- Página: `practicas/e4.html` · Código: `codigos/esp32/e4_oled_dht11.ino`
+
+### E5. Control por WiFi (2 sesiones de 50 min)
+
+- **Objetivo:** Hacer que el ESP32 cree su propia red WiFi y una página web con botones para prender y apagar un LED desde el celular.
+- **Qué se aprende:** WiFi en modo punto de acceso, servidor web y HTML básico.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 2 × Cables macho–macho
+  - 1 × Celular o computadora con WiFi (no necesita internet ni saldo)
+- **Contenidos:** Comunicación y representación · Resolución de problemas · Factores
+- **Para el maestro:** No depende de la red de la escuela: el ESP32 crea su propia red. Cada equipo debe usar un nombre de red distinto.
+- Página: `practicas/e5.html` · Código: `codigos/esp32/e5_control_wifi.ino`
+
+### E6. Estación del clima por WiFi (50 min)
+
+- **Objetivo:** Conectar el ESP32 a la red WiFi de la casa y ver la temperatura y la humedad del DHT11 en una página web desde el celular.
+- **Qué se aprende:** WiFi en modo estación (red existente), página que se actualiza sola.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × Sensor DHT11 en módulo de 3 pines (S, +, −)
+  - 3 × Cables macho–macho
+  - 1 × Red WiFi de 2.4 GHz (la de tu casa) y un celular conectado a ella
+- **Contenidos:** Comunicación y representación · Evaluación · Factores
+- **Para el maestro:** Necesita una red de 2.4 GHz sin página de inicio de sesión (la de casa sirve; vea "Preguntas para Edgar" en la bitácora).
+- Página: `practicas/e6.html` · Código: `codigos/esp32/e6_clima_wifi.ino`
+
+### E7. Control por Bluetooth (50 min)
+
+- **Objetivo:** Prender y apagar un LED mandando letras por Bluetooth desde una app gratuita del celular.
+- **Qué se aprende:** Bluetooth clásico (BluetoothSerial) y lectura de letras.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 2 × Cables macho–macho
+  - 1 × Celular Android con la app gratuita "Serial Bluetooth Terminal" (de Kai Morich, en Google Play)
+- **Contenidos:** Comunicación y representación · Herramientas e instrumentos · Procesos técnicos
+- **Para el maestro:** La app Serial Bluetooth Terminal es para Android; no funciona con iPhone. Organice equipos con al menos un Android.
+- Página: `practicas/e7.html` · Código: `codigos/esp32/e7_control_bluetooth.ino`
+
+### E8. Servomotor con PWM (50 min)
+
+- **Objetivo:** Mover un servomotor con el ESP32 haciendo nosotros mismos la señal PWM, para entender cómo el ancho del pulso decide el ángulo.
+- **Qué se aprende:** PWM con el periférico LEDC: frecuencia, resolución y ancho de pulso.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × Servomotor SG90 con su brazo
+  - 3 × Cables macho–macho (negro, rojo y naranja)
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Energía
+- **Para el maestro:** Buena para profundizar en qué es PWM. Alimente el servo con 5 V (VIN) y GND común; la señal puede ser de 3.3 V.
+- Página: `practicas/e8.html` · Código: `codigos/esp32/e8_servo_pwm.ino`
+
+### E9. Lector de tarjetas RFID (2 sesiones de 50 min)
+
+- **Objetivo:** Leer el número de una tarjeta RFID con el lector RC522 y encender el LED verde si es la tarjeta permitida o el rojo si no lo es.
+- **Qué se aprende:** Lector RFID por SPI (MFRC522), UID de la tarjeta y comparación.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × Lector RFID RC522 (13.56 MHz) con su tarjeta blanca y su llavero
+  - 1 × LED verde y LED rojo de 5 mm
+  - 2 × Resistencias de 220 Ω (rojo, rojo, café, dorado)
+  - 7 × Cables hembra–macho (para el lector)
+  - 5 × Cables macho–macho
+- **Contenidos:** Herramientas e instrumentos · Factores · Evaluación
+- **Para el maestro:** El RC522 es de 3.3 V: con 5 V se daña. Abre la discusión sobre usos reales (control de acceso, transporte) y privacidad.
+- Página: `practicas/e9.html` · Código: `codigos/esp32/e9_lector_rfid.ino`

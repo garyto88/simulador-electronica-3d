@@ -861,3 +861,24 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
 .escena-error { height: 320px; margin: 8px 0 4px; }
 @media (min-width: 800px) { .escena-error { height: 420px; } }
 .sintoma { margin: 8px 0; padding: 10px 14px; border-left: 6px solid var(--color-acento); background: #fff8e1; border-radius: 8px; }
+
+/* ---------- Guía para el maestro ---------- */
+.seccion-guia { margin: 24px 0; }
+.seccion-guia > h2 { font-size: 1.35rem; margin: 0 0 8px; }
+.seccion-guia ul { padding-left: 1.3em; display: grid; gap: 6px; }
+.contenidos-guia { padding-left: 1.6em; display: grid; gap: 4px; }
+.tabla-guia { min-width: 480px; }
+.tabla-guia td:last-child { white-space: nowrap; }
+.detalle-guia { border: 2px solid var(--color-borde); border-radius: 12px; padding: 4px 14px; margin: 8px 0; background: var(--color-superficie); }
+.detalle-guia summary { cursor: pointer; font-weight: 700; min-height: 48px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.detalle-guia[open] summary { border-bottom: 1px solid var(--color-borde); margin-bottom: 8px; }
+.tiempo-guia { margin-left: auto; font-weight: 600; font-size: 0.85rem; color: var(--color-texto-suave); background: #eef3f8; padding: 2px 10px; border-radius: 999px; }
+.detalle-guia p { margin: 6px 0; }
+.detalle-guia .sin-margen { margin-bottom: 0; }
+@media print {
+  .encabezado, .pie, .no-imprimir, .escena-boton { display: none !important; }
+  body { background: #fff; font-size: 11pt; }
+  .detalle-guia { break-inside: avoid; border-width: 1px; }
+  .tabla-envoltura { overflow: visible !important; }
+  a { color: inherit; }
+}

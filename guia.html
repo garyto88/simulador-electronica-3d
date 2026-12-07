@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía para el maestro · Simulador de Electrónica 3D</title>
+  <meta name="description" content="Guía para el maestro: objetivo, tiempo sugerido, material y relación con el programa de Tecnología de cada práctica del simulador.">
+  <meta name="theme-color" content="#0b6e4f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Cpath d='M11 9a5 5 0 0 1 10 0v9H11z' fill='%23f2a900'/%3E%3Cpath d='M14 19v8M18 19v6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="index.html" aria-label="Volver al menú principal">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff" opacity=".15"/><path d="M19 9l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Menú</span>
+      </a>
+      <button type="button" class="boton secundario" id="boton-proyector" aria-pressed="false"
+        title="Letra más grande y más contraste para el proyector">Modo proyector</button>
+    </div>
+  </header>
+
+  <main class="contenedor banco guia-pagina" id="guia">
+    <h1>Guía para el maestro</h1>
+    <p class="intro">Objetivo, tiempo sugerido, material por equipo y relación con el programa de Tecnología de cada
+      módulo y práctica. Toque una práctica para ver su detalle.</p>
+    <div class="banco-acciones no-imprimir">
+      <button type="button" class="boton secundario" id="abrir-todo">Abrir todos los detalles</button>
+      <button type="button" class="boton secundario" id="imprimir">Imprimir o guardar en PDF</button>
+      <a class="boton secundario" href="GUIA_MAESTRO.md">Versión en texto (GUIA_MAESTRO.md)</a>
+    </div>
+
+    <section class="seccion-guia" id="como-usar">
+      <h2>Cómo usarlo en clase</h2>
+      <ul>
+        <li><strong>Con proyector:</strong> active "Modo proyector" (arriba a la derecha): letra más grande y más contraste.
+          Recorra el armado con "Siguiente" mientras los equipos arman el circuito real.</li>
+        <li><strong>En casa, desde el celular:</strong> los alumnos repasan el armado, leen el código explicado y prueban la
+          simulación sin material.</li>
+        <li><strong>Orden sugerido:</strong> módulos básicos (protoboard, colores, ley de Ohm) → A1 a A16 en orden →
+          "Conoce el ESP32" → E1 a E9. Cada práctica usa lo de las anteriores.</li>
+        <li><strong>Cada práctica</strong> trae objetivo, material, armado 3D paso a paso, código explicado línea por línea,
+          simulación, 3 preguntas y un reto. El código se descarga como .ino.</li>
+        <li><strong>Evaluación:</strong> el módulo "Retos" tiene un examen con calificación y circuitos con un error para encontrar.
+          El avance de cada alumno se guarda solo en su dispositivo.</li>
+        <li><strong>Seguridad:</strong> todas las prácticas son de bajo voltaje (5 V del USB o pilas AA). Nunca se trabaja con 127 V.
+          Revise las piezas con polaridad (LED, diodo, sensores) antes de conectar el USB.</li>
+      </ul>
+    </section>
+
+    <div id="contenido-guia" aria-live="polite"><p>Cargando las prácticas…</p></div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Simulador de Electrónica 3D · Guía para el maestro.</p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { iniciarModoProyector } from './js/comun/ui.js';
+    import { iniciarGuia } from './js/guia.js';
+    iniciarModoProyector(document.getElementById('boton-proyector'));
+    const zona = document.getElementById('contenido-guia');
+    iniciarGuia(zona).then(() => {
+      zona.querySelector('p')?.remove();
+      // Si llegan con #guia-a6, se abre esa práctica.
+      const destino = location.hash && document.getElementById(location.hash.slice(1));
+      if (destino && destino.tagName === 'DETAILS') { destino.open = true; destino.scrollIntoView(); }
+    }).catch(() => { zona.textContent = 'No se pudieron cargar las prácticas. Revisa tu conexión.'; });
+    const abrirTodo = document.getElementById('abrir-todo');
+    abrirTodo.addEventListener('click', () => {
+      const todos = [...document.querySelectorAll('.detalle-guia')];
+      const abrir = todos.some((d) => !d.open);
+      todos.forEach((d) => { d.open = abrir; });
+      abrirTodo.textContent = abrir ? 'Cerrar todos los detalles' : 'Abrir todos los detalles';
+    });
+    document.getElementById('imprimir').addEventListener('click', () => {
+      document.querySelectorAll('.detalle-guia').forEach((d) => { d.open = true; });
+      window.print();
+    });
+  </script>
+</body>
+</html>

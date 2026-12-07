@@ -1,0 +1,104 @@
+// ==========================================================
+// Datos de la Guía para el maestro (guia.html y GUIA_MAESTRO.md).
+// El objetivo, el tiempo y el material salen solos de cada práctica (js/practicas/<id>.js);
+// aquí van la relación con el programa, lo que se aprende de programación y notas para el maestro.
+//
+// Contenidos de Tecnología del Programa sintético de la Fase 6 (Plan de estudio 2022, SEP),
+// campo formativo "De lo Humano y lo Comunitario". Son los mismos 8 para 1°, 2° y 3°.
+// La relación es una SUGERENCIA: el maestro la ajusta a su programa analítico.
+// ==========================================================
+
+export const CONTENIDOS = [
+  'Herramientas, máquinas e instrumentos, como extensión corporal, en la satisfacción continua de intereses y necesidades humanas.',
+  'Materiales, procesos técnicos y comunidad.',
+  'Usos e implicaciones de la energía en los procesos técnicos.',
+  'Factores que inciden en los procesos técnicos.',
+  'Procesos técnicos.',
+  'Comunicación y representación técnica.',
+  'Pensamiento estratégico y creativo en la resolución de problemas.',
+  'Evaluación de sistemas tecnológicos.',
+];
+/** Nombre corto de cada contenido (para tablas). */
+export const CORTOS = ['Herramientas e instrumentos', 'Materiales y comunidad', 'Energía', 'Factores', 'Procesos técnicos', 'Comunicación y representación', 'Resolución de problemas', 'Evaluación'];
+
+export const FUENTES = [
+  { texto: 'SEP. Programa sintético de la Fase 6 (secundaria), Plan de estudio 2022.', url: 'https://educacionbasica.sep.gob.mx/wp-content/uploads/2024/08/7.pdf' },
+  { texto: 'SEP. Énfasis de la disciplina de Tecnología (catálogo de énfasis de secundarias generales y técnicas).', url: 'https://educacionbasica.sep.gob.mx/wp-content/uploads/2024/08/b7.pdf' },
+];
+export const ENFASIS = 'En el catálogo de énfasis de Tecnología para secundarias técnicas, estas prácticas encajan sobre todo en "Electrónica, comunicación y sistemas de control" y "Programación y control de sistemas".';
+
+/** Módulos básicos (antes de las prácticas). Índices de CONTENIDOS empiezan en 0. */
+export const MODULOS = [
+  { id: 'banco', titulo: 'Banco de componentes', pagina: 'banco.html', tiempo: '30–50 min', contenidos: [0, 1, 5],
+    aprende: 'Nombre, función, patitas y error común de cada componente; fotos reales.',
+    nota: 'Úselo como "catálogo" al inicio y cada vez que aparezca un componente nuevo. Funciona bien con el proyector (botón "Modo proyector").' },
+  { id: 'protoboard', titulo: 'La protoboard por dentro', pagina: 'protoboard.html', tiempo: '30 min', contenidos: [0, 5],
+    aprende: 'Qué agujeros están unidos por dentro; ejercicio "¿están conectados?".',
+    nota: 'Es la causa número uno de circuitos que "no funcionan". Vale la pena hacer el ejercicio completo antes de A1.' },
+  { id: 'resistencias', titulo: 'Código de colores', pagina: 'resistencias.html', tiempo: '30–50 min', contenidos: [1, 5],
+    aprende: 'Leer el valor de una resistencia por sus bandas y al revés.',
+    nota: 'Combine con resistencias reales: que los alumnos lean una y la comprueben con el multímetro.' },
+  { id: 'ohm', titulo: 'Ley de Ohm y multímetro', pagina: 'ohm.html', tiempo: '50 min', contenidos: [0, 2, 7],
+    aprende: 'Relación entre voltaje, corriente y resistencia; medir con el multímetro; por qué el LED lleva resistencia.',
+    nota: 'Antes de las prácticas de Arduino. El LED virtual se "quema" sin resistencia: sirve para discutir seguridad sin dañar material.' },
+  { id: 'esp32', titulo: 'Conoce el ESP32', pagina: 'esp32.html', tiempo: '50 min', contenidos: [0, 4, 5],
+    aprende: 'Pines del ESP32, diferencias con el UNO (3.3 V, WiFi, Bluetooth) e instalación en el IDE.',
+    nota: 'Instale el soporte del ESP32 en las computadoras antes de la clase: la descarga es grande y tarda.' },
+  { id: 'retos', titulo: 'Retos (modo examen)', pagina: 'retos.html', tiempo: '20–30 min', contenidos: [6, 7],
+    aprende: 'Examen de opción múltiple con calificación y "Encuentra el error" en circuitos 3D.',
+    nota: 'Útil como evaluación diagnóstica o de cierre. El avance se guarda solo en el dispositivo del alumno: pida captura de pantalla de la calificación si la necesita.' },
+];
+
+/** Por práctica: contenidos relacionados, qué se aprende de programación/electrónica y nota para el maestro. */
+export const PRACTICAS_GUIA = {
+  a1: { contenidos: [0, 4, 5], aprende: 'Estructura setup/loop, pinMode, digitalWrite, delay. LED con resistencia en la protoboard.',
+    nota: 'Revise la polaridad del LED en cada equipo: es el error más común. Si el LED externo no prende pero el "L" de la placa sí, el problema está en la protoboard.' },
+  a2: { contenidos: [4, 5, 6], aprende: 'Varias salidas, constantes con nombre y ciclo for (parpadeo del verde).',
+    nota: 'Buena práctica para relacionar con un sistema real de la comunidad (el semáforo de la esquina) y sus tiempos.' },
+  a3: { contenidos: [0, 4, 6], aprende: 'Entradas digitales: digitalRead, INPUT_PULLUP e if/else.',
+    nota: 'El botón debe cruzar el canal central de la protoboard. Explique que con INPUT_PULLUP presionado = LOW.' },
+  a4: { contenidos: [0, 2, 4], aprende: 'Entrada analógica (analogRead 0–1023), salida PWM (analogWrite 0–255) y map.',
+    nota: 'El LED debe ir en un pin con ~ (aquí el 9). La gráfica PWM de la simulación ayuda a explicar el "prendido una parte del tiempo".' },
+  a5: { contenidos: [0, 4, 6], aprende: 'tone() y noTone(); frecuencia y sonido.',
+    nota: 'Pida silencio y volumen bajo: 15 buzzers a la vez son ruidosos. Con buzzer activo la sirena suena distinto (vea la ficha del banco).' },
+  a6: { contenidos: [2, 3, 4], aprende: 'Divisor de voltaje con LDR, umbral y decisión con if (sistema automático).',
+    nota: 'Relacione con el alumbrado público automático. Cada salón tiene distinta luz: que cada equipo ajuste su UMBRAL con el monitor serie.' },
+  a7: { contenidos: [0, 4, 5], aprende: 'Bibliotecas (#include), objetos (Servo) y ángulos con write.',
+    nota: 'Si varios servos se mueven a la vez, el USB puede quedarse corto: un servo por Arduino.' },
+  a8: { contenidos: [0, 2, 7], aprende: 'Sensor ultrasónico, pulseIn, variables long y float, fórmula con la velocidad del sonido.',
+    nota: 'Compare la medida con una regla real: es una buena actividad de evaluación del instrumento (precisión).' },
+  a9: { contenidos: [4, 5, 6], aprende: 'Tres salidas PWM y una función propia con parámetros: color(r, g, b).',
+    nota: 'Revise si sus LEDs RGB son de cátodo común (la práctica) o de ánodo común: el último paso explica el cambio.' },
+  a10: { contenidos: [4, 6, 1], aprende: 'Varias entradas, else if y una variable para recordar la nota anterior.',
+    nota: 'Puede ligarse con Artes (escala musical). Pregunte qué pasa si se presionan dos teclas: gana la primera del if.' },
+  a11: { contenidos: [0, 2, 3], aprende: 'Transistor como llave (TIP120), diodo de protección y velocidad con PWM.',
+    nota: 'Revise la franja del diodo ANTES de conectar el USB (al revés hace un corto). Si el Arduino se reinicia, use un portapilas de 4 AA para el motor con GND común. Cuidado con la hélice.' },
+  a12: { contenidos: [0, 2, 7], aprende: 'Variables float, conversión lectura → volts → grados, Serial.print con decimales.',
+    nota: 'Se eligió el LM35 por ser el más fácil de conseguir en México. Si un LM35 se calienta al tocarlo, está al revés: desconectar de inmediato.' },
+  a13: { contenidos: [0, 4, 5], aprende: 'Motor paso a paso, biblioteca Stepper, pasos exactos, signo para el sentido y ciclo for.',
+    nota: 'El orden de pines 8, 10, 9, 11 en el código es a propósito (si no, el motor solo vibra). El motor y el driver casi siempre vienen juntos.' },
+  a14: { contenidos: [1, 3, 6], aprende: 'Calibración de un sensor, map con escala invertida, constrain, pantalla OLED por I2C y la macro F().',
+    nota: 'Proyecto que conecta con la comunidad (huertos, plantas del salón). Cuide que el agua no llegue al Arduino ni a la protoboard. Instalar antes las bibliotecas Adafruit SSD1306 y GFX.' },
+  a15: { contenidos: [0, 4, 7], aprende: 'Sensor de fuerza en divisor de voltaje y tres if separados (barra de LEDs).',
+    nota: 'El FSR no es una báscula: sirve para comparar "poco o mucho". No doblar la película junto a las patitas.' },
+  a16: { contenidos: [6, 7, 4], aprende: 'Proyecto integrador: funciones que regresan un valor (return), funciones con parámetros, else if por zonas y tone con duración.',
+    nota: 'Sirve como proyecto de cierre del bloque de Arduino: pida que cada equipo explique un sistema real parecido (sensores de reversa) y proponga una mejora.' },
+  e1: { contenidos: [0, 4, 5], aprende: 'Primer programa en el ESP32: GPIO, LED_BUILTIN (azul) y diferencias con el UNO.',
+    nota: 'Si no sube el programa, mantenga presionado BOOT al empezar a cargar. Use un cable USB de datos (algunos solo cargan).' },
+  e2: { contenidos: [0, 1, 4], aprende: 'Pines táctiles (touchRead) y umbral.',
+    nota: 'El papel aluminio funciona mejor bien pegado y con el cable corto. El umbral cambia según la humedad del ambiente.' },
+  e3: { contenidos: [0, 7, 5], aprende: 'Sensor DHT11 con biblioteca, float, isnan y monitor serie a 115200.',
+    nota: 'Instalar la biblioteca "DHT sensor library" antes de la clase. El DHT11 mide como máximo cada 2 segundos.' },
+  e4: { contenidos: [5, 4, 0], aprende: 'Pantalla OLED por I2C (Wire, Adafruit SSD1306/GFX), coordenadas de pixeles.',
+    nota: 'Algunas OLED traen VCC y GND al revés: que lean las letras de su pantalla.' },
+  e5: { contenidos: [5, 6, 3], aprende: 'WiFi en modo punto de acceso, servidor web y HTML básico.',
+    nota: 'No depende de la red de la escuela: el ESP32 crea su propia red. Cada equipo debe usar un nombre de red distinto.' },
+  e6: { contenidos: [5, 7, 3], aprende: 'WiFi en modo estación (red existente), página que se actualiza sola.',
+    nota: 'Necesita una red de 2.4 GHz sin página de inicio de sesión (la de casa sirve; vea "Preguntas para Edgar" en la bitácora).' },
+  e7: { contenidos: [5, 0, 4], aprende: 'Bluetooth clásico (BluetoothSerial) y lectura de letras.',
+    nota: 'La app Serial Bluetooth Terminal es para Android; no funciona con iPhone. Organice equipos con al menos un Android.' },
+  e8: { contenidos: [0, 4, 2], aprende: 'PWM con el periférico LEDC: frecuencia, resolución y ancho de pulso.',
+    nota: 'Buena para profundizar en qué es PWM. Alimente el servo con 5 V (VIN) y GND común; la señal puede ser de 3.3 V.' },
+  e9: { contenidos: [0, 3, 7], aprende: 'Lector RFID por SPI (MFRC522), UID de la tarjeta y comparación.',
+    nota: 'El RC522 es de 3.3 V: con 5 V se daña. Abre la discusión sobre usos reales (control de acceso, transporte) y privacidad.' },
+};
