@@ -361,7 +361,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: Chromium a 390 px y 1366 px, capturas de los 6 pasos y tocando; sin errores; regresión de todas las páginas.
 - Sigue: S18, E3. Temperatura y humedad con DHT11.
 
-### 2026-12-07 06:56 (hora de Ciudad de México) — S18. E3. Temperatura y humedad con DHT11
+### 2026-12-07 06:52 (hora de Ciudad de México) — S18. E3. Temperatura y humedad con DHT11
 
 - Nuevo modelo 3D `M.dht11Modulo()`: módulo DHT11 de 3 pines (S, +, −) con el sensor azul de rejilla, de pie como el HC-SR04.
 - `practicas/e3.html` con `js/practicas/e3.js`: ESP32 como en E1, módulo en j20–j22 con la rejilla hacia afuera;
