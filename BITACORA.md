@@ -192,3 +192,16 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   elegir el orden (rojo, amarillo, verde).
 - Verificación: Chromium a 390 px y 1366 px, capturas de los 7 pasos y de la simulación, sin errores en consola. A1 sigue bien.
 - Sigue: S9, A3. Botón que enciende un LED.
+
+### 2026-12-07 03:22 (hora de Ciudad de México) — S9. A3. Botón que enciende un LED
+
+- `practicas/a3.html` con `js/practicas/a3.js`: el LED de A1 en el pin 13 y un botón que cruza el canal (pin 2 en a20 y
+  GND de abajo en j22). Uso **INPUT_PULLUP** (sin resistencia extra) y lo explico: suelto lee HIGH, presionado lee LOW.
+  El código introduce variables (`int estado = digitalRead(BOTON);`), **if/else**, la diferencia entre = y == y el
+  **monitor serie** (`Serial.begin(9600)` y `Serial.println`). 7 pasos de armado.
+- Simulación: botón que se mantiene presionado con el dedo o el ratón; el LED y el LED "L" se encienden, el pin 2 lee LOW
+  y el monitor serie escribe "Presionado"/"Suelto".
+- Preguntas: qué lee con INPUT_PULLUP al presionar, para qué sirve if/else, = contra ==. Reto: convertir el botón en
+  interruptor (con pista de detección del cambio y antirrebote).
+- `codigos/arduino/a3_boton_led.ino` compila. Probado a 390 px y 1366 px sin errores.
+- Sigue: S10, A4. Potenciómetro que controla el brillo de un LED.

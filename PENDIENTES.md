@@ -19,7 +19,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 
 - [x] **S7. A1. Encender y apagar un LED**
 - [x] **S8. A2. Semáforo**
-- [ ] **S9. A3. Botón que enciende un LED**
+- [x] **S9. A3. Botón que enciende un LED**
 - [ ] **S10. A4. Potenciómetro que controla el brillo de un LED**
 - [ ] **S11. A5. Alarma con buzzer**
 - [ ] **S12. A6. Luz automática con LDR**
