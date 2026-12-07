@@ -1197,8 +1197,59 @@ export function pila9v() {
   return g;
 }
 
+// ==========================================================
+// Sensor DHT11 en módulo de 3 pines (trae su resistencia de 10 kΩ)
+// ==========================================================
+/**
+ * De pie, con la rejilla azul hacia +Z (como el HC-SR04).
+ * Pines (de izquierda a derecha, vistos de frente): S (datos), + (VCC) y − (GND).
+ */
+export function dht11Modulo() {
+  const g = new THREE.Group();
+  const yPcb = 7.5;
+  // Placa (PCB) con letras.
+  const { c, ctx } = lienzoMM(22, 16, 24);
+  ctx.fillStyle = '#1d5fa8'; ctx.fillRect(0, 0, 22, 16);
+  texto(ctx, 'S', 11 - 2.54, 14.6, 1.6, '#fff');
+  texto(ctx, '+', 11, 14.6, 1.8, '#fff');
+  texto(ctx, '−', 11 + 2.54, 14.6, 1.8, '#fff');
+  texto(ctx, 'DHT11', 18.2, 2.2, 1.3, '#fff');
+  const canto = new THREE.MeshStandardMaterial({ color: 0x174d88, roughness: 0.7 });
+  const frente = new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.6 });
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(22 * MM, 16 * MM, 1.6 * MM), [canto, canto, canto, canto, frente, canto]);
+  pcb.position.y = (yPcb + 8) * MM;
+  g.add(pcb);
+
+  // Sensor azul claro con rejilla de ventanitas.
+  const { c: c2, ctx: ctx2 } = lienzoMM(12, 15.5, 24);
+  ctx2.fillStyle = '#4fa3e0'; ctx2.fillRect(0, 0, 12, 15.5);
+  ctx2.fillStyle = '#1b3f66';
+  for (let fila = 0; fila < 6; fila++) {
+    for (let col = 0; col < 4; col++) ctx2.fillRect(1.6 + col * 2.4, 1.6 + fila * 2.2, 1.5, 1.3);
+  }
+  const azul = new THREE.MeshStandardMaterial({ color: 0x4fa3e0, roughness: 0.55 });
+  const cara = new THREE.MeshStandardMaterial({ map: texturaDe(c2), roughness: 0.55 });
+  const sensor = new THREE.Mesh(new THREE.BoxGeometry(12 * MM, 15.5 * MM, 5.5 * MM), [azul, azul, azul, azul, cara, azul]);
+  sensor.position.set(-3.5 * MM, (yPcb + 7.5) * MM, (0.8 + 2.75) * MM);
+  g.add(sensor);
+  // LED de encendido y la resistencia de 10 kΩ (pequeñitos, de adorno).
+  g.add(caja(1.6, 0.8, 0.8, new THREE.MeshStandardMaterial({ color: 0xffeeee, emissive: 0xff2a1a, emissiveIntensity: 1 }), 6.5, yPcb + 12.5, 1.2));
+  g.add(caja(2, 1.2, 0.8, MAT.plasticoNegro, 6.5, yPcb + 9, 1.2));
+
+  // Tira de 3 pines hacia abajo.
+  g.add(caja(7.62, 2.5, 2.5, MAT.plasticoNegro, 0, yPcb - 1.25, -2.1));
+  const lista = [];
+  for (let i = 0; i < 3; i++) lista.push(pata(yPcb + 2, (i - 1) * 2.54, -2.1, 0.64));
+  g.add(cajasUnidas(lista, MAT.dorado));
+
+  const pines = {};
+  ['S', 'VCC', 'GND'].forEach((n, i) => { pines[n] = new THREE.Vector3((i - 1) * 2.54 * MM, 0, -2.1 * MM); });
+  g.userData = { nombre: 'Sensor DHT11 (módulo)', pines };
+  return g;
+}
+
 /** Catálogo de todos los modelos (útil para el banco de componentes). */
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
-  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v,
+  sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo,
 };

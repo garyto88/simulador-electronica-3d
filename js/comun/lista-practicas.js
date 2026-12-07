@@ -17,7 +17,7 @@ export const PRACTICAS = {
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },
     { id: 'e2', numero: 'E2', titulo: 'Sensor táctil', resumen: 'Enciende un LED tocando un pin con el dedo.', listo: true },
-    { id: 'e3', numero: 'E3', titulo: 'Temperatura y humedad con DHT11', resumen: 'Lee el sensor y muestra los datos en el monitor serie.', listo: false },
+    { id: 'e3', numero: 'E3', titulo: 'Temperatura y humedad con DHT11', resumen: 'Lee el sensor y muestra los datos en el monitor serie.', listo: true },
     { id: 'e4', numero: 'E4', titulo: 'Pantalla OLED', resumen: 'Escribe texto y la lectura del sensor en una pantallita.', listo: false },
     { id: 'e5', numero: 'E5', titulo: 'Control por WiFi', resumen: 'Una página en tu celular que enciende y apaga un LED.', listo: false },
     { id: 'e6', numero: 'E6', titulo: 'Estación del clima por WiFi', resumen: 'Temperatura y humedad en una página web.', listo: false },

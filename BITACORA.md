@@ -7,6 +7,8 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - ¿Tus alumnos usan la placa ESP32 DevKit de **30 pines** o la de **38 pines**? El modelo 3D es de 30 pines (cabe en la protoboard dejando una fila libre a cada lado).
 - Ley de Ohm: el LED se "quema" con más de 40 mA y avisa desde 20 mA (valores típicos de un LED rojo de 5 mm). ¿Te parecen bien esos límites para tu clase?
 - Banco de componentes: ¿el buzzer de tus kits es **activo** o **pasivo**? La ficha explica los dos; si todos son de un tipo, conviene simplificarla.
+- Práctica E3: ¿tu DHT11 viene en **plaquita de 3 pines** (S, +, −) o es el sensor solo de **4 patitas**? La práctica usa el
+  de plaquita y explica en un paso qué cambiar si es el de 4 patitas (resistencia de 10 kΩ entre DATA y 3V3).
 
 ## Entradas
 
@@ -358,3 +360,22 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - `codigos/esp32/e2_sensor_tactil.ino` **compila** con el núcleo esp32 4.0.0.
 - Verificación: Chromium a 390 px y 1366 px, capturas de los 6 pasos y tocando; sin errores; regresión de todas las páginas.
 - Sigue: S18, E3. Temperatura y humedad con DHT11.
+
+### 2026-12-07 06:56 (hora de Ciudad de México) — S18. E3. Temperatura y humedad con DHT11
+
+- Nuevo modelo 3D `M.dht11Modulo()`: módulo DHT11 de 3 pines (S, +, −) con el sensor azul de rejilla, de pie como el HC-SR04.
+- `practicas/e3.html` con `js/practicas/e3.js`: ESP32 como en E1, módulo en j20–j22 con la rejilla hacia afuera;
+  3V3 (j2) → g21, GND (j3) → h22 y GPIO 4 (j6) → f20. 6 pasos; el último explica cómo instalar "DHT sensor library"
+  de Adafruit (con "Adafruit Unified Sensor"). El paso 2 explica qué hacer si el sensor es de 4 patitas.
+  El código introduce **#include <DHT.h>**, el objeto `DHT dht(4, DHT11)`, `readHumidity`/`readTemperature`,
+  **isnan**, el operador **||** y **return** dentro del loop. Preguntas: por qué esperar 2 s, qué revisar si dice que
+  no se pudo leer, qué guarda float. Reto: alarma de calor con el LED azul.
+- Simulación: deslizadores de temperatura (0–50 °C) y humedad (20–90 %, el rango del DHT11, que entrega enteros) y un botón
+  para **desconectar el cable de datos** (el cable verde desaparece y el monitor serie muestra el mensaje de error).
+- Plantilla: `A.sensor(nombre)` para sensores que se leen con biblioteca (la simulación contesta con `leerSensor`) y
+  `simulacion.textoPin` para describir un pin a la medida.
+- `codigos/esp32/e3_dht11_monitor.ino` **compila** (DHT sensor library 1.4.7, núcleo esp32 4.0.0).
+- Verificación: Chromium a 390 px y 1366 px; lecturas 24 °C/55 % y 35 °C/80 %, y el mensaje de error con el cable
+  desconectado; sin errores en consola; regresión de todas las páginas.
+- Pendiente para después: agregar el DHT11 al banco de componentes (necesita foto con licencia libre verificada).
+- Sigue: S19, E4. Pantalla OLED.

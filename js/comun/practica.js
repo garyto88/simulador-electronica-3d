@@ -16,6 +16,8 @@
 //       controles: [{ tipo: 'boton' | 'deslizador', id, etiqueta, min, max, valor, formato(v), alCambiar(v, piezas, visor) }],
 //       leerDigital(pin, estado), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),
 //       (ESP32) leerTactil(pin, estado), analogicos: [34, ...], tactiles: [4, ...]  // cómo mostrar esos pines
+//       leerSensor(nombre, estado)                   // sensores con biblioteca (A.sensor('temperatura'))
+//       textoPin(pin, estado, arduino) → texto       // (opcional) cómo describir un pin en la lista
 //       reiniciar(piezas),                           // dejar el 3D como al principio
 //       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
 //       explicacion: 'qué debe pasar',
@@ -353,6 +355,9 @@ export function iniciarPractica(def, op = {}) {
   let idCuadro = 0;
 
   function textoPin(pin) {
+    // La práctica puede describir un pin a su manera (por ejemplo, el sensor DHT11).
+    const propio = sim.textoPin && sim.textoPin(Number(pin), estado, arduino);
+    if (propio) return propio;
     const v = estadoPines[pin];
     const modo = arduino?.pines[pin]?.modo;
     // Entradas: se muestra lo que lee el Arduino en este momento.
@@ -389,6 +394,7 @@ export function iniciarPractica(def, op = {}) {
       programa: def.programa,
       placa: def.placa,
       leerTactil: (pin) => (sim.leerTactil ? sim.leerTactil(pin, estado) : 60),
+      leerSensor: (nombre) => (sim.leerSensor ? sim.leerSensor(nombre, estado) : NaN),
       alCambiarPin(pin, valor, tipo) {
         estadoPines[pin] = { valor, tipo };
         if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estado);

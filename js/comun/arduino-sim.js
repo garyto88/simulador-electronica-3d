@@ -31,6 +31,7 @@ export const LOW = 0;
  * @param {(texto) => void} [op.alImprimir]
  * @param {'arduino'|'esp32'} [op.placa='arduino']  en ESP32: LED_BUILTIN = 2, analogRead de 0 a 4095 y touchRead
  * @param {(pin) => number} [op.leerTactil]  (ESP32) valor de touchRead: baja cuando se toca
+ * @param {(nombre) => any} [op.leerSensor]  valor de un sensor con biblioteca (ver A.sensor)
  */
 export function crearArduino(op) {
   const pines = {};        // pin → { modo, valor }
@@ -78,6 +79,11 @@ export function crearArduino(op) {
       const v = op.leerAnalogico ? op.leerAnalogico(pin) : 0;
       return Math.max(0, Math.min(MAX_ADC, Math.round(v)));
     },
+    /**
+     * Sensores que en el Arduino se leen con una biblioteca (DHT11, RFID…): la práctica pregunta
+     * su valor con A.sensor('temperatura') y la simulación lo contesta (NaN = no se pudo leer).
+     */
+    sensor(nombre) { return op.leerSensor ? op.leerSensor(nombre) : NaN; },
     /** (ESP32) Lectura táctil: un número que baja cuando un dedo toca el pin. */
     touchRead(pin) { return Math.max(0, Math.round(op.leerTactil ? op.leerTactil(pin) : 60)); },
     tone(pin, frecuencia) { avisar(pin, frecuencia, 'tono'); },
