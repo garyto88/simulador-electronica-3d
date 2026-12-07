@@ -64,6 +64,12 @@ export function crearArduino(op) {
   const entradaBt = [];    // letras que mandó el celular y el programa todavía no lee
 
   const avisar = (pin, valor, tipo) => op.alCambiarPin && op.alCambiarPin(pin, valor, tipo);
+  const finTono = {};      // pin → reloj en que se calla un tone() con duración
+  function revisarTonos() {
+    Object.keys(finTono).forEach((pin) => {
+      if (reloj >= finTono[pin]) { delete finTono[pin]; avisar(Number(pin), 0, 'tono'); }
+    });
+  }
 
   const esp32 = op.placa === 'esp32';
   const MAX_ADC = esp32 ? 4095 : 1023;
@@ -122,8 +128,12 @@ export function crearArduino(op) {
     oled: op.oled || null,
     /** (ESP32) Lectura táctil: un número que baja cuando un dedo toca el pin. */
     touchRead(pin) { return Math.max(0, Math.round(op.leerTactil ? op.leerTactil(pin) : 60)); },
-    tone(pin, frecuencia) { avisar(pin, frecuencia, 'tono'); },
-    noTone(pin) { avisar(pin, 0, 'tono'); },
+    /** tone(pin, Hz) suena hasta noTone; tone(pin, Hz, ms) suena esos milisegundos y se calla solo (como el real). */
+    tone(pin, frecuencia, duracion) {
+      if (duracion > 0) finTono[pin] = reloj + duracion; else delete finTono[pin];
+      avisar(pin, frecuencia, 'tono');
+    },
+    noTone(pin) { delete finTono[pin]; avisar(pin, 0, 'tono'); },
     pulseIn(pin, nivel) { return op.pulseIn ? op.pulseIn(pin, nivel) : 0; },
     delayMicroseconds() { /* en la simulación no se nota */ },
     /** Úsalo con yield: `yield A.delay(500)` */
@@ -296,6 +306,7 @@ export function crearArduino(op) {
         if (espera > 0) {
           const t = Math.min(espera, restante);
           espera -= t; restante -= t; reloj += t;
+          revisarTonos();
           continue;
         }
         if (!generador) siguienteGenerador();

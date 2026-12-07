@@ -728,3 +728,27 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   120 g → 244 (verde); 417 g → 500 (verde y amarillo); 2 kg → 813 (los tres). Sin errores en consola ni
   desplazamiento horizontal; regresión de las 31 páginas sin errores.
 - Sigue: S37. A16. Proyecto integrador (alarma de estacionamiento).
+
+### 2026-12-07 16:31 (hora de Ciudad de México) — S37. A16. Proyecto integrador: alarma de estacionamiento
+
+- Habilidades: `verification-before-completion`.
+- `practicas/a16.html` con `js/practicas/a16.js`: semáforo de LEDs (verde 5, amarillo 6, rojo 7, como en A2 pero más
+  juntos), buzzer con 220 Ω en la mitad de enfrente (pin 8 → f8, resistencia j8–j12, buzzer + g12 / − g15) y el HC-SR04
+  en j20–j23 como en A8 (TRIG 9, ECHO 10). Usa los tres GND del UNO. 9 pasos; tiempo sugerido 2 sesiones.
+- Código: función que **regresa un valor** (`float medirDistancia()` con `return` y `pulseIn` con límite de 30 ms;
+  sin eco regresa 400 cm), función con parámetros `semaforo(verde, amarillo, rojo)`, y `else if` por zonas:
+  más de 30 cm verde y silencio; 15–30 amarillo con pitido de 100 ms cada medio segundo; 5–15 rojo con pitidos rápidos;
+  5 cm o menos pitido continuo. Preguntas: qué hace a 20 cm, qué hace return, tone con y sin duración.
+  Reto: pitidos que se aceleran poco a poco con `map` (la variante también compila).
+- Simulador: `tone(pin, Hz, ms)` ahora se calla solo después de esos milisegundos (antes ignoraba la duración).
+  A5 y A10 no cambian (usan tone sin duración).
+- Reutilicé la regla, la caja y el pulso de A8: los pasé a una función `escenaDistancia()` exportada desde
+  `js/practicas/a8.js` (A8 se ve y funciona igual; probado: 25 cm → LED "L" apagado, 8 cm → prendido).
+- Vista al simular: desde atrás del circuito (como si fueras en el coche) para ver al mismo tiempo los LEDs y la caja.
+  El circuito se ve pequeño en celular; se puede acercar con los dedos.
+- `codigos/arduino/a16_alarma_estacionamiento.ino` **compila** (UNO, `--warnings all` sin advertencias).
+- Verificación: Chromium a 390 px y 1366 px: 9 pasos; 40 cm → verde y silencio; 20 cm → amarillo y pitidos cortos
+  (el buzzer cambia varias veces entre tono y silencio en 1.5 s); 10 cm → rojo y pitidos más seguidos; 3 cm → rojo y
+  tono continuo de 1500 Hz. Sin errores en consola ni desplazamiento horizontal; regresión de las 32 páginas sin errores.
+- Con esto quedan hechas todas las prácticas nuevas (S28–S37).
+- Sigue: S25. Retos (modo examen).

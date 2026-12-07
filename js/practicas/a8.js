@@ -43,6 +43,71 @@ function regla(THREE, MM, largoCm) {
   return malla;
 }
 
+/**
+ * Regla, caja de cartón y pulso de ultrasonido frente a un sensor HC-SR04 ya colocado.
+ * (También la usa la práctica A16.) `largoCm`: largo de la regla, un poco más que el máximo del deslizador.
+ * Regresa { regla, obstaculo, pulso }: obstaculo.userData.setDistancia(cm) y pulso.userData.lanzar()/apagar().
+ */
+export function escenaDistancia({ THREE, MM, sensor, largoCm = 45 }) {
+  // Frente de los "ojos" (de ahí se mide la distancia) y altura de su centro.
+  const xSensor = sensor.position.x;
+  const zFrente = sensor.position.z + 12.8 * MM;
+  const yOjos = sensor.position.y + 17 * MM;
+
+  const reglaCm = regla(THREE, MM, largoCm);
+  reglaCm.position.set(xSensor, 0.3 * MM, zFrente + ((largoCm + 0.5) * 10 * MM) / 2 - 1 * MM);
+
+  // Caja de cartón: su cara de atrás es la que "ve" el sensor.
+  const obstaculo = new THREE.Group();
+  const carton = new THREE.MeshStandardMaterial({ color: 0xc8a06a, roughness: 0.9 });
+  const caja = new THREE.Mesh(new THREE.BoxGeometry(70 * MM, 50 * MM, 30 * MM), carton);
+  caja.position.set(0, 25 * MM, 15 * MM);
+  const cinta = new THREE.Mesh(new THREE.BoxGeometry(70.4 * MM, 50.4 * MM, 5 * MM),
+    new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.6 }));
+  cinta.position.copy(caja.position);
+  obstaculo.add(caja, cinta);
+  obstaculo.position.set(xSensor, 0, zFrente + 20 * 10 * MM);
+  obstaculo.userData = {
+    nombre: 'Caja',
+    /** Pone la cara de la caja a `cm` centímetros del sensor. */
+    setDistancia(cm) { obstaculo.position.z = zFrente + cm * 10 * MM; },
+  };
+
+  // Pulso de ultrasonido (ilustrativo, en cámara lenta): un aro azul sale y un aro naranja (el eco) regresa.
+  const pulso = new THREE.Mesh(new THREE.TorusGeometry(9 * MM, 1 * MM, 8, 40),
+    new THREE.MeshBasicMaterial({ color: 0x2f6bff, transparent: true, opacity: 0.8, depthWrite: false }));
+  pulso.visible = false;
+  pulso.position.set(xSensor, yOjos, zFrente);
+  // Va dentro de un grupo: el visor muestra u oculta las piezas por paso y el aro solo debe verse durante un pulso.
+  const ultrasonido = new THREE.Group();
+  ultrasonido.add(pulso);
+  const azul = new THREE.Color(0x2f6bff), naranja = new THREE.Color(0xf07d12);
+  let fase = -1; // -1 = sin pulso; de 0 a 1 = ida y vuelta
+  let duracion = 0.3;
+  ultrasonido.userData = {
+    nombre: 'Ultrasonido',
+    /** Lanza un pulso (si el anterior no ha regresado, se espera: así siempre se ve el eco). */
+    lanzar() {
+      if (fase >= 0) return;
+      fase = 0; duracion = 0.12 + (obstaculo.position.z - zFrente) * 0.9;
+    },
+    apagar() { fase = -1; pulso.visible = false; },
+    actualizar(dt) {
+      if (fase < 0) return;
+      fase += dt / duracion;
+      if (fase >= 1) { ultrasonido.userData.apagar(); return; }
+      const ida = fase < 0.5;
+      const f = ida ? fase * 2 : (1 - fase) * 2; // 0 junto al sensor, 1 en la caja
+      pulso.visible = true;
+      pulso.position.z = zFrente + f * (obstaculo.position.z - zFrente);
+      pulso.scale.setScalar(1 + f * 1.5);
+      pulso.material.color.copy(ida ? azul : naranja);
+    },
+  };
+
+  return { regla: reglaCm, obstaculo, pulso: ultrasonido };
+}
+
 export default {
   id: 'a8',
   placa: 'arduino',
@@ -69,62 +134,7 @@ export default {
 
     const sensor = M.sensorUltrasonico();
     M.colocarEn(sensor, 'VCC', hoyo('j', 20), 3 * MM);
-    // Frente de los "ojos" (de ahí se mide la distancia) y altura de su centro.
-    const xSensor = sensor.position.x;
-    const zFrente = sensor.position.z + 12.8 * MM;
-    const yOjos = sensor.position.y + 17 * MM;
-
-    const LARGO_REGLA = 45; // un poco más que el máximo del deslizador (40 cm) para que la caja quepa en la vista
-    const reglaCm = regla(THREE, MM, LARGO_REGLA);
-    reglaCm.position.set(xSensor, 0.3 * MM, zFrente + ((LARGO_REGLA + 0.5) * 10 * MM) / 2 - 1 * MM);
-
-    // Caja de cartón: su cara de atrás es la que "ve" el sensor.
-    const obstaculo = new THREE.Group();
-    const carton = new THREE.MeshStandardMaterial({ color: 0xc8a06a, roughness: 0.9 });
-    const caja = new THREE.Mesh(new THREE.BoxGeometry(70 * MM, 50 * MM, 30 * MM), carton);
-    caja.position.set(0, 25 * MM, 15 * MM);
-    const cinta = new THREE.Mesh(new THREE.BoxGeometry(70.4 * MM, 50.4 * MM, 5 * MM),
-      new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.6 }));
-    cinta.position.copy(caja.position);
-    obstaculo.add(caja, cinta);
-    obstaculo.position.set(xSensor, 0, zFrente + 20 * 10 * MM);
-    obstaculo.userData = {
-      nombre: 'Caja',
-      /** Pone la cara de la caja a `cm` centímetros del sensor. */
-      setDistancia(cm) { obstaculo.position.z = zFrente + cm * 10 * MM; },
-    };
-
-    // Pulso de ultrasonido (ilustrativo, en cámara lenta): un aro azul sale y un aro naranja (el eco) regresa.
-    const pulso = new THREE.Mesh(new THREE.TorusGeometry(9 * MM, 1 * MM, 8, 40),
-      new THREE.MeshBasicMaterial({ color: 0x2f6bff, transparent: true, opacity: 0.8, depthWrite: false }));
-    pulso.visible = false;
-    pulso.position.set(xSensor, yOjos, zFrente);
-    // Va dentro de un grupo: el visor muestra u oculta las piezas por paso y el aro solo debe verse durante un pulso.
-    const ultrasonido = new THREE.Group();
-    ultrasonido.add(pulso);
-    const azul = new THREE.Color(0x2f6bff), naranja = new THREE.Color(0xf07d12);
-    let fase = -1; // -1 = sin pulso; de 0 a 1 = ida y vuelta
-    let duracion = 0.3;
-    ultrasonido.userData = {
-      nombre: 'Ultrasonido',
-      /** Lanza un pulso (si el anterior no ha regresado, se espera: así siempre se ve el eco). */
-      lanzar() {
-        if (fase >= 0) return;
-        fase = 0; duracion = 0.12 + (obstaculo.position.z - zFrente) * 0.9;
-      },
-      apagar() { fase = -1; pulso.visible = false; },
-      actualizar(dt) {
-        if (fase < 0) return;
-        fase += dt / duracion;
-        if (fase >= 1) { ultrasonido.userData.apagar(); return; }
-        const ida = fase < 0.5;
-        const f = ida ? fase * 2 : (1 - fase) * 2; // 0 junto al sensor, 1 en la caja
-        pulso.visible = true;
-        pulso.position.z = zFrente + f * (obstaculo.position.z - zFrente);
-        pulso.scale.setScalar(1 + f * 1.5);
-        pulso.material.color.copy(ida ? azul : naranja);
-      },
-    };
+    const { regla: reglaCm, obstaculo, pulso: ultrasonido } = escenaDistancia({ THREE, MM, sensor, largoCm: 45 });
 
     return {
       uno, pb, sensor, regla: reglaCm, obstaculo, pulso: ultrasonido,
