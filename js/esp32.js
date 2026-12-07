@@ -5,6 +5,7 @@
 // ==========================================================
 import { iniciarModoProyector } from './comun/ui.js';
 import { PRACTICAS } from './comun/lista-practicas.js';
+import { seccionTerminado, leerAvance, marcarTarjeta } from './comun/avance.js';
 import { GRUPOS, PINES, nombreCorto, COMPARACION, INSTALACION, PROBLEMAS } from './esp32-datos.js';
 
 iniciarModoProyector(document.getElementById('boton-proyector'));
@@ -101,3 +102,15 @@ PRACTICAS.esp32.forEach((p) => {
   el('span', {}, el('h3', {}, p.titulo), el('p', {}, p.resumen), p.listo ? null : el('span', { class: 'etiqueta' }, 'En construcción')));
   lista.append(el('li', {}, tarjeta));
 });
+
+// ---------- Avance ----------
+// "Conoce el ESP32" se marca al final de la sección 3; cada práctica terminada lleva ✔ en su tarjeta.
+document.querySelector('[aria-labelledby="t-practicas"]').before(seccionTerminado('mod-esp32', 'módulo'));
+function pintarAvance() {
+  const a = leerAvance();
+  lista.querySelectorAll('.tarjeta-practica').forEach((t, i) => {
+    marcarTarjeta(t, a.has(PRACTICAS.esp32[i].id));
+  });
+}
+window.addEventListener('avance-cambio', pintarAvance);
+pintarAvance();

@@ -168,3 +168,8 @@ import('./banco3d.js')
     aviso.textContent = 'No se pudo cargar el modelo 3D (revisa tu conexión a internet). La ficha y la foto siguen disponibles.';
     $('escena-banco').append(aviso);
   });
+
+// ---------- Avance: marcar el módulo como terminado ----------
+import { seccionTerminado } from './comun/avance.js';
+
+document.querySelector('main').append(seccionTerminado('mod-banco', 'módulo'));

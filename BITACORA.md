@@ -525,3 +525,23 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   libre verificada).
 - Con esto quedan todas las prácticas de ESP32 (E1–E9). Sigue: S28 (contador de avance) según el orden nuevo de
   PENDIENTES.md (las secciones nuevas S28–S37 van antes del Cierre S25–S27).
+
+### 2026-12-07 11:38 (hora de Ciudad de México) — S28. Contador de avance
+
+- Habilidades: `verification-before-completion`.
+- Nuevo `js/comun/avance.js`: guarda en `localStorage` (clave `sim3d-avance`, todo dentro de try/catch; si el navegador
+  no deja guardar, funciona en memoria mientras la página esté abierta) qué módulos y prácticas terminó el alumno.
+  Cuentan 22: 5 módulos (banco, protoboard, código de colores, ley de Ohm y "Conoce el ESP32") y las 17 prácticas
+  listas (A1–A8 y E1–E9). Las prácticas nuevas que se marquen `listo: true` se suman solas.
+- Cada práctica tiene al final de "Preguntas" el botón **Marcar práctica como terminada** (se puede desmarcar) y, ya
+  marcada, una etiqueta "✔ Terminada" junto al título. Los 4 módulos y la sección "Conoce el ESP32" tienen su botón al final.
+- Menú principal: panel **"Tu avance"** con "X de 22 módulos y prácticas terminados", barra de progreso (con
+  role=progressbar) y botón "Borrar mi avance" (pide confirmación). Las tarjetas dicen "✔ Terminada" o "3 de 10 terminadas".
+  En arduino.html y esp32.html, las prácticas terminadas llevan "✔ Terminada" y su número en verde.
+- Se actualiza si se cambia en otra pestaña y al regresar con el botón "atrás".
+- Verificación: Chromium a 390 px y 1366 px: marqué A1, E1, E2, banco y Conoce el ESP32 → el menú dice 5 de 22, las
+  tarjetas y listas muestran sus marcas; "Borrar mi avance" deja 0 de 22. Probé también con localStorage bloqueado
+  (sin errores). Sin errores en consola ni desplazamiento horizontal; regresión de las 25 páginas.
+- Decisión: marcar es manual (botón), no automático al contestar, para que el alumno decida cuándo terminó
+  (armar, programar y contestar). Si Edgar prefiere que se marque solo al contestar las 3 preguntas, es un cambio pequeño.
+- Sigue: S29. Pestañas en cada componente del banco y de "Conoce el ESP32".

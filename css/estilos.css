@@ -766,3 +766,24 @@ a.tarjeta:hover { border-color: var(--color-principal); }
 .bt-rapidos .cel-btn { flex: 1; }
 .bt-escribir { border-bottom: 0; border-top: 1px solid #d5dde7; }
 .bt-abrir { width: 100%; margin-top: 14px; }
+
+/* ---------- Avance del alumno ---------- */
+.panel-avance { margin: 20px 0 8px; padding: 14px 16px; border-radius: var(--radio); background: var(--color-superficie);
+  border: 1px solid var(--color-borde); box-shadow: var(--sombra); }
+.panel-avance h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.panel-avance .avance-texto { margin: 0 0 8px; }
+.barra-avance { height: 14px; border-radius: 7px; background: #e3e9f1; overflow: hidden; }
+.barra-avance span { display: block; height: 100%; width: 0; background: var(--color-principal); border-radius: 7px; transition: width 0.4s ease; }
+.panel-avance .nota { margin: 8px 0; font-size: 0.9rem; }
+.boton-chico { min-height: 40px; padding: 4px 12px; font-size: 0.9rem; }
+.chip-terminada { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; background: #e6f4ea;
+  color: #14632b; font-size: 0.85rem; font-weight: 700; }
+h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9rem; }
+.tarjeta .chip-terminada { display: table; }
+.tarjeta.terminada { border-color: #1f9a3a; }
+.tarjeta-practica.terminada .numero-practica { background: #1f9a3a; }
+.avance-final { margin: 18px 0 8px; padding: 12px 16px; border-radius: 12px; background: #eef6f1; border: 1px dashed #1f9a3a; }
+.avance-final p { margin: 0 0 8px; }
+.boton.boton-terminado[aria-pressed="true"] { background: #1f9a3a; border-color: #1f9a3a; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .barra-avance span { transition: none; } }
+.chip-terminada[hidden] { display: none; }

@@ -134,3 +134,8 @@ import('./ohm3d.js')
     aviso.textContent = 'No se pudo cargar el circuito 3D (revisa tu conexión). El multímetro y las cuentas funcionan igual.';
     $('escena-ohm').append(aviso);
   });
+
+// ---------- Avance: marcar el módulo como terminado ----------
+import { seccionTerminado } from './comun/avance.js';
+
+document.querySelector('main').append(seccionTerminado('mod-ohm', 'módulo'));

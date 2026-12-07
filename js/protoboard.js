@@ -155,3 +155,8 @@ import('./protoboard3d.js')
     aviso.textContent = 'No se pudo cargar la protoboard 3D (revisa tu conexión). El ejercicio sí funciona con los nombres de los agujeros.';
     $('escena-protoboard').append(aviso);
   });
+
+// ---------- Avance: marcar el módulo como terminado ----------
+import { seccionTerminado } from './comun/avance.js';
+
+document.querySelector('main').append(seccionTerminado('mod-protoboard', 'módulo'));

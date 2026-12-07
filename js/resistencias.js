@@ -193,3 +193,8 @@ import('./resistencias3d.js')
     aviso.textContent = 'No se pudo cargar la resistencia 3D (revisa tu conexión). Las bandas de abajo funcionan igual.';
     $('escena-resistencia').append(aviso);
   });
+
+// ---------- Avance: marcar el módulo como terminado ----------
+import { seccionTerminado } from './comun/avance.js';
+
+document.querySelector('main').append(seccionTerminado('mod-resistencias', 'módulo'));

@@ -41,6 +41,7 @@ import { crearOled } from './oled-sim.js';
 import { crearCelular } from './celular-sim.js';
 import { crearCelularBT } from './celular-bt.js';
 import { FICHAS } from './fichas.js';
+import { seccionTerminado, estaTerminado } from './avance.js';
 
 const PESTANAS = [
   ['armar', 'Armar'],
@@ -116,8 +117,13 @@ export function iniciarPractica(def, op = {}) {
   // ---------- Encabezado ----------
   const encabezado = el('header', { class: 'practica-encabezado' },
     el('p', { class: 'practica-numero' }, `Práctica ${def.numero} · ${def.placa === 'esp32' ? 'ESP32' : 'Arduino UNO'}${def.tiempo ? ` · ${def.tiempo}` : ''}`),
-    el('h1', {}, def.titulo),
+    el('h1', {}, def.titulo, def.id !== 'ejemplo' ? el('span', { class: 'chip-terminada', hidden: !estaTerminado(def.id) }, '✔ Terminada') : null),
     el('p', { class: 'objetivo' }, el('strong', {}, 'Objetivo: '), def.objetivo));
+
+  window.addEventListener('avance-cambio', () => {
+    const chip = encabezado.querySelector('.chip-terminada');
+    if (chip) chip.hidden = !estaTerminado(def.id);
+  });
 
   // ---------- Material ----------
   const material = el('section', { class: 'material', 'aria-labelledby': 'titulo-material' },
@@ -552,6 +558,8 @@ export function iniciarPractica(def, op = {}) {
       el('h3', {}, '🏆 Reto extra'),
       el('p', {}, def.reto.texto),
       def.reto.pista ? el('details', {}, el('summary', {}, 'Ver una pista'), el('p', {}, def.reto.pista)) : null) : null,
+    // Avance del alumno (la práctica de ejemplo no cuenta).
+    def.id !== 'ejemplo' ? seccionTerminado(def.id, 'práctica') : null,
   ].filter(Boolean));
 
   // ---------- Armar la página ----------

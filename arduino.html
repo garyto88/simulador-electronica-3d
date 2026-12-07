@@ -38,6 +38,7 @@
   <script type="module">
     import { PRACTICAS } from './js/comun/lista-practicas.js';
     import { iniciarModoProyector } from './js/comun/ui.js';
+    import { leerAvance, marcarTarjeta } from './js/comun/avance.js';
     iniciarModoProyector(document.getElementById('boton-proyector'));
     const lista = document.getElementById('lista');
     PRACTICAS.arduino.forEach((p) => {
@@ -58,6 +59,13 @@
       li.append(el);
       lista.append(li);
     });
+    // Avance: ✔ en las prácticas terminadas (se guarda en este dispositivo).
+    function pintarAvance() {
+      const a = leerAvance();
+      lista.querySelectorAll('.tarjeta-practica').forEach((t, i) => marcarTarjeta(t, a.has(PRACTICAS.arduino[i].id)));
+    }
+    window.addEventListener('avance-cambio', pintarAvance);
+    pintarAvance();
   </script>
 </body>
 </html>
