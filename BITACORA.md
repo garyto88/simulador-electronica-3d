@@ -91,3 +91,24 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   En Chromium a 390 px y 1366 px: tocar agujeros, ver por dentro, una ronda completa y la calificación; sin errores en consola ni desplazamiento horizontal.
   Volví a revisar el banco de componentes después de mover los letreros a `letreros.js`.
 - Sigue: S4, código de colores de resistencias (ya existen `setBandas`, `COLORES_RESISTENCIA` y `valorResistencia` en `modelos.js`).
+
+### 2026-12-07 02:53 (hora de Ciudad de México) — S4. Código de colores de resistencias
+
+- Hice `resistencias.html` con dos pestañas:
+  - **Leer el valor:** resistencia 3D grande con letreros 1, 2, × y ± arriba de cada banda (el de la banda que se está
+    cambiando se pinta de verde). Abajo, 4 botones de banda y una paleta solo con los colores que sirven para esa banda
+    (la 1.ª no ofrece negro; la tolerancia ofrece café, rojo, dorado y plateado). Al elegir un color pasa sola a la siguiente banda.
+    Muestra el valor grande (por ejemplo "4.7 kΩ ± 5 %") y la explicación paso a paso: los dos números, el multiplicador
+    ("agrega 2 ceros"), la equivalencia en kΩ/MΩ y entre qué valores puede medir con el multímetro por la tolerancia.
+  - **Al revés (ejercicio):** 8 retos "Arma una resistencia de 4.7 kΩ ± 5 %" con los valores de las prácticas (10 Ω a 1 MΩ).
+    En el ejercicio la paleta no muestra los números (hay que saberlos o consultar la tabla). Al comprobar da una pista según
+    el error (multiplicador, tolerancia o los dos números), enseña la respuesta en la resistencia 3D y al final la calificación.
+  - Tabla de colores plegable (color, número, multiplicador y tolerancia).
+- La tabla de colores ahora vive en `js/comun/colores-resistencia.js` (sin three.js), con `valorResistencia`, `textoOhms` y `conMiles`.
+  `modelos.js` la reexporta, así que todo lo anterior sigue igual. La resistencia 3D ahora expone `posBandas` para poner letreros.
+- Lógica en `js/resistencias-logica.js` (sin three.js): funciona aunque el 3D no cargue.
+- Verificación: probé con Node los 16 valores del reto (cada respuesta se puede armar con la paleta) y las explicaciones
+  (330 Ω, 4.7 kΩ, 1 MΩ, 4.7 Ω, 10 Ω ±1 %). En Chromium a 390 px y 1366 px: armar 330 Ω, ronda completa con respuestas buenas
+  y malas, tabla abierta; sin errores en consola. Corregí un desbordamiento horizontal en celular al abrir la tabla
+  (afectaba a todas las páginas de dos columnas: `.banco-cuerpo > * { min-width: 0 }`).
+- Sigue: S5, Ley de Ohm y multímetro virtual.

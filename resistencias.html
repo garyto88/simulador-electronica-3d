@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Código de colores · Simulador de Electrónica 3D</title>
+  <meta name="description" content="Cambia las bandas de una resistencia en 3D y aprende a leer su valor. También el ejercicio al revés.">
+  <meta name="theme-color" content="#0b6e4f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Cpath d='M11 9a5 5 0 0 1 10 0v9H11z' fill='%23f2a900'/%3E%3Cpath d='M14 19v8M18 19v6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="index.html" aria-label="Volver al menú principal">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff" opacity=".15"/><path d="M19 9l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Menú</span>
+      </a>
+      <button type="button" class="boton secundario" id="boton-proyector" aria-pressed="false"
+        title="Letra más grande y más contraste para el proyector">Modo proyector</button>
+    </div>
+  </header>
+
+  <main class="contenedor banco resistencias-pagina">
+    <h1>Código de colores de resistencias</h1>
+    <p class="intro">Las resistencias no traen su valor escrito: lo traen en bandas de colores. Aprende a leerlas.</p>
+
+    <div class="pestanas" role="tablist" aria-label="Modo">
+      <button type="button" role="tab" class="pestana" id="tab-leer" aria-selected="true" aria-controls="panel-leer">Leer el valor</button>
+      <button type="button" role="tab" class="pestana" id="tab-reves" aria-selected="false" aria-controls="panel-reves">Al revés (ejercicio)</button>
+    </div>
+
+    <div class="banco-cuerpo">
+      <section aria-label="Resistencia y sus bandas">
+        <div class="escena-3d escena-resistencia" id="escena-resistencia"
+          data-descripcion="Resistencia en 3D con cuatro bandas de colores"></div>
+        <div class="armador">
+          <p class="armador-ayuda" id="armador-ayuda">1) Elige una banda. 2) Elige su color.</p>
+          <div class="bandas" id="bandas" role="group" aria-label="Bandas de la resistencia"></div>
+          <p class="nombre-banda" id="nombre-banda"></p>
+          <div class="paleta" id="paleta" role="group" aria-labelledby="nombre-banda"></div>
+        </div>
+      </section>
+
+      <div>
+        <section class="panel" id="panel-leer" role="tabpanel" aria-labelledby="tab-leer">
+          <div class="valor-grande" aria-live="polite">
+            <span id="valor">—</span>
+            <span class="tolerancia" id="tolerancia"></span>
+          </div>
+          <ol class="pasos" id="pasos"></ol>
+          <p class="nota">Truco: la banda dorada o plateada va a la <strong>derecha</strong>. Lee de izquierda a derecha.</p>
+        </section>
+
+        <section class="panel" id="panel-reves" role="tabpanel" aria-labelledby="tab-reves" hidden>
+          <p class="contador" id="contador"></p>
+          <h2 class="pregunta" id="pregunta"></h2>
+          <p class="instruccion">Arma las 4 bandas y presiona <strong>Comprobar</strong>.</p>
+          <div class="banco-acciones" id="acciones-reves">
+            <button type="button" class="boton" id="boton-comprobar">Comprobar</button>
+          </div>
+          <div class="retro" id="retro" aria-live="polite" hidden>
+            <p class="retro-titulo" id="retro-titulo"></p>
+            <p id="retro-texto"></p>
+            <button type="button" class="boton" id="boton-siguiente">Siguiente</button>
+          </div>
+          <div class="final" id="final" hidden>
+            <p class="calificacion" id="calificacion"></p>
+            <p id="mensaje-final"></p>
+            <button type="button" class="boton" id="boton-otra">Otra ronda</button>
+          </div>
+        </section>
+
+        <details class="ficha tabla-colores">
+          <summary>Tabla de colores</summary>
+          <div class="tabla-envoltura">
+            <table>
+              <thead><tr><th scope="col">Color</th><th scope="col">Número</th><th scope="col">Multiplicador</th><th scope="col">Tolerancia</th></tr></thead>
+              <tbody id="tabla"></tbody>
+            </table>
+          </div>
+          <p class="nota">Una forma de recordarlo: los números siguen el orden del arcoíris, con negro y café al principio y gris y blanco al final.</p>
+        </details>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Resistencias de 4 bandas, las de los kits. Las de precisión traen 5 bandas: tres números, multiplicador y tolerancia.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/resistencias.js"></script>
+</body>
+</html>

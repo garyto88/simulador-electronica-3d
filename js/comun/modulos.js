@@ -19,7 +19,7 @@ export const SECCIONES = [
         texto: 'Descubre qué agujeros están conectados entre sí y ponte a prueba.',
       },
       {
-        id: 'resistencias', pagina: 'resistencias.html', listo: false, icono: 'resistencia',
+        id: 'resistencias', pagina: 'resistencias.html', listo: true, icono: 'resistencia',
         titulo: 'Código de colores',
         texto: 'Cambia las bandas de una resistencia y averigua su valor. También al revés.',
       },

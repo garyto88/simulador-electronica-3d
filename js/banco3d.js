@@ -9,6 +9,7 @@
 import { crearEscena, THREE } from './comun/escena3d.js';
 import * as M from './comun/modelos.js';
 import { crearLetreros } from './comun/letreros.js';
+import { textoOhms } from './comun/colores-resistencia.js';
 
 const VALORES_RESISTENCIA = [
   ['rojo', 'rojo', 'café', 'dorado'],
@@ -18,13 +19,6 @@ const VALORES_RESISTENCIA = [
 ];
 const POSICIONES_POT = [0, 0.25, 0.5, 0.75, 1];
 const ANGULOS_SERVO = [0, 90, 180];
-
-/** Escribe un valor en ohms como lo dice el maestro: 220 Ω, 1 kΩ, 10 kΩ. */
-export function textoOhms(ohms) {
-  if (ohms >= 1e6) return `${+(ohms / 1e6).toFixed(2)} MΩ`;
-  if (ohms >= 1e3) return `${+(ohms / 1e3).toFixed(2)} kΩ`;
-  return `${+ohms.toFixed(2)} Ω`;
-}
 
 /** Tres cables dupont acostados, para mostrar en el banco. */
 function juegoDeCables() {

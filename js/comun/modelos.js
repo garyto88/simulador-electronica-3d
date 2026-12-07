@@ -24,6 +24,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { COLOR_POR_NOMBRE } from './colores-resistencia.js';
 
 export const MM = 0.001;
 export const PASO = 2.54 * MM;
@@ -222,23 +223,8 @@ export function led(op = {}) {
 // ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
-export const COLORES_RESISTENCIA = [
-  { nombre: 'negro',    hex: 0x1b1b1b, digito: 0, multiplicador: 1 },
-  { nombre: 'café',     hex: 0x7a4a26, digito: 1, multiplicador: 10, tolerancia: 1 },
-  { nombre: 'rojo',     hex: 0xd0211b, digito: 2, multiplicador: 100, tolerancia: 2 },
-  { nombre: 'naranja',  hex: 0xf07d12, digito: 3, multiplicador: 1e3 },
-  { nombre: 'amarillo', hex: 0xf5d40f, digito: 4, multiplicador: 1e4 },
-  { nombre: 'verde',    hex: 0x1f9a3a, digito: 5, multiplicador: 1e5, tolerancia: 0.5 },
-  { nombre: 'azul',     hex: 0x1f4fd0, digito: 6, multiplicador: 1e6, tolerancia: 0.25 },
-  { nombre: 'violeta',  hex: 0x7b2fbf, digito: 7, multiplicador: 1e7, tolerancia: 0.1 },
-  { nombre: 'gris',     hex: 0x8a8a8a, digito: 8, multiplicador: 1e8, tolerancia: 0.05 },
-  { nombre: 'blanco',   hex: 0xf5f5f5, digito: 9, multiplicador: 1e9 },
-  { nombre: 'dorado',   hex: 0xc9a227, multiplicador: 0.1, tolerancia: 5 },
-  { nombre: 'plateado', hex: 0xbfc4c9, multiplicador: 0.01, tolerancia: 10 },
-];
-const COLOR_POR_NOMBRE = Object.fromEntries(COLORES_RESISTENCIA.map((c) => [c.nombre, c]));
-// También acepta "cafe" sin acento.
-COLOR_POR_NOMBRE.cafe = COLOR_POR_NOMBRE['café'];
+// La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
+export { COLORES_RESISTENCIA, valorResistencia } from './colores-resistencia.js';
 
 /**
  * @param {object} [op]
@@ -320,16 +306,11 @@ export function resistencia(op = {}) {
       });
       g.userData.bandas = lista.slice(0, 4);
     },
+    /** Centro de cada banda (arriba del cuerpo), para poner letreros. */
+    posBandas: posBandas.map((x) => new THREE.Vector3(x * MM, (ALTO + radio(x)) * MM, 0)),
   };
   g.userData.setBandas(bandas);
   return g;
-}
-
-/** Calcula el valor (en ohms) y la tolerancia de 4 bandas. */
-export function valorResistencia(bandas) {
-  const [b1, b2, m, t] = bandas.map((n) => COLOR_POR_NOMBRE[n]);
-  if (!b1 || !b2 || !m || b1.digito === undefined || b2.digito === undefined) return null;
-  return { ohms: (b1.digito * 10 + b2.digito) * m.multiplicador, tolerancia: t?.tolerancia ?? 20 };
 }
 
 // ==========================================================
