@@ -709,3 +709,22 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   ni desplazamiento horizontal; regresión de las 30 páginas sin errores.
 - Pregunta para Edgar (agregada arriba): sensor capacitivo o de picos.
 - Sigue: S36. A15. Sensor de fuerza (FSR).
+
+### 2026-12-07 16:23 (hora de Ciudad de México) — S36. A15. Sensor de fuerza (FSR)
+
+- Habilidades: `verification-before-completion`.
+- Modelo 3D nuevo `M.fsr()`: FSR 402 de pie (película beige con círculo negro sensible, pistas plateadas y dos
+  patitas) y un dedo que se acerca y se aplasta con `setPresion(0..1)`.
+- `practicas/a15.html` con `js/practicas/a15.js`: tres LEDs como en A2 (verde pin 5, amarillo pin 6, rojo pin 7, con
+  220 Ω) y el FSR en un divisor como la LDR de A6 (FSR f22–f23, 10 kΩ g23–g27, 5V → j22, A0 → i23, GND → j27). 9 pasos;
+  uno avisa no doblar la película junto a las patitas.
+- Código: tres límites (TOQUE 100, MEDIO 400, FUERTE 700) y **tres if separados** para que los LEDs funcionen como
+  barra; la explicación compara con else if. Preguntas: lectura sin tocar, qué LEDs con 550, qué pasaría con else if.
+  Reto: guardar el récord de fuerza (la variante también compila).
+- Simulación: deslizador "Fuerza del dedo" en escala logarítmica (10 g a 5 kg) con un modelo aproximado del FSR 402
+  (más de 1 MΩ sin tocar, unos 40 kΩ con 100 g y unos 5 kΩ con 1 kg).
+- `codigos/arduino/a15_sensor_fuerza.ino` **compila** (UNO, `--warnings all` sin advertencias).
+- Verificación: Chromium a 390 px y 1366 px: 9 pasos; sin tocar lee 1 y todo apagado; 25 g → 73 (apagado);
+  120 g → 244 (verde); 417 g → 500 (verde y amarillo); 2 kg → 813 (los tres). Sin errores en consola ni
+  desplazamiento horizontal; regresión de las 31 páginas sin errores.
+- Sigue: S37. A16. Proyecto integrador (alarma de estacionamiento).

@@ -51,7 +51,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 - [x] **S33. A12. Sensor de temperatura** (TMP36 o LM35, el que sea más fácil de conseguir en México; explicar cuál se eligió).
 - [x] **S34. A13. Motor paso a paso** (28BYJ-48 con driver ULN2003).
 - [x] **S35. A14. Planta inteligente:** sensor de humedad de suelo y pantalla OLED.
-- [ ] **S36. A15. Sensor de fuerza (FSR)** que enciende LEDs según la presión.
+- [x] **S36. A15. Sensor de fuerza (FSR)** que enciende LEDs según la presión.
 - [ ] **S37. A16. Proyecto integrador:** sensor de distancia + semáforo de LEDs + buzzer (alarma de estacionamiento).
 
 ## Cierre

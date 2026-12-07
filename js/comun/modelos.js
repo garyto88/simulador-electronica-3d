@@ -852,6 +852,79 @@ export function maceta() {
 }
 
 // ==========================================================
+// Sensor de fuerza FSR 402 (película delgada con un círculo sensible)
+// ==========================================================
+/**
+ * De pie, con la cara sensible hacia enfrente (+z): el círculo arriba, la "colita" y abajo las dos patitas.
+ * No tiene polaridad. Pines: a (izquierda) y b (derecha), separadas 2.54 mm.
+ * setPresion(0..1) acerca un dedo y lo aplasta contra el círculo (0 = nadie lo toca).
+ */
+export function fsr() {
+  const g = new THREE.Group();
+  const PATA = 7, COLA = 22, R = 9.2, GROSOR = 0.4;
+  const yCirculo = PATA + COLA + R - 1;
+  // Película: un círculo y una tira, en una sola forma.
+  const forma = new THREE.Shape();
+  const anchoCola = 6;
+  forma.moveTo(-anchoCola / 2, PATA);
+  forma.lineTo(anchoCola / 2, PATA);
+  forma.lineTo(anchoCola / 2, yCirculo - R + 1.2);
+  forma.absarc(0, yCirculo, R, -Math.PI / 2 + 0.33, Math.PI * 1.5 - 0.33, false);
+  forma.lineTo(-anchoCola / 2, PATA);
+  const geo = new THREE.ExtrudeGeometry(forma, { depth: GROSOR, bevelEnabled: false, curveSegments: 40 });
+  geo.translate(0, 0, -GROSOR / 2);
+  geo.scale(MM, MM, MM);
+  g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.5 })));
+  // Cara de enfrente: círculo negro sensible con el anillo claro y las pistas plateadas de la cola.
+  const { c, ctx } = lienzoMM(2 * R, 2 * R, 30);
+  ctx.fillStyle = '#d9cfb8'; ctx.fillRect(0, 0, 2 * R, 2 * R);
+  ctx.fillStyle = '#26282c'; ctx.beginPath(); ctx.arc(R, R, R - 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#4a4e55'; ctx.lineWidth = 0.35;
+  for (let r = 2; r < R - 1.5; r += 1.6) { ctx.beginPath(); ctx.arc(R, R, r, 0, Math.PI * 2); ctx.stroke(); }
+  const matCara = new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.45, transparent: true });
+  const cara = new THREE.Mesh(new THREE.CircleGeometry((R - 0.05) * MM, 48), matCara);
+  // CircleGeometry tiene UV de 0 a 1 sobre su cuadrado: coincide con el lienzo.
+  cara.position.set(0, yCirculo * MM, (GROSOR / 2 + 0.02) * MM);
+  g.add(cara);
+  const pistas = cajasUnidas([[0.9, COLA, 0.05, -1.27, PATA + COLA / 2, GROSOR / 2 + 0.03], [0.9, COLA, 0.05, 1.27, PATA + COLA / 2, GROSOR / 2 + 0.03]], MAT.metal);
+  g.add(pistas);
+  // Patitas metálicas (terminales engargolados).
+  g.add(cajasUnidas([pata(PATA + 1, -1.27, 0, 0.6), pata(PATA + 1, 1.27, 0, 0.6)], MAT.metal));
+  g.add(cajasUnidas([[1.6, 3, 0.8, -1.27, PATA, 0], [1.6, 3, 0.8, 1.27, PATA, 0]], MAT.metal));
+
+  // Dedo que aprieta (una cápsula color piel que llega desde enfrente).
+  const dedo = new THREE.Group();
+  const piel = new THREE.MeshStandardMaterial({ color: 0xe0a882, roughness: 0.75 });
+  const RD = 7.5;
+  const capsula = new THREE.Mesh(new THREE.CapsuleGeometry(RD * MM, 26 * MM, 8, 20), piel);
+  capsula.rotation.x = Math.PI / 2 - 0.35; // casi acostado, apuntando hacia el círculo
+  capsula.position.set(0, 4 * MM, (RD + 13) * MM);
+  dedo.add(capsula);
+  const una = new THREE.Mesh(new THREE.SphereGeometry(5 * MM, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xf1d2c2, roughness: 0.35 }));
+  una.scale.set(1, 0.35, 1.3);
+  una.position.set(0, 9.5 * MM, 10 * MM);
+  una.rotation.x = -0.35;
+  dedo.add(una);
+  dedo.position.set(0, yCirculo * MM, 0);
+  dedo.visible = false;
+  g.add(dedo);
+
+  g.userData = {
+    nombre: 'Sensor de fuerza FSR 402',
+    pines: { a: new THREE.Vector3(-1.27 * MM, 0, 0), b: new THREE.Vector3(1.27 * MM, 0, 0) },
+    setPresion(p) {
+      const k = Math.max(0, Math.min(1, p));
+      dedo.visible = k > 0.001;
+      // Sin fuerza el dedo apenas toca; con más fuerza se acerca y se aplasta un poco.
+      dedo.position.z = (GROSOR / 2 + RD * 0.18 * (1 - k) - 1.2 * k) * MM;
+      dedo.scale.set(1 + 0.08 * k, 1, 1 - 0.1 * k);
+    },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -2016,5 +2089,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
   sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
-  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta,
+  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr,
 };

@@ -19,6 +19,7 @@ export const PRACTICAS = {
     { id: 'a12', numero: 'A12', titulo: 'Sensor de temperatura', resumen: 'Mide los grados con un LM35 y avisa cuando hace calor.', listo: true },
     { id: 'a13', numero: 'A13', titulo: 'Motor paso a paso', resumen: 'Gira un número exacto de pasos con el 28BYJ-48.', listo: true },
     { id: 'a14', numero: 'A14', titulo: 'Planta inteligente', resumen: 'Mide la humedad de la tierra y la muestra en una pantalla OLED.', listo: true },
+    { id: 'a15', numero: 'A15', titulo: 'Sensor de fuerza (FSR)', resumen: 'Entre más fuerte aprietas, más LEDs se prenden.', listo: true },
   ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },
