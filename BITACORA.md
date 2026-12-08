@@ -876,7 +876,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 
 ### 2026-12-07 21:49 (hora de Ciudad de México) — S38a. Editor de código para A1
 
-- Habilidades: `verification-before-completion` y `systematic-debugging` (para dos fallas de mis pruebas: no eran del editor).
+- Habilidades: `verification-before-completion` (dos fallas aparentes eran de mis pruebas, no del editor; las encontré revisando la causa antes de corregir).
 - **Investigación:** avr8js (MIT) solo ejecuta código ya compilado; compilar el C++ de Arduino necesita un servidor
   (Wokwi y Velxio usan arduino-cli en un servidor) o `@horang-corp/avr-gcc-wasm` (unos 55 MB, prueba de concepto, licencia
   por revisar). Quedó como pregunta para Edgar (arriba). Fuentes: https://github.com/wokwi/avr8js ,
