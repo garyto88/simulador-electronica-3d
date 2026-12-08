@@ -78,7 +78,7 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
 
 ### Editor de código en más prácticas
 - [ ] **S40. Editor de código en A6–A16** (las que el intérprete pueda simular; documentar en la bitácora las que no y por qué).
-  - [ ] **S40a.** Editor en las que el intérprete ya entiende: A6 (LDR), A9 (LED RGB), A10 (mini piano), A11 (motor),
+  - [x] **S40a.** Editor en las que el intérprete ya entiende: A6 (LDR), A9 (LED RGB), A10 (mini piano), A11 (motor),
     A12 (LM35) y A15 (FSR), con sus controles, ideas para probar y textos propios de pines.
   - [ ] **S40b.** Agregar `pulseIn` al intérprete y llevar el editor a A8 (ultrasónico) y A16 (alarma de estacionamiento).
   - [ ] **S40c.** Agregar la biblioteca Servo al intérprete (`#include <Servo.h>`, `Servo s; s.attach(9); s.write(90);`) y llevar el editor a A7.

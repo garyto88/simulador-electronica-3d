@@ -331,6 +331,7 @@ a.tarjeta:hover { border-color: var(--color-principal); }
     flex-wrap: nowrap;
     overflow-x: auto;
     scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px; /* al acomodarse, deja el margen de la orilla */
     padding: 2px 16px 8px;
     margin: 0 -16px 12px;
     scrollbar-width: thin;

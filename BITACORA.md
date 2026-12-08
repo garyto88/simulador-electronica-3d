@@ -31,9 +31,6 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   una versión que **interpreta** una parte del lenguaje de Arduino directamente en el navegador (gratis y sin internet).
   ¿Te interesa pagar o montar un servidor de compilación (por ejemplo, arduino-cli en un servidor propio) para que acepte
   cualquier programa y bibliotecas? Si no, se puede seguir ampliando el intérprete práctica por práctica.
-- Editor de código (S38b): ya funciona con A1 a A5. ¿Quieres que lo lleve también a otras prácticas? Las que el
-  intérprete ya entiende sin cambios son A6 (LDR), A9 (LED RGB), A10 (mini piano), A11 (motor), A12 (LM35) y A15 (FSR);
-  A7, A8, A13, A14 y las del ESP32 necesitan bibliotecas (Servo, Stepper, OLED, WiFi…) y costarían más trabajo.
 
 ## Entradas
 
@@ -956,4 +953,36 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - `sw.js` regenerado (134 archivos).
 - Con esto queda terminado S38 y **todos los pendientes de PENDIENTES.md**.
 - Sigue: lo que Edgar decida (ver la pregunta nueva sobre llevar el editor a más prácticas).
+
+### 2026-12-08 03:25 (hora de Ciudad de México) — S40a. Editor en A6, A9, A10, A11, A12 y A15
+
+- Candado: el de S40 (22:56) tenía más de 2 horas; lo renové a las 02:56. La sesión anterior subió el trabajo de S40a
+  (commit "S40a (avance)") pero se cortó antes de verificarlo y anotarlo; en esta sesión lo revisé, lo probé y lo cerré.
+- Habilidades: `verification-before-completion` (nada se marcó como hecho sin pruebas corridas en esta sesión).
+- **Qué quedó (de la sesión anterior):** `editor.html?p=a6`, `a9`, `a10`, `a11`, `a12` y `a15`, cada una con su texto del
+  circuito, 8 "Ideas para probar", sus controles (luz y tapar la LDR, cuatro teclas del piano, temperatura del cuarto y
+  apretar el LM35, fuerza del FSR), el LED que brilla apenas si falta `pinMode` y textos propios en la lista de pines
+  (A11: "analogWrite 120 (47 %) → el motor gira lento"; A12: "analogRead = 49 → 0.239 V → 23.9 °C"). El LED "L" de la placa
+  sigue al pin 13 aunque la práctica no lo use. Aviso nuevo del intérprete: `analogWrite` con menos de 0 o más de 255.
+  Botón "✎ Cambiar este código y ejecutarlo" en las seis prácticas; menú, README y Guía para el maestro actualizados.
+- **Cambio de comportamiento (con razón):** en el editor, un botón leído **sin** `pinMode` ahora queda "al aire" (lee al
+  azar), igual que con `INPUT`. Así arranca el Arduino real (todos los pines empiezan como INPUT sin resistencia).
+- **Arreglo de esta sesión:** en el celular, la fila de prácticas del editor ya tiene 11 y la práctica elegida quedaba
+  fuera de la pantalla (por ejemplo, en A15 solo se veían A1–A3). Ahora la fila se desliza sola hasta la práctica elegida
+  (sin mover la página) y, al acomodarse, deja el margen de 16 px de la orilla (`scroll-padding-inline` en `.chips`;
+  también mejora la fila del Banco de componentes, donde el primer botón quedaba pegado a la orilla).
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **64 bien, 0 con falla** (incluye los originales de las seis prácticas con sus
+    tiempos y las soluciones de las ideas nuevas).
+  - **arduino-cli 1.1.1 (arduino:avr 1.8.8):** compilan las 11 soluciones de ideas que hay en las pruebas (A2–A6, A9–A12,
+    A15) y las dos variantes "con error a propósito" (A12 con `5 / 1024` y A15 con `analogWrite` en el pin 7): el
+    compilador no las rechaza, por eso el editor las ejecuta y explica qué pasa en vez de marcar error.
+  - Navegador (Chromium) a 390 y 1366 px, las seis prácticas del editor: 3D dibujado, sin desplazamiento horizontal, sin
+    errores en consola. A6: luz al mínimo → A0 = 26 y LED HIGH; al máximo → 965 y LOW; tapar → 77 y HIGH. A9: los tres
+    canales PWM. A10: cada tecla da su nota (262, 294, 330 y 349 Hz). A11: "analogWrite 255 (100 %) → el motor gira
+    rápido" y monitor "Lento / Rapido". A12: el sensor se calienta poco a poco al apretarlo (23.9 → 29.3 °C en el
+    monitor). A15: fuerza al máximo → A0 = 920 y los tres LEDs prendidos.
+  - Las seis páginas de práctica, el menú y el banco a 390 y 1366 px: sin errores ni desplazamiento horizontal; el botón
+    del editor apunta a la práctica correcta. `sw.js` regenerado (134 archivos).
+- Sigue: S40b (`pulseIn` en el intérprete y editor para A8 y A16).
 

@@ -39,6 +39,15 @@ export async function iniciarEditor(main) {
   main.append(el('nav', { 'aria-label': 'Elige la práctica que quieres programar' },
     el('ul', { class: 'chips' }, Object.entries(PRACTICAS_EDITOR).map(([clave, p]) => el('li', {},
       el('a', { class: 'chip', href: `editor.html?p=${clave}`, 'aria-current': clave === id ? 'true' : null }, p.corto))))));
+  // En el celular la fila de prácticas se desliza de lado: que se vea la práctica elegida
+  // (solo se mueve la fila, no la página).
+  requestAnimationFrame(() => {
+    const fila = main.querySelector('.chips');
+    const actual = fila?.querySelector('[aria-current="true"]');
+    if (fila && actual && fila.scrollWidth > fila.clientWidth) {
+      fila.scrollLeft += actual.getBoundingClientRect().left - fila.getBoundingClientRect().left - 16;
+    }
+  });
   main.append(el('header', { class: 'practica-encabezado' },
     el('p', { class: 'practica-numero' },
       el('a', { href: `practicas/${def.id}.html#codigo` }, `← Práctica ${def.numero}. ${def.titulo}`)),
