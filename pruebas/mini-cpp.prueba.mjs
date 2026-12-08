@@ -795,7 +795,7 @@ prueba('Servo: errores en español con su línea', () => {
   error(conServo('brazo.attach(9, 1000);', ''), 'attach lleva 1 dato', 5);
   error(conServo('pinza.write(90);', ''), 'Servo pinza;', 5);
   error(conServo('', '', 'int x = 3;\nvoid mover() { x.write(4); }'), 'es una variable, no un objeto', 4);
-  error('#include <IRremote.h>\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende las bibliotecas Servo.h, Stepper.h', 1);
+  error('#include <NewPing.h>\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende las bibliotecas Servo.h, Stepper.h', 1);
   error('#include <Servo.h>\nServo brazo;\nint brazo = 3;\nvoid setup() {}\nvoid loop() {}\n', 'ya existe', 3);
   error('#include <Servo.h>\nServo brazo;\nvoid setup() { brazo.attach(9, 2000, 1000); }\nvoid loop() {}\n', 'debe ser menor', 3);
   error('#include <Servo.h>\nservo brazo;\nvoid setup() {}\nvoid loop() {}\n', '¿Quisiste decir Servo?', 2);
@@ -1377,13 +1377,13 @@ prueba('A19 reto: meta en la columna 15 de abajo y GANASTE', () => {
   prueba('A20: señales del control (toque rápido, tecla presionada con repeticiones, otro control)', () => {
     const e = { control: { tecla: '1', nombre: '1', desde: 1000, hasta: null } };
     igual(IR.senalIr(e, 1030), null, 'todavía no termina la señal');
-    igual(IR.senalIr(e, 1070), { tecla: '1', command: 0x45, repetida: false });
+    igual(IR.senalIr(e, 1070), { tecla: '1', command: 0x45, repetida: false, protocolo: 'NEC', address: 0 });
     igual(IR.senalIr(e, 1100), null);
-    igual(IR.senalIr(e, 1180), { tecla: '1', command: 0x45, repetida: true }, 'primera repetición a los 176 ms');
-    igual(IR.senalIr(e, 1500), { tecla: '1', command: 0x45, repetida: true }, 'las que se juntan cuentan como una');
+    igual(IR.senalIr(e, 1180).repetida, true, 'primera repetición a los 176 ms');
+    igual(IR.senalIr(e, 1500).command, 0x45, 'las que se juntan cuentan como una');
     igual(IR.senalIr(e, 1510), null);
     e.control = { tecla: null, nombre: '2', desde: 2000, hasta: 2030 }; // toque de 30 ms
-    igual(IR.senalIr(e, 2100), { tecla: '2', command: 0x46, repetida: false }, 'un toque rápido manda una señal completa');
+    igual(IR.senalIr(e, 2100).command, 0x46, 'un toque rápido manda una señal completa');
     igual(IR.senalIr(e, 2300), null);
     e.otroControl = true;
     e.control = { tecla: null, nombre: '1', desde: 3000, hasta: 3100 };
@@ -1427,6 +1427,101 @@ prueba('A19 reto: meta en la columna 15 de abajo y GANASTE', () => {
     igual(r.leds, { 12: 0, 10: 0, 8: 0 });
   });
 }
+
+// ---------- S45b: IRremote en el intérprete (A20) ----------
+P.a20 = await codigoDe('a20');
+{
+  const IR = await import('../js/practicas/a20.js');
+  /**
+   * Corre un programa con el control remoto: `teclas(t)` dice qué tecla está presionada a los t ms
+   * (el reloj del Arduino hace de performance.now()). Receptor en el pin 2.
+   */
+  const conIr = (texto, ms, teclas = () => null, { otro = false, pinReceptor = 2 } = {}) => {
+    const e = { otroControl: otro, control: { tecla: null, nombre: null, desde: 0, hasta: null } };
+    const r = prepararPrograma(texto, {});
+    const avisos = [...r.avisos]; const serie = []; const cambios = [];
+    let reloj = 0;
+    const ard = crearArduino({
+      programa: r.crear({ alAviso: (x) => avisos.push(x), ir: { pin: pinReceptor } }),
+      alCambiarPin: (pin, v) => cambios.push([reloj, pin, v]), alImprimir: (x) => serie.push(x),
+      leerSensor: (n) => (n === 'ir' ? IR.senalIr(e, reloj) : NaN),
+    });
+    let anterior = null;
+    for (let t = 0; t < ms; t += 10) {
+      reloj = t;
+      const tecla = teclas(t);
+      if (tecla !== anterior) {
+        e.control = tecla ? { tecla, nombre: tecla, desde: t, hasta: null } : { ...e.control, tecla: null, hasta: t };
+        anterior = tecla;
+      }
+      ard.avanzar(10);
+    }
+    const leds = Object.fromEntries([12, 10, 8].map((pin) => [pin, (cambios.filter((c) => c[1] === pin).pop() || [0, pin, 0])[2]]));
+    return { avisos, serie, cambios, leds };
+  };
+  const pulsar = (lista) => (t) => { for (const [desde, hasta, tecla] of lista) if (t >= desde && t < hasta) return tecla; return null; };
+  prueba('A20: el código del editor es el mismo que el .ino', () => {
+    igual(P.a20.texto.trim(), ino('a20_control_remoto.ino').trim());
+  });
+  prueba('A20 en el intérprete: igual que la traducción (1, 2 mantenida, 3, 1 y 0)', () => {
+    const r = conIr(P.a20.texto, 3000, pulsar([[100, 150, '1'], [400, 1200, '2'], [1500, 1550, '3']]));
+    igual(r.avisos, []);
+    igual(r.serie, ['Listo: apunta el control al receptor', 'Codigo: 0x45', 'Codigo: 0x46', 'Codigo: 0x47']);
+    igual(r.leds, { 12: 1, 10: 1, 8: 1 });
+    const r2 = conIr(P.a20.texto, 2000, pulsar([[100, 150, '1'], [400, 450, '1'], [700, 750, '2'], [1000, 1050, '0']]));
+    igual(r2.leds, { 12: 0, 10: 0, 8: 0 });
+    igual(r2.serie.slice(-1), ['Codigo: 0x19']);
+  });
+  prueba('A20 ideas: otro control, sin ignorar repeticiones, sin resume, DEC, rawData y pin equivocado', () => {
+    const otro = conIr(P.a20.texto, 800, pulsar([[100, 150, '1']]), { otro: true });
+    igual(otro.serie.slice(-1), ['Codigo: 0x4']);
+    igual(otro.leds, { 12: 0, 10: 0, 8: 0 });
+    const cambiado = P.a20.texto.replace('const int TECLA_1 = 0x45;', 'const int TECLA_1 = 0x4;');
+    igual(conIr(cambiado, 800, pulsar([[100, 150, '1']]), { otro: true }).leds[12], 1, 'con el código de ese control sí prende');
+    // Sin ignorar las repeticiones: 0.6 s presionada = 1 señal + 4 repeticiones → el LED cambia 5 veces.
+    const rep = conIr(P.a20.texto.replace('if (repetida == 0) {', 'if (true) {'), 1500, pulsar([[100, 700, '1']]));
+    igual(rep.cambios.filter((c) => c[1] === 12).length, 5);
+    igual(rep.leds[12], 1);
+    // Sin resume: la misma tecla una y otra vez.
+    const sin = conIr(P.a20.texto.replace('    IrReceiver.resume();  // listo para la siguiente señal\n', ''), 500, pulsar([[100, 150, '1']]));
+    tiene(sin.avisos, 'falta IrReceiver.resume()');
+    if (sin.serie.filter((l) => l === 'Codigo: 0x45').length < 20) throw new Error('debía repetir la tecla muchas veces');
+    igual(conIr(P.a20.texto.replace('Serial.println(codigo, HEX);', 'Serial.println(codigo, DEC);'), 500, pulsar([[100, 150, '1']])).serie.slice(-1), ['Codigo: 0x69']);
+    const raw = conIr(P.a20.texto.replace('Serial.println(codigo, HEX);', 'Serial.println(codigo, HEX);\n      Serial.println(IrReceiver.decodedIRData.decodedRawData, HEX);'), 500, pulsar([[100, 150, '1']]));
+    igual(raw.serie.slice(-1), ['BA45FF00']);
+    const mal = conIr(P.a20.texto.replace('IrReceiver.begin(RECEPTOR,', 'IrReceiver.begin(3,'), 500, pulsar([[100, 150, '1']]));
+    tiene(mal.avisos, 'el receptor está conectado al pin 2 y el programa escucha el pin 3');
+    igual(mal.serie, ['Listo: apunta el control al receptor']);
+  });
+  prueba('A20 reto: OK prende los tres', () => {
+    const t = P.a20.texto.replace('const int TECLA_0 = 0x19;', 'const int TECLA_0 = 0x19;\nconst int TECLA_OK = 0x1C;')
+      .replace('        digitalWrite(LED_VERDE, LOW);\n      }', '        digitalWrite(LED_VERDE, LOW);\n      } else if (codigo == TECLA_OK) {\n        rojo = HIGH;\n        amarillo = HIGH;\n        verde = HIGH;\n        digitalWrite(LED_ROJO, HIGH);\n        digitalWrite(LED_AMARILLO, HIGH);\n        digitalWrite(LED_VERDE, HIGH);\n        Serial.println("Todos prendidos");\n      }');
+    const r = conIr(t, 800, pulsar([[100, 150, 'OK']]));
+    igual(r.avisos, []);
+    igual(r.leds, { 12: 1, 10: 1, 8: 1 });
+    igual(r.serie.slice(-1), ['Todos prendidos']);
+  });
+}
+prueba('Serial con base (HEX, DEC, OCT, BIN) y operadores de bits & | ^', () => {
+  const { serie } = correr(prog('  Serial.begin(9600);\n  Serial.println(255, HEX);\n  Serial.println(10, BIN);\n  Serial.println(8, OCT);\n  Serial.println(42, DEC);\n  int n = -1;\n  Serial.println(n, HEX);\n  Serial.println(12 & 10);\n  Serial.println(12 | 3);\n  Serial.println(6 ^ 3);\n  Serial.println(5 & 1 == 1);\n  Serial.println(3.14159, 3);', ''), 50);
+  igual(serie, ['FF', '1010', '10', '42', 'FFFFFFFF', '8', '15', '5', '1', '3.142']);
+  error(prog('  float x = 2.5;\n  int y = x & 1;', ''), 'solo funciona con números enteros', 4);
+});
+prueba('IRremote: errores con explicación', () => {
+  error(prog('  IrReceiver.begin(2);', ''), '#include <IRremote.hpp>', 3);
+  const inc = '#include <IRremote.hpp>';
+  error(prog('', '', `${inc}\nIRrecv receptor(2);`), 'versión vieja (2)', 2);
+  error(prog('  decode_results r;', '', inc), 'versión vieja (2)', 3);
+  error(prog('  IrReceiver.enableIRIn();', '', inc), 'IrReceiver.begin(2, ENABLE_LED_FEEDBACK)', 3);
+  error(prog('  IrReceiver.Decode();', '', inc), 'se escribe IrReceiver.decode', 3);
+  error(prog('  int c = IrReceiver.decodedIRData.Command;', '', inc), 'decodedIRData.command', 3);
+  error(prog('  int c = IrReceiver.decodedIRData.value;', '', inc), 'decodedIRData no tiene value', 3);
+  error(prog('  IrReceiver.printIRResultShort(&Serial);', '', inc), 'no se puede usar en este editor', 3);
+  error(prog('  IrReceiver.begin();', '', inc), 'IrReceiver.begin lleva el pin', 3);
+  error(prog('  irReceiver.begin(2);', '', inc), 'se escribe IrReceiver', 3);
+  const sinBegin = correr(prog('', '  if (IrReceiver.decode()) { IrReceiver.resume(); }', inc), 50);
+  tiene(sinBegin.avisos, 'falta IrReceiver.begin');
+});
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));

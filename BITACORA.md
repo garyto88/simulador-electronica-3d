@@ -1394,3 +1394,36 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     (otra vez solo fallaron a ratos las fotos de Wikimedia de A6 y A10 desde este servidor).
 - Problema: no busqué foto real del KY-022 en Commons (queda igual que A17–A19, sin foto).
 - Sigue: S45b (IRremote en el intérprete y editor para A20).
+
+### 2026-12-08 13:45 (hora de Ciudad de México) — S45b. IRremote en el intérprete y editor para A20 (S45 terminado)
+
+- Habilidades: `verification-before-completion`.
+- **Intérprete** (`mini-cpp.js`):
+  - `#include <IRremote.hpp>` (o `IRremote.h`), `IrReceiver.begin(pin, ENABLE_LED_FEEDBACK)`, `decode()`, `resume()`,
+    `start()`, `stop()` y `IrReceiver.decodedIRData.command / address / flags / protocol / decodedRawData / numberOfBits`,
+    con las constantes `IRDATA_FLAGS_IS_REPEAT`, `NEC`, `SAMSUNG`, `UNKNOWN`… (los números de IRremote 4.7.1).
+  - Se porta como la biblioteca: sin `resume()`, `decode()` entrega la misma tecla una y otra vez (avisa); sin
+    `begin`, avisa; si escucha otro pin que el del receptor, avisa y no llega nada. `decodedRawData` se arma como en
+    NEC (tecla 1 → `BA45FF00`).
+  - Errores con explicación: falta el `#include`, código de la versión vieja 2 (`IRrecv`, `decode_results`,
+    `enableIRIn`), mayúsculas (`Decode`, `Command`, `irReceiver`), datos que no existen (`value`) y
+    `printIRResultShort(&Serial)` (sugiere `Serial.println(…, HEX)`).
+  - **`Serial.print(n, HEX)`** (también DEC, OCT y BIN; también en la pantalla LCD) como Print.cpp: en otra base, un
+    negativo sale de 32 bits (−1 → FFFFFFFF). Antes el segundo dato se ignoraba con enteros.
+  - **Operadores de bits `& | ^`** con la prioridad de C (más baja que `==`: `5 & 1 == 1` es `5 & (1 == 1)`, como en el
+    compilador). Con float da error. `&` delante de un nombre (`&Serial`) sigue sin poderse y lo explica.
+- Simulación de A20: cada señal trae también el protocolo y la dirección (el kit: NEC, 0x00; "otro control": SAMSUNG,
+  0x0707). Una prueba vieja usaba `IRremote.h` como ejemplo de biblioteca no soportada: ahora usa `NewPing.h`.
+- **Editor para A20** (25 prácticas): el teclado del control en "Controles" y 8 ideas (leer los códigos de otro control
+  y cambiarlos, el reto de OK, `if (true)` para ver las repeticiones, borrar `resume`, DEC, `decodedRawData`,
+  semáforo con ▲/OK/▼ y el pin equivocado). Lista de lo que entiende el editor, menú, guía, README actualizados.
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **158 bien, 0 con falla** (6 nuevas: .ino igual al del editor; intérprete igual
+    a la traducción; otro control con y sin cambiar el código; sin ignorar repeticiones el LED cambia 5 veces en 0.6 s;
+    sin resume la tecla se repite y avisa; DEC; `BA45FF00`; pin 3 con aviso; el reto; HEX/BIN/OCT/negativo y
+    `& | ^`; 11 errores de IRremote).
+  - Navegador (editor a 390 y 1366 px): 1 → "Codigo: 0x45" y rojo prendido; 3 mantenida → un solo "Codigo: 0x47";
+    sin errores. Regresión de 44 páginas a 390 y 1366 px (88 revisiones): 0 errores de JavaScript y 0 desplazamiento
+    horizontal (solo falló una vez la foto de Wikimedia de A6 desde este servidor).
+- **S45 terminado.**
+- Sigue: S46 (A21, teclado matricial 4x4: cerradura con contraseña).

@@ -45,7 +45,7 @@ export const hex = (n) => `0x${n.toString(16).toUpperCase()}`;
  * Señal que le llega al receptor en el instante `ahora` (ms de performance.now()), o null si no llegó nada nuevo.
  * estado.control = lo que guarda el teclado de la simulación ({ tecla, nombre, desde, hasta }).
  * Como IrReceiver.decode(), entrega una señal a la vez; si el programa tarda, las que se juntaron cuentan como una.
- * Regresa { tecla, command, repetida }.
+ * Regresa { tecla, command, repetida, protocolo, address } (el otro control usa el protocolo SAMSUNG, dirección 0x0707).
  */
 export function senalIr(estado, ahora) {
   const t = estado.control;
@@ -59,8 +59,11 @@ export function senalIr(estado, ahora) {
   if (debidas <= s.enviados) return null;
   const repetida = s.enviados > 0;
   s.enviados = debidas;
-  const codigos = estado.otroControl ? CODIGOS_OTRO : CODIGOS_KIT;
-  const senal = { tecla: t.nombre, command: codigos[t.nombre], repetida };
+  const otro = !!estado.otroControl;
+  const senal = {
+    tecla: t.nombre, command: (otro ? CODIGOS_OTRO : CODIGOS_KIT)[t.nombre], repetida,
+    protocolo: otro ? 'SAMSUNG' : 'NEC', address: otro ? 0x0707 : 0x00,
+  };
   s.ultima = senal;
   if (!repetida) s.total += 1;
   return senal;
@@ -68,6 +71,7 @@ export function senalIr(estado, ahora) {
 
 export default {
   id: 'a20',
+  editable: true, // se puede programar en editor.html?p=a20
   placa: 'arduino',
   numero: 'A20',
   titulo: 'Control remoto infrarrojo',

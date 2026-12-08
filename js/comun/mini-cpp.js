@@ -26,6 +26,11 @@
 // init, backlight, setCursor, print, write, clear… (A.lcd, ver lcd-sim.js). char solo como (char)223 para escribir una letra.
 // Sensor DHT (biblioteca DHT.h de Adafruit): DHT dht(4, DHT11); begin, readTemperature, readHumidity,
 // computeHeatIndex; isnan(x). El sensor de la práctica lo da quien ejecuta (op.dht = { pin, tipo }).
+// Control remoto infrarrojo (IRremote 4): #include <IRremote.hpp>; IrReceiver.begin(2, ENABLE_LED_FEEDBACK),
+// decode(), resume() y IrReceiver.decodedIRData.command / address / flags / protocol / decodedRawData.
+// Las señales las da quien ejecuta con A.sensor('ir') → { command, address, protocolo, repetida } o null
+// (op.ir = { pin } dice en qué pin está el receptor de la práctica).
+// Serial.print(n, HEX) (también DEC, OCT y BIN) y los operadores de bits & | ^ con enteros.
 //
 // pulseIn: el sensor que contesta lo da quien ejecuta (op.pulseIn, ver crear abajo); sin él,
 // se usa A.pulseIn del simulador. delayMicroseconds sí avanza el reloj (en fracciones de ms).
@@ -74,7 +79,29 @@ const NO_SOPORTADO = {
   goto: 'goto no se puede usar.',
   class: 'class no se puede usar en este editor.',
   struct: 'struct no se puede usar en este editor.',
+  IRrecv: 'IRrecv es de la versión vieja (2) de la biblioteca IRremote. Con la versión 4 no se declara nada: escribe #include <IRremote.hpp> y en setup IrReceiver.begin(2, ENABLE_LED_FEEDBACK);',
+  decode_results: 'decode_results es de la versión vieja (2) de IRremote. Con la versión 4 el código de la tecla está en IrReceiver.decodedIRData.command',
 };
+// Biblioteca IRremote 4 (control remoto infrarrojo).
+const CONSTANTES_IR = {
+  ENABLE_LED_FEEDBACK: ['bool', 1], DISABLE_LED_FEEDBACK: ['bool', 0], USE_DEFAULT_FEEDBACK_LED_PIN: ['int', 0],
+  IRDATA_FLAGS_EMPTY: ['int', 0], IRDATA_FLAGS_IS_REPEAT: ['int', 1], IRDATA_FLAGS_IS_AUTO_REPEAT: ['int', 2], IRDATA_FLAGS_PARITY_FAILED: ['int', 4],
+  // Algunos protocolos (números del enum decode_type_t de IRProtocol.h).
+  UNKNOWN: ['int', 0], APPLE: ['int', 3], DENON: ['int', 4], JVC: ['int', 5], LG: ['int', 6], NEC: ['int', 7], NEC2: ['int', 8],
+  PANASONIC: ['int', 10], RC5: ['int', 16], RC6: ['int', 17], SAMSUNG: ['int', 19], SHARP: ['int', 22], SONY: ['int', 23],
+};
+/** IrReceiver.metodo: [mínimo de datos, máximo, tipo que regresa, ayuda]. */
+const IR_METODOS = {
+  begin: [1, 3, 'void', 'IrReceiver.begin lleva el pin del receptor y si parpadea el LED "L". Ejemplo: IrReceiver.begin(2, ENABLE_LED_FEEDBACK);'],
+  decode: [0, 0, 'bool', 'IrReceiver.decode() va sin datos.'],
+  resume: [0, 0, 'void', 'IrReceiver.resume() va sin datos.'],
+  start: [0, 0, 'void', 'IrReceiver.start() va sin datos.'],
+  stop: [0, 0, 'void', 'IrReceiver.stop() va sin datos.'],
+};
+/** Campos de IrReceiver.decodedIRData y su tipo (como en IRremote 4 para el UNO). */
+const IR_CAMPOS = { command: 'uint', address: 'uint', flags: 'byte', protocol: 'int', decodedRawData: 'ulong', numberOfBits: 'uint', extra: 'uint' };
+/** Número de protocolo (decode_type_t) a partir del nombre que manda la simulación. */
+const IR_PROTOCOLO = { NEC: 7, SAMSUNG: 19, SONY: 23, RC5: 16, RC6: 17, LG: 6, JVC: 5, PANASONIC: 10 };
 
 // Placa del programa que se revisa o ejecuta ('arduino' o 'esp32'). Se fija en prepararPrograma
 // y al empezar a ejecutar (el editor solo tiene un programa a la vez).
@@ -110,7 +137,7 @@ const CONSTANTES = {
   HIGH: ['int', 1], LOW: ['int', 0], INPUT: ['int', 0], OUTPUT: ['int', 1], INPUT_PULLUP: ['int', 2],
   LED_BUILTIN: ['int', 13], true: ['bool', 1], false: ['bool', 0],
   A0: ['int', 14], A1: ['int', 15], A2: ['int', 16], A3: ['int', 17], A4: ['int', 18], A5: ['int', 19],
-  DEC: ['int', 10],
+  DEC: ['int', 10], HEX: ['int', 16], OCT: ['int', 8], BIN: ['int', 2],
 };
 // Nombres que cambian en el ESP32 (null = no existe en el ESP32).
 const CONSTANTES_ESP32 = {
@@ -256,6 +283,7 @@ const BIBLIOTECAS = {
   'DHT.h': 'DHT',
   'Servo.h': 'Servo', 'Stepper.h': 'Stepper', 'Adafruit_SSD1306.h': 'Adafruit_SSD1306',
   'Adafruit_GFX.h': 'Adafruit_GFX', 'LiquidCrystal_I2C.h': 'LiquidCrystal_I2C', 'Wire.h': 'Wire', 'SPI.h': 'SPI', 'Arduino.h': 'Arduino',
+  'IRremote.hpp': 'IRremote', 'IRremote.h': 'IRremote',
 };
 
 /** Pulsos de la biblioteca Servo del UNO: 544 µs = 0° y 2400 µs = 180°. */
@@ -306,7 +334,7 @@ function separar(texto) {
         const lib = /^[<"]\s*([\w.]+)\s*[>"]$/.exec(m[2].trim());
         if (lib && BIBLIOTECAS[lib[1]]) bibliotecas.add(BIBLIOTECAS[lib[1]]);
         else {
-          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h, Stepper.h, DHT.h, la de la pantalla OLED (Wire.h, Adafruit_GFX.h y Adafruit_SSD1306.h) y la de la pantalla LCD (LiquidCrystal_I2C.h); todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
+          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h, Stepper.h, DHT.h, la de la pantalla OLED (Wire.h, Adafruit_GFX.h y Adafruit_SSD1306.h) la de la pantalla LCD (LiquidCrystal_I2C.h) y la del control remoto (IRremote.hpp); todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
         }
       } else if (m && m[1] === 'define') {
         const d = /^([A-Za-z_]\w*)\s+(.+)$/.exec(m[2]);
@@ -783,7 +811,7 @@ function crearParser(piezas) {
     }
     return cond;
   }
-  const NIVELES = [['||'], ['&&'], ['==', '!='], ['<', '>', '<=', '>='], ['+', '-'], ['*', '/', '%']];
+  const NIVELES = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>='], ['+', '-'], ['*', '/', '%']];
   function binario(nivel) {
     if (nivel >= NIVELES.length) return unario();
     let izq = binario(nivel + 1);
@@ -806,6 +834,7 @@ function crearParser(piezas) {
       if (v.clase !== 'var' && v.clase !== 'indice') throw new ErrorPrograma(`${p.v} solo se puede usar con una variable.`, p.linea);
       return { clase: 'incremento', op: p.v, destino: v, antes: true, linea: p.linea };
     }
+    if (p.t === 'op' && p.v === '&') throw new ErrorPrograma('& delante de un nombre (la "dirección" de una variable, como &Serial) no se puede usar en este editor. & entre dos números sí: a & b.', p.linea);
     if (p.t === 'op' && SIMBOLOS_NO[p.v]) throw new ErrorPrograma(`el símbolo ${SIMBOLOS_NO[p.v]} todavía no se puede usar en este editor.`, p.linea);
     if (p.t === 'op' && (p.v === '[' || p.v === ']')) corcheteSuelto(p);
     let e = primario();
@@ -876,6 +905,37 @@ function crearParser(piezas) {
         if (!SERIAL[metodo.v]) throw new ErrorPrograma(`no conozco Serial.${metodo.v}.${sugerir(metodo.v, Object.keys(SERIAL))}`, metodo.linea);
         if (!es('(')) throw new ErrorPrograma(`después de Serial.${metodo.v} van paréntesis ( ).`, metodo.linea);
         return { clase: 'llamar', nombre: `Serial.${metodo.v}`, serial: metodo.v, args: argumentos(`Serial.${metodo.v}`), linea: p.linea };
+      }
+      if (p.v === 'IrReceiver' || p.v === 'irReceiver' || p.v === 'IRReceiver') {
+        if (p.v !== 'IrReceiver') throw new ErrorPrograma(`se escribe IrReceiver: I mayúscula, r minúscula y R mayúscula (escribiste ${p.v}).`, p.linea);
+        esperar('.', 'después de IrReceiver va un punto. Ejemplo: IrReceiver.decode()');
+        const m = ver();
+        if (m.t !== 'id') throw new ErrorPrograma('después de IrReceiver. va begin, decode, resume o decodedIRData.', m.linea);
+        tomar();
+        if (m.v === 'decodedIRData') {
+          esperar('.', 'después de decodedIRData va un punto y el dato. Ejemplo: IrReceiver.decodedIRData.command');
+          const c = ver();
+          if (c.t !== 'id') throw new ErrorPrograma('después de decodedIRData. va el dato: command, address, flags o protocol.', c.linea);
+          tomar();
+          if (!IR_CAMPOS[c.v]) {
+            const parecido = Object.keys(IR_CAMPOS).find((k) => k.toLowerCase() === c.v.toLowerCase());
+            if (parecido) throw new ErrorPrograma(`se escribe decodedIRData.${parecido}: las mayúsculas y minúsculas cuentan.`, c.linea);
+            throw new ErrorPrograma(`decodedIRData no tiene ${c.v}. Tiene command (el código de la tecla), address, flags, protocol y decodedRawData.${sugerir(c.v, Object.keys(IR_CAMPOS))}`, c.linea);
+          }
+          if (es('(')) throw new ErrorPrograma(`decodedIRData.${c.v} es un dato, no lleva paréntesis.`, c.linea);
+          return { clase: 'irDato', campo: c.v, linea: p.linea };
+        }
+        if (m.v === 'printIRResultShort' || m.v === 'printIRSendUsage' || m.v === 'printIRResultRawFormatted') {
+          throw new ErrorPrograma(`IrReceiver.${m.v}(&Serial) no se puede usar en este editor. Para ver el código escribe Serial.println(IrReceiver.decodedIRData.command, HEX);`, m.linea);
+        }
+        if (!IR_METODOS[m.v]) {
+          const parecido = Object.keys(IR_METODOS).find((k) => k.toLowerCase() === m.v.toLowerCase());
+          if (parecido) throw new ErrorPrograma(`se escribe IrReceiver.${parecido}: las mayúsculas y minúsculas cuentan.`, m.linea);
+          if (m.v === 'enableIRIn') throw new ErrorPrograma('enableIRIn es de la versión vieja de IRremote. En la versión 4 se escribe IrReceiver.begin(2, ENABLE_LED_FEEDBACK);', m.linea);
+          throw new ErrorPrograma(`este editor no conoce IrReceiver.${m.v}. Entiende begin, decode, resume y decodedIRData.${sugerir(m.v, [...Object.keys(IR_METODOS), 'decodedIRData'])}`, m.linea);
+        }
+        if (!es('(')) throw new ErrorPrograma(`después de IrReceiver.${m.v} van paréntesis ( ).`, m.linea);
+        return { clase: 'llamar', nombre: `IrReceiver.${m.v}`, ir: m.v, args: argumentos(`IrReceiver.${m.v}`), linea: p.linea };
       }
       if (p.v === 'F' && es('(')) {
         tomar();
@@ -1054,6 +1114,10 @@ function revisar(elementos, bibliotecas = new Set()) {
           if (!bibliotecas.has('DHT')) throw new ErrorPrograma(`${e.nombre} es de la biblioteca del sensor: escribe #include <DHT.h> arriba.`, e.linea);
           e.constante = CONSTANTES_DHT[e.nombre]; e.tipo = e.constante[0]; return e.tipo;
         }
+        if (!v && CONSTANTES_IR[e.nombre]) {
+          if (!bibliotecas.has('IRremote')) throw new ErrorPrograma(`${e.nombre} es de la biblioteca del control remoto: escribe #include <IRremote.hpp> arriba.`, e.linea);
+          e.constante = CONSTANTES_IR[e.nombre]; e.tipo = e.constante[0]; return e.tipo;
+        }
         if (!v && CONSTANTES_OLED[e.nombre]) {
           if (!bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma(`${e.nombre} es de la biblioteca de la pantalla: escribe #include <Adafruit_SSD1306.h> arriba.`, e.linea);
           e.constante = CONSTANTES_OLED[e.nombre]; e.tipo = e.constante[0]; return e.tipo;
@@ -1097,6 +1161,10 @@ function revisar(elementos, bibliotecas = new Set()) {
         e.tipo = v.tipo; e.info = v;
         return e.tipo;
       }
+      case 'irDato':
+        if (!bibliotecas.has('IRremote')) throw new ErrorPrograma('IrReceiver es de la biblioteca del control remoto: escribe #include <IRremote.hpp> arriba.', e.linea);
+        e.tipo = IR_CAMPOS[e.campo];
+        return e.tipo;
       case 'sizeof': {
         const x = e.valor;
         if (x.clase === 'var' && !constante(x.nombre)) {
@@ -1141,6 +1209,7 @@ function revisar(elementos, bibliotecas = new Set()) {
         if (e.op === '&&' || e.op === '||') { e.tipo = 'bool'; return e.tipo; }
         e.tipoCuenta = tipoComun(a, b);
         if (e.op === '%' && e.tipoCuenta === 'float') throw new ErrorPrograma('% (residuo) solo funciona con números enteros.', e.linea);
+        if (['&', '|', '^'].includes(e.op) && e.tipoCuenta === 'float') throw new ErrorPrograma(`${e.op} (operación de bits) solo funciona con números enteros.`, e.linea);
         e.tipo = ['==', '!=', '<', '>', '<=', '>='].includes(e.op) ? 'bool' : e.tipoCuenta;
         return e.tipo;
       }
@@ -1163,6 +1232,13 @@ function revisar(elementos, bibliotecas = new Set()) {
             if (e.serial === 'begin') revisarTexto(a);
           });
           return (e.tipo = 'void');
+        }
+        if (e.ir) {
+          if (!bibliotecas.has('IRremote')) throw new ErrorPrograma('IrReceiver es de la biblioteca del control remoto: escribe #include <IRremote.hpp> arriba.', e.linea);
+          const [mn, mx, tipo, ayuda] = IR_METODOS[e.ir];
+          if (e.args.length < mn || e.args.length > mx) throw new ErrorPrograma(ayuda, e.linea);
+          e.args.forEach((a) => { const t = tipoDe(a, ambitos); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
+          return (e.tipo = tipo);
         }
         if (e.objeto === 'Wire' && !buscar('Wire', ambitos)) {
           if (!bibliotecas.has('Wire') && !bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma('Wire es de la biblioteca Wire.h: escribe #include <Wire.h> arriba.', e.linea);
@@ -1371,6 +1447,54 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
   const flancos = {};
   const ahoraUs = () => (A.micros ? A.micros() : A.millis() * 1000);
   const ledc = {}; // (ESP32) pin → { frecuencia, bits, duty } después de ledcAttach
+  // Receptor infrarrojo (IRremote 4): pin de begin, si escucha, si falta resume() y los datos de la última señal.
+  const ir = { pin: null, activo: false, pendiente: false, sinResume: 0, datos: {} };
+
+  /** IrReceiver.begin / decode / resume / start / stop, como la biblioteca IRremote 4. */
+  function llamarIr(e, args) {
+    const L = e.linea;
+    switch (e.ir) {
+      case 'begin': {
+        const pin = pinValido(args[0], L);
+        ir.pin = pin; ir.activo = true; ir.pendiente = false;
+        if (opciones.ir && pin !== opciones.ir.pin) {
+          avisarUnaVez('ir-pin', L, `el receptor está conectado al pin ${opciones.ir.pin} y el programa escucha el pin ${pin}: no va a llegar ninguna señal.`);
+        }
+        return 0;
+      }
+      case 'start': ir.activo = ir.pin !== null; return 0;
+      case 'stop': ir.activo = false; return 0;
+      case 'resume': ir.pendiente = false; ir.sinResume = 0; return 0;
+      case 'decode': {
+        if (ir.pin === null) {
+          avisarUnaVez('ir-begin', L, 'falta IrReceiver.begin(2, ENABLE_LED_FEEDBACK); en setup: el receptor todavía no escucha.');
+          return 0;
+        }
+        if (ir.pendiente) {
+          // Como la biblioteca real: sin resume(), decode() entrega la misma señal una y otra vez.
+          if (++ir.sinResume >= 3) avisarUnaVez('ir-resume', L, 'falta IrReceiver.resume(); después de usar la señal: sin él, decode() entrega la misma tecla una y otra vez y ya no escucha teclas nuevas.');
+          return 1;
+        }
+        if (!ir.activo || !opciones.ir || ir.pin !== opciones.ir.pin) return 0;
+        const s = A.sensor('ir');
+        if (!s || typeof s !== 'object') return 0;
+        const command = s.command & 0xff;
+        const address = (s.address ?? 0) & 0xffff;
+        // decodedRawData como lo arma IRremote para NEC: dirección, dirección invertida, código y código invertido
+        // (o la dirección de 16 bits, como en SAMSUNG), del byte más bajo al más alto.
+        const dir16 = address > 0xff ? address : address | ((~address & 0xff) << 8);
+        const raw = (dir16 | (command << 16) | ((~command & 0xff) << 24)) >>> 0;
+        ir.datos = {
+          command, address, flags: s.repetida ? 1 : 0, protocol: IR_PROTOCOLO[s.protocolo] ?? IR_PROTOCOLO.NEC,
+          decodedRawData: raw, numberOfBits: 32, extra: 0,
+        };
+        ir.pendiente = true;
+        ir.sinResume = 0;
+        return 1;
+      }
+      default: return 0;
+    }
+  }
 
   function* contar() {
     if (++pasos >= PASOS_POR_MS) { pasos = 0; yield 1; }
@@ -1402,7 +1526,11 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
       if (!Number.isFinite(v)) return 'inf';
       return v.toFixed(decimales === undefined ? 2 : Math.max(0, Math.min(10, decimales)));
     }
-    return String(v);
+    // Con un entero, el segundo dato es la base: DEC (10), HEX (16), OCT (8) o BIN (2). Como Print.cpp,
+    // en otra base que no sea 10 un número negativo sale como su versión de 32 bits sin signo (−1 → FFFFFFFF).
+    const base = decimales === undefined || decimales < 2 || decimales > 36 ? 10 : decimales;
+    if (base === 10) return String(v);
+    return (v < 0 ? v >>> 0 : v).toString(base).toUpperCase();
   }
 
   function* llamarNativa(e, args, tipos) {
@@ -1879,6 +2007,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         return celda.valores[i];
       }
       case 'sizeof': return e.bytes;
+      case 'irDato': return ajustar(ir.datos[e.campo] ?? 0, e.tipo);
       case 'asignar': {
         const lugar = yield* lugarDe(e.destino, ambitos);
         let v = yield* evaluar(e.valor, ambitos);
@@ -1918,6 +2047,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
           if (e.serial === 'print') A.Serial.print(txt); else A.Serial.println(txt);
           return 0;
         }
+        if (e.ir) return llamarIr(e, args);
         if (e.objeto) {
           const o = buscar(e.objeto, ambitos);
           if (!o) return 0; // Wire.begin(): la pantalla ya lo hace en begin
@@ -1985,6 +2115,10 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
       case '%':
         if (b === 0) throw new ErrorPrograma('sacaste el residuo (%) entre cero.', linea);
         return ajustar(a % b, tipo);
+      // Operaciones de bits (enteros de hasta 32 bits: caben en las de JavaScript).
+      case '&': return ajustar(a & b, tipo);
+      case '|': return ajustar(a | b, tipo);
+      case '^': return ajustar(a ^ b, tipo);
       default: throw new ErrorPrograma(`no sé hacer ${op}.`, linea);
     }
   }

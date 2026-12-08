@@ -423,6 +423,24 @@ export const PRACTICAS_EDITOR = {
     leerDigital: botones({ 2: 'sw' }),
   },
 
+  a20: {
+    cargar: () => import('./practicas/a20.js'),
+    corto: 'A20 · Control IR',
+    archivo: 'mi_control_remoto.ino',
+    circuito: 'Receptor infrarrojo KY-022 con su señal S en el pin 2. LED rojo en el pin 12, amarillo en el 10 y verde en el 8 (con 220 Ω). El control del kit usa el protocolo NEC: 1 = 0x45, 2 = 0x46, 3 = 0x47, 0 = 0x19, OK = 0x1C. Con el interruptor "Usar otro control" las teclas mandan otros códigos.',
+    ideas: [
+      'Prende "Usar otro control" y presiona 1, 2, 3 y 0. Anota los códigos del monitor serie y cámbialos en `TECLA_1`, `TECLA_2`… hasta que funcione con ese control.',
+      'Reto de la práctica: `const int TECLA_OK = 0x1C;` y otro `else if` que prenda los tres LEDs y escriba "Todos prendidos".',
+      'Cambia `if (repetida == 0)` por `if (true)` y mantén presionada la tecla 1. ¿Qué le pasa al LED rojo? ¿Por qué?',
+      'Borra `IrReceiver.resume();` y presiona una tecla una sola vez. ¿Qué pasa con el monitor serie y con el LED?',
+      'Escribe el código en decimal en lugar de hexadecimal: cambia `HEX` por `DEC`. ¿Qué número es 0x45?',
+      'Ve la señal completa: agrega `Serial.println(IrReceiver.decodedIRData.decodedRawData, HEX);`. ¿Dónde aparece el 45 de la tecla 1?',
+      'Semáforo con el control: con ▲ (0x18) que se prenda solo el verde, con OK solo el amarillo y con ▼ (0x52) solo el rojo.',
+      'Cambia `IrReceiver.begin(RECEPTOR, …)` por `IrReceiver.begin(3, …)`. ¿Qué aviso sale? (Mira a qué pin llega el cable del receptor.)',
+    ],
+    ir: { pin: 2 },
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

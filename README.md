@@ -64,8 +64,8 @@ El botón **Modo proyector** (arriba a la derecha) agranda la letra y sube el co
 | `js/comun/modulos.js` | Lista de módulos del menú (cambiar `listo: true` cuando uno esté terminado) |
 | `js/comun/ui.js` | Modo proyector y utilidades de la interfaz |
 | `codigos/arduino/`, `codigos/esp32/` | Programas `.ino` para descargar |
-| `editor.html`, `js/editor.js`, `js/editor-practicas.js` | Editor de código "Programa tú mismo" (las 19 prácticas de Arduino y E1 a E4 y E8 del ESP32) |
-| `js/comun/mini-cpp.js` | Mini intérprete de Arduino (C++) que usa el editor: revisa el programa, da errores en español y lo ejecuta (también las bibliotecas Servo.h, Stepper.h, DHT.h y Adafruit_SSD1306 de la pantalla OLED, pulseIn y el modo ESP32) |
+| `editor.html`, `js/editor.js`, `js/editor-practicas.js` | Editor de código "Programa tú mismo" (las 20 prácticas de Arduino y E1 a E4 y E8 del ESP32) |
+| `js/comun/mini-cpp.js` | Mini intérprete de Arduino (C++) que usa el editor: revisa el programa, da errores en español y lo ejecuta (también las bibliotecas Servo.h, Stepper.h, DHT.h, Adafruit_SSD1306 de la pantalla OLED, LiquidCrystal_I2C de la LCD e IRremote del control remoto, pulseIn y el modo ESP32) |
 | `js/comun/ultrasonico.js` | Sensor HC-SR04 del editor: contesta a `pulseIn` solo si TRIG dio la orden de 10 µs y explica por qué da 0 |
 | `js/comun/sim-ui.js` | Controles de la simulación (botón, perilla), sonido de `tone()` y gráfica PWM; los usan las prácticas y el editor |
 | `pruebas/mini-cpp.prueba.mjs` | Pruebas del intérprete: `node pruebas/mini-cpp.prueba.mjs` (córrelas después de cambiar `mini-cpp.js`) |
