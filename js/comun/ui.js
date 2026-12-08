@@ -49,6 +49,12 @@ async function registrarSinInternet() {
     aviso.hidden = false;
   };
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  // Si esta página ya venía de la copia guardada y llega una versión nueva
+  // del simulador, se ofrece recargar (la primera vez no hace falta).
+  const habiaVersion = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (habiaVersion) avisarVersionNueva();
+  });
   try {
     await navigator.serviceWorker.register(new URL('sw.js', RAIZ_SITIO), { scope: RAIZ_SITIO.href });
   } catch (e) {
@@ -72,6 +78,29 @@ async function registrarSinInternet() {
   // Al terminar de guardar, el service worker toma el control de la página.
   navigator.serviceWorker.addEventListener('controllerchange', revisar);
   navigator.serviceWorker.ready.then(revisar);
+}
+
+/** Aviso pequeño abajo: "Hay una versión nueva" con botón para recargar. */
+function avisarVersionNueva() {
+  if (document.getElementById('aviso-version')) return;
+  const caja = document.createElement('div');
+  caja.id = 'aviso-version';
+  caja.className = 'aviso-version';
+  caja.setAttribute('role', 'status');
+  const texto = document.createElement('p');
+  texto.textContent = 'Hay una versión nueva del simulador.';
+  const actualizar = document.createElement('button');
+  actualizar.type = 'button';
+  actualizar.className = 'boton';
+  actualizar.textContent = 'Actualizar';
+  actualizar.addEventListener('click', () => location.reload());
+  const despues = document.createElement('button');
+  despues.type = 'button';
+  despues.className = 'boton secundario';
+  despues.textContent = 'Después';
+  despues.addEventListener('click', () => caja.remove());
+  caja.append(texto, actualizar, despues);
+  document.body.append(caja);
 }
 
 /** ¿Ya están guardados el menú y three.js? */

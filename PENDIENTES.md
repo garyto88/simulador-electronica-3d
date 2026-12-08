@@ -60,7 +60,7 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
   - [x] **S25a.** Examen de opción múltiple con calificación (preguntas de todas las prácticas y de los módulos básicos).
   - [x] **S25b.** "Encuentra el error": circuitos 3D con un error para encontrarlo (incluir prácticas nuevas A9–A16).
 - [x] **S26. Guía para el maestro:** objetivo, tiempo sugerido, material físico y relación con el programa de cada práctica (página web y `GUIA_MAESTRO.md`).
-- [ ] **S27. Funciona sin internet y revisión final:** service worker que guarde las páginas, three.js y las fotos ya vistas; recorrido completo sin errores; anotar el link de GitHub Pages en la bitácora.
+- [x] **S27. Funciona sin internet y revisión final:** service worker que guarde las páginas, three.js y las fotos ya vistas; recorrido completo sin errores; anotar el link de GitHub Pages en la bitácora.
   (Al hacer S25, S26 y S27, incluye también las prácticas y mejoras nuevas S28–S37.)
 
 ## Si alcanza el tiempo (el más grande; hacer al final)

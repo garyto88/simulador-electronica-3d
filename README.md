@@ -27,7 +27,26 @@ Las páginas usan módulos de JavaScript, así que **no** se abren con doble cli
 - Luego abre `http://localhost:8000` en el navegador.
 - También sirve la extensión **Live Server** de Visual Studio Code.
 
-Se necesita internet para cargar three.js (la librería 3D) desde cdn.jsdelivr.net.
+La primera vez se necesita internet para cargar three.js (la librería 3D) desde cdn.jsdelivr.net.
+
+## Usarlo sin internet
+
+El simulador se guarda solo en cada equipo (computadora o celular) la primera vez que se abre con internet.
+
+1. Abre el menú con internet y espera unos segundos.
+2. Al pie del menú aparece **"✓ Este equipo ya puede usar el simulador sin internet."**
+3. Desde ese momento todo funciona sin conexión: páginas, modelos 3D, simulación, código y descarga de los `.ino`.
+   Las fotos reales de Wikimedia Commons solo se ven sin internet si ya se habían abierto antes.
+4. En el celular se puede **instalar como app**: en Chrome, menú ⋮ → **Agregar a la pantalla principal** (o **Instalar app**);
+   en iPhone (Safari), botón Compartir → **Agregar a inicio**.
+
+Cuando se sube una versión nueva, cada equipo la guarda por detrás la siguiente vez que abre el simulador con internet,
+y aparece el aviso **"Hay una versión nueva del simulador"** con el botón **Actualizar**.
+
+**Para quien modifique el sitio:** después de agregar, quitar o cambiar cualquier archivo, corre
+`node herramientas/generar-sw.mjs` para actualizar la lista de archivos y la versión de `sw.js`
+(`node herramientas/generar-sw.mjs --revisar` solo comprueba que esté al día). Si se olvida, los equipos igual reciben los
+cambios, pero una visita después (y las páginas nuevas no se guardan para usarse sin internet hasta abrirlas).
 
 ## Modo proyector
 
@@ -45,6 +64,8 @@ El botón **Modo proyector** (arriba a la derecha) agranda la letra y sube el co
 | `js/comun/modulos.js` | Lista de módulos del menú (cambiar `listo: true` cuando uno esté terminado) |
 | `js/comun/ui.js` | Modo proyector y utilidades de la interfaz |
 | `codigos/arduino/`, `codigos/esp32/` | Programas `.ino` para descargar |
+| `sw.js` | Service worker: guarda el sitio para usarlo sin internet (lista generada con `herramientas/generar-sw.mjs`) |
+| `manifest.webmanifest`, `iconos/` | Datos para instalar el simulador como app en el celular |
 | `PENDIENTES.md`, `BITACORA.md` | Plan de trabajo y registro de cada sesión |
 
 three.js se usa con versión fija **0.170.0**, declarada en el bloque `importmap` de cada página.

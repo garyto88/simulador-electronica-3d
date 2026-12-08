@@ -261,6 +261,29 @@ a.tarjeta:hover { border-color: var(--color-principal); }
 .estado-sin-internet[data-estado="listo"] { border-color: var(--color-principal); color: var(--color-principal-oscuro); }
 .estado-sin-internet[data-estado="sin-red"] { border-color: var(--color-acento); background: #fff8e5; color: #6b4a00; }
 
+/* Aviso flotante: "Hay una versión nueva del simulador" */
+.aviso-version {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 50;
+  width: min(520px, calc(100% - 32px));
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: 2px solid var(--color-principal);
+  border-radius: var(--radio);
+  box-shadow: 0 6px 24px rgba(20, 32, 46, 0.25);
+}
+.aviso-version p { margin: 0; flex: 1 1 200px; font-weight: 600; }
+@media print { .aviso-version { display: none; } }
+
 .solo-lector {
   position: absolute;
   width: 1px; height: 1px;

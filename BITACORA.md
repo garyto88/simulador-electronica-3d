@@ -822,3 +822,38 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   sin errores en consola ni desplazamiento horizontal; regresión de las 34 páginas sin errores.
 - Pregunta para Edgar (agregada arriba): ajustar la relación con el programa a su planeación.
 - Sigue: S27. Funciona sin internet y revisión final.
+
+### 2026-12-07 21:40 (hora de Ciudad de México) — S27. Funciona sin internet y revisión final
+
+- Habilidades: `verification-before-completion`.
+- Candado: el `EN_CURSO.md` anterior era de las 16:47 (más de 2 horas), así que lo tomé.
+- `sw.js` (service worker): al abrir el sitio una vez con internet guarda **las 34 páginas, estilos, JavaScript, los 25 .ino,
+  manifiesto e íconos** (129 archivos) y **three.js 0.170.0** (3 archivos del CDN). Las **fotos de Wikimedia** se guardan
+  cuando se ven (máximo 60).
+  - Páginas y archivos del sitio: primero la copia guardada y, si hay internet, se trae la nueva por detrás.
+    Primero lo hice al revés (internet primero con 4 s de espera), pero con red lenta cada nivel de `import` esperaba
+    los 4 s: la práctica A2 tardaba **28.5 s** en abrir; con el cambio abre en **0.4 s**.
+  - La lista de archivos y la versión (huella SHA-256 del contenido) las escribe `node herramientas/generar-sw.mjs`
+    (`--revisar` comprueba que esté al día). **Hay que correrlo cada vez que se cambie un archivo del sitio** (anotado en
+    el README). Si se olvida, los cambios igual llegan, solo que una visita después.
+  - Versión nueva: el equipo la guarda completa, borra la vieja y la página muestra "Hay una versión nueva del simulador"
+    con botones **Actualizar** y **Después**.
+  - Sin conexión y sin copia de una página: aviso amable "Sin conexión a internet" con botón al menú.
+- `js/comun/ui.js` registra el service worker (todas las páginas lo importan). Al pie del menú se ve el estado:
+  "Guardando…", "✓ Este equipo ya puede usar el simulador sin internet" o "Sin conexión: estás usando la copia guardada".
+- `manifest.webmanifest` + `iconos/` (LED en SVG y PNG de 192 y 512): se puede **instalar como app** en el celular.
+  Agregué `<link rel="manifest">` a todas las páginas.
+- README: sección "Usarlo sin internet". Guía para el maestro (página y `GUIA_MAESTRO.md` regenerado): punto "Sin internet".
+- Verificación (Chromium con Playwright y un servidor local; three.js servido desde una copia del paquete npm):
+  - En línea: 34 páginas a 390 px y 1366 px (68 revisiones) sin errores en consola ni desplazamiento horizontal.
+  - **Sin red de verdad** (servidor apagado y todo internet cortado): las mismas 68 revisiones abren con estado 200, con el
+    mismo número de escenas 3D que en línea y sin errores; "Encuentra el error" carga su 3D; la foto de la protoboard sale
+    de la copia (13 fotos guardadas); el .ino se descarga; una página que no existe muestra el aviso de sin conexión.
+  - **Recorrido completo sin red de las 25 prácticas:** todos los pasos de armado con "Siguiente", pestaña Código, Simular
+    con "▶ Ejecutar" (el reloj avanza) y las 3 preguntas contestadas: 25 de 25 sin fallas.
+  - Actualización: con un cambio sin regenerar, se ve en la 2.ª recarga; al regenerar aparece el aviso, "Actualizar" carga
+    la versión nueva, se borra la copia vieja y sin red se ve la nueva.
+  - Red muy lenta (15 s por archivo): A2 abre en 0.4 s desde la copia.
+- **Link de GitHub Pages:** https://garyto88.github.io/simulador-electronica-3d/ (responde 200).
+- Con esto quedan hechos todos los pendientes obligatorios.
+- Sigue: S38. Editor de código que se ejecuta (el más grande, opcional).

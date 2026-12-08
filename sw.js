@@ -3,9 +3,11 @@
 // funcione SIN INTERNET después de abrirlo una vez con internet.
 //
 // Cómo decide de dónde sacar cada archivo:
-// - Páginas, estilos, JavaScript y .ino del sitio: primero internet
-//   (así siempre se ve lo más nuevo); si no hay conexión o tarda más
-//   de unos segundos, usa la copia guardada.
+// - Páginas, estilos, JavaScript y .ino del sitio: primero la copia
+//   guardada (abre rápido aunque el internet de la escuela sea lento) y,
+//   si hay conexión, se trae la versión nueva por detrás para la próxima vez.
+//   Cuando cambia la VERSION, el equipo guarda todo el sitio nuevo de una vez
+//   y la página muestra el aviso "Hay una versión nueva" (ver js/comun/ui.js).
 // - three.js (versión fija 0.170.0, nunca cambia): primero la copia guardada.
 // - Fotos de Wikimedia Commons: se guardan las que ya se vieron
 //   (máximo MAX_FOTOS) y se usan sin internet.
@@ -17,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = 'f771a3c49680';
+const VERSION = '87e9b0da0c0b';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -155,7 +157,6 @@ const CACHE_PAGINAS = 'sim3d-paginas-' + VERSION;
 const CACHE_LIBRERIAS = 'sim3d-librerias-v1';
 const CACHE_FOTOS = 'sim3d-fotos-v1';
 const MAX_FOTOS = 60;
-const ESPERA_RED_MS = 4000;
 
 const THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/';
 const LIBRERIAS = [
@@ -199,7 +200,7 @@ self.addEventListener('fetch', (evento) => {
   if (peticion.method !== 'GET') return;
   const url = peticion.url;
   if (url.startsWith(self.registration.scope)) {
-    evento.respondWith(primeroInternet(evento));
+    evento.respondWith(guardadoYActualizar(evento));
   } else if (url.startsWith(THREE)) {
     evento.respondWith(primeroGuardado(peticion, CACHE_LIBRERIAS));
   } else if (url.startsWith('https://upload.wikimedia.org/')) {
@@ -208,23 +209,22 @@ self.addEventListener('fetch', (evento) => {
   // Todo lo demás (por ejemplo, la IP del ESP32 en E5/E6) va directo a la red.
 });
 
-/** Internet primero; si falla o tarda, la copia guardada. */
-async function primeroInternet(evento) {
+/** La copia guardada primero; por detrás se trae la nueva (si hay internet). */
+async function guardadoYActualizar(evento) {
   const peticion = evento.request;
   const cache = await caches.open(CACHE_PAGINAS);
-  const red = fetch(peticion).then((resp) => {
-    if (resp.ok && resp.type === 'basic') {
-      evento.waitUntil(cache.put(peticion, resp.clone()).catch(() => {}));
-    }
+  const guardada = await cache.match(peticion, { ignoreSearch: true });
+  const red = fetch(peticion).then(async (resp) => {
+    if (resp.ok && resp.type === 'basic') await cache.put(peticion, resp.clone());
     return resp;
   });
-  red.catch(() => {}); // evita avisos de "promesa rechazada sin atender"
+  if (guardada) {
+    evento.waitUntil(red.catch(() => { /* sin conexión: se queda la copia */ }));
+    return guardada;
+  }
   try {
-    return await conLimite(red, ESPERA_RED_MS);
+    return await red;
   } catch (e) {
-    const guardada = await cache.match(peticion, { ignoreSearch: true });
-    if (guardada) return guardada;
-    try { return await red; } catch (e2) { /* sin conexión y sin copia */ }
     if (peticion.mode === 'navigate') return paginaSinConexion();
     return Response.error();
   }
@@ -257,14 +257,6 @@ async function foto(evento) {
 async function recortar(cache, maximo) {
   const claves = await cache.keys();
   for (let i = 0; i < claves.length - maximo; i++) await cache.delete(claves[i]);
-}
-
-function conLimite(promesa, ms) {
-  return new Promise((resolver, rechazar) => {
-    const reloj = setTimeout(() => rechazar(new Error('tardó demasiado')), ms);
-    promesa.then((v) => { clearTimeout(reloj); resolver(v); },
-      (e) => { clearTimeout(reloj); rechazar(e); });
-  });
 }
 
 function paginaSinConexion() {
