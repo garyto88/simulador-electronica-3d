@@ -8,6 +8,7 @@
 export default {
   id: 'a4',
   placa: 'arduino',
+  editable: true, // se puede programar en editor.html?p=a4
   numero: 'A4',
   titulo: 'Potenciómetro y brillo de un LED',
   objetivo: 'Leer un potenciómetro con analogRead y usar ese valor para cambiar el brillo de un LED con analogWrite (PWM).',

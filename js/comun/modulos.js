@@ -41,7 +41,7 @@ export const SECCIONES = [
       {
         id: 'editor', pagina: 'editor.html?p=a1', listo: true, icono: 'codigo',
         titulo: 'Programa tú mismo',
-        texto: 'Cambia el código del LED que parpadea, ejecútalo y mira qué pasa. Te dice en qué línea está el error.',
+        texto: 'Cambia el código de las prácticas A1 a A5, ejecútalo y mira qué pasa. Te dice en qué línea está el error.',
       },
       {
         id: 'esp32', pagina: 'esp32.html', listo: true, icono: 'esp32',

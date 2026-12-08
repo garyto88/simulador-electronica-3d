@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = '328712a5764c';
+const VERSION = '881b3113fd82';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -75,6 +75,7 @@ const ARCHIVOS = [
   'js/comun/oled-sim.js',
   'js/comun/practica.js',
   'js/comun/practica3d.js',
+  'js/comun/sim-ui.js',
   'js/comun/ui.js',
   'js/editor-practicas.js',
   'js/editor.js',

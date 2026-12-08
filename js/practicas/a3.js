@@ -8,6 +8,7 @@
 export default {
   id: 'a3',
   placa: 'arduino',
+  editable: true, // se puede programar en editor.html?p=a3
   numero: 'A3',
   titulo: 'Botón que enciende un LED',
   objetivo: 'Leer un botón con digitalRead y usar if/else para encender el LED solo mientras está presionado.',

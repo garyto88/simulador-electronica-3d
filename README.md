@@ -64,8 +64,10 @@ El botón **Modo proyector** (arriba a la derecha) agranda la letra y sube el co
 | `js/comun/modulos.js` | Lista de módulos del menú (cambiar `listo: true` cuando uno esté terminado) |
 | `js/comun/ui.js` | Modo proyector y utilidades de la interfaz |
 | `codigos/arduino/`, `codigos/esp32/` | Programas `.ino` para descargar |
-| `editor.html`, `js/editor.js`, `js/editor-practicas.js` | Editor de código "Programa tú mismo" (por ahora con la práctica A1) |
+| `editor.html`, `js/editor.js`, `js/editor-practicas.js` | Editor de código "Programa tú mismo" (prácticas A1 a A5) |
 | `js/comun/mini-cpp.js` | Mini intérprete de Arduino (C++) que usa el editor: revisa el programa, da errores en español y lo ejecuta |
+| `js/comun/sim-ui.js` | Controles de la simulación (botón, perilla), sonido de `tone()` y gráfica PWM; los usan las prácticas y el editor |
+| `pruebas/mini-cpp.prueba.mjs` | Pruebas del intérprete: `node pruebas/mini-cpp.prueba.mjs` (córrelas después de cambiar `mini-cpp.js`) |
 | `sw.js` | Service worker: guarda el sitio para usarlo sin internet (lista generada con `herramientas/generar-sw.mjs`) |
 | `manifest.webmanifest`, `iconos/` | Datos para instalar el simulador como app en el celular |
 | `PENDIENTES.md`, `BITACORA.md` | Plan de trabajo y registro de cada sesión |

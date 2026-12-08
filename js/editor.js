@@ -7,6 +7,7 @@ import { iniciarModoProyector } from './comun/ui.js';
 import { prepararPrograma, ErrorPrograma } from './comun/mini-cpp.js';
 import { crearArduino } from './comun/arduino-sim.js';
 import { PRACTICAS_EDITOR } from './editor-practicas.js';
+import { crearControles, crearSonido, crearGraficaPwm, tonoActual } from './comun/sim-ui.js';
 
 function el(etiqueta, atributos = {}, ...hijos) {
   const e = document.createElement(etiqueta);
@@ -25,8 +26,9 @@ const borrar = (k) => { try { localStorage.removeItem(k); } catch (e) { /* nada 
 
 export async function iniciarEditor(main) {
   iniciarModoProyector(document.getElementById('boton-proyector'));
-  const id = new URLSearchParams(location.search).get('p') || 'a1';
-  const conf = PRACTICAS_EDITOR[id] || PRACTICAS_EDITOR.a1;
+  const pedida = new URLSearchParams(location.search).get('p');
+  const id = PRACTICAS_EDITOR[pedida] ? pedida : 'a1';
+  const conf = PRACTICAS_EDITOR[id];
   const def = (await conf.cargar()).default;
   const original = `${def.codigo.bloques.flatMap((b) => b.lineas.map((l) => l[0])).join('\n')}\n`;
   const CLAVE = `sim3d-editor-${def.id}`;
@@ -34,6 +36,9 @@ export async function iniciarEditor(main) {
   document.title = `Editor de código: ${def.numero} · Simulador de Electrónica 3D`;
 
   // ---------- Encabezado ----------
+  main.append(el('nav', { 'aria-label': 'Elige la práctica que quieres programar' },
+    el('ul', { class: 'chips' }, Object.entries(PRACTICAS_EDITOR).map(([clave, p]) => el('li', {},
+      el('a', { class: 'chip', href: `editor.html?p=${clave}`, 'aria-current': clave === id ? 'true' : null }, p.corto))))));
   main.append(el('header', { class: 'practica-encabezado' },
     el('p', { class: 'practica-numero' },
       el('a', { href: `practicas/${def.id}.html#codigo` }, `← Práctica ${def.numero}. ${def.titulo}`)),
@@ -61,6 +66,15 @@ export async function iniciarEditor(main) {
   const reloj = el('span', { class: 'reloj-sim' }, 'Tiempo: 0.0 s');
   const listaPines = el('ul', { class: 'lista-pines' });
   const monitor = el('pre', { class: 'monitor-serie', tabindex: '0', 'aria-label': 'Monitor serie' });
+  // Controles de la práctica (botón, perilla…): se usan mientras corre el programa.
+  const estadoControles = {};
+  let vista3d = null;
+  const controles = sim.controles && sim.controles.length
+    ? crearControles(sim.controles, estadoControles, (c, v) => { if (vista3d && c.alCambiar) c.alCambiar(v, vista3d.piezas, vista3d); })
+    : null;
+  const sonido = crearSonido(false); // se activa cuando el programa usa tone()
+  sonido.boton.hidden = true;
+  const graficaPwm = crearGraficaPwm(sim.graficaPwm, false);
 
   main.append(el('div', { class: 'editor-rejilla' },
     el('section', { class: 'editor-columna', 'aria-labelledby': 'titulo-codigo' },
@@ -72,7 +86,12 @@ export async function iniciarEditor(main) {
     el('section', { class: 'editor-columna', 'aria-labelledby': 'titulo-sim' },
       el('h2', { id: 'titulo-sim' }, 'Así se ve'),
       escena,
-      el('div', { class: 'banco-acciones' }, reloj),
+      el('div', { class: 'banco-acciones' }, reloj, sonido.boton),
+      controles ? el('h3', {}, 'Controles') : null,
+      controles ? el('p', { class: 'nota' }, 'Úsalos mientras el programa corre.') : null,
+      controles,
+      graficaPwm.elemento ? el('h3', {}, 'Onda PWM') : null,
+      graficaPwm.elemento,
       el('h3', {}, 'Pines'),
       listaPines,
       el('h3', {}, 'Monitor serie'),
@@ -88,10 +107,12 @@ export async function iniciarEditor(main) {
         el('li', {}, el('code', {}, 'pinMode, digitalWrite, digitalRead, analogWrite, analogRead, delay, millis, map, constrain, min, max, abs, random, tone, noTone')),
         el('li', {}, el('code', {}, 'Serial.begin, Serial.print, Serial.println')),
         el('li', {}, 'Variables ', el('code', {}, 'int, long, unsigned long, byte, bool, float'), ' (también ', el('code', {}, 'const'), ' y ', el('code', {}, '#define'), ').'),
+        el('li', {}, 'Arreglos de una dimensión: ', el('code', {}, 'int luces[] = {12, 11, 10};'), ', ', el('code', {}, 'luces[i]'), ' y ',
+          el('code', {}, 'sizeof(luces) / sizeof(luces[0])'), '. Si pides una casilla que no existe, te avisa (el Arduino real no avisaría).'),
         el('li', {}, el('code', {}, 'if / else, for, while, do-while, break, continue'), ' y tus propias funciones con ', el('code', {}, 'return'), '.'),
         el('li', {}, 'Los números se portan como en el Arduino UNO: ', el('code', {}, 'int'), ' llega hasta 32767 (si te pasas, da la vuelta a negativos) y ',
           el('code', {}, '7 / 2'), ' da 3 porque quita los decimales.')),
-      el('p', { class: 'nota' }, 'Todavía no entiende bibliotecas (#include), arreglos, String ni char. '
+      el('p', { class: 'nota' }, 'Todavía no entiende bibliotecas (#include), String, char, switch ni arreglos de dos dimensiones. '
         + 'Este editor interpreta el programa en el navegador para que funcione en cualquier celular y sin internet; '
         + 'el Arduino de verdad lo compila con el IDE de Arduino, que es más estricto y entiende todo el lenguaje C++.')));
 
@@ -130,13 +151,17 @@ export async function iniciarEditor(main) {
   }
 
   // ---------- 3D ----------
-  let vista3d = null;
+  /** El 3D toma la posición actual de los controles (perilla, botón…). */
+  const aplicarControles = () => {
+    if (vista3d) (sim.controles || []).forEach((c) => c.alCambiar && c.alCambiar(estadoControles[c.id], vista3d.piezas, vista3d));
+  };
   import('./comun/practica3d.js')
     .then(({ crearVisorPractica }) => {
       vista3d = crearVisorPractica(escena, def);
       if (!vista3d) return;
       vista3d.mostrarSimulacion();
       if (sim.reiniciar) sim.reiniciar(vista3d.piezas);
+      aplicarControles();
     })
     .catch((e) => {
       console.warn(e);
@@ -154,15 +179,26 @@ export async function iniciarEditor(main) {
   let avisosFijos = [];
   const nombres = Object.fromEntries(Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {}));
 
+  const leerDigitalSim = (pin) => {
+    const propia = conf.leerDigital ? conf.leerDigital(pin, estadoControles, arduino?.pines[pin]?.modo) : undefined;
+    if (propia !== undefined) return propia;
+    return sim.leerDigital ? sim.leerDigital(pin, estadoControles) : undefined;
+  };
+  const leerAnalogicoSim = (pin) => (sim.leerAnalogico ? sim.leerAnalogico(pin, estadoControles) : 0);
+
   function pintarPines() {
+    graficaPwm.pintar(pinesSim, arduino);
     listaPines.textContent = '';
-    const usados = new Set([...Object.keys(arduino ? arduino.pines : {}), ...Object.keys(pinesSim)].map(Number));
-    if (!usados.size) { listaPines.append(el('li', {}, 'Todavía no se usa ningún pin.')); return; }
+    // Primero lo que está conectado en el circuito; luego cualquier otro pin que use el programa.
+    const usados = new Set([...Object.keys(nombres), ...Object.keys(arduino ? arduino.pines : {}), ...Object.keys(pinesSim)].map(Number));
     [...usados].sort((a, b) => a - b).forEach((pin) => {
       const p = pinesSim[pin];
       const modo = arduino?.pines[pin]?.modo;
       let texto;
-      if (!p) texto = modo ? `modo ${modo}` : '—';
+      if (!p && !arduino) texto = 'esperando ▶ Ejecutar';
+      else if (!p && pin >= 14 && nombres[pin]) texto = `analogRead = ${arduino.A.analogRead(pin)}`;
+      else if (!p && modo && modo.startsWith('INPUT')) texto = `modo ${modo}, lee ${arduino.A.digitalRead(pin) ? 'HIGH' : 'LOW'}`;
+      else if (!p) texto = modo ? `modo ${modo}` : 'el programa no lo usa';
       else if (p.tipo === 'pwm') texto = `PWM ${p.valor} de 255 (${Math.round((p.valor / 255) * 100)} %)`;
       else if (p.tipo === 'tono') texto = p.valor ? `tono de ${p.valor} Hz` : 'sin tono';
       else texto = p.valor ? (p.debil ? 'HIGH débil (falta pinMode OUTPUT)' : 'HIGH (5 V)') : 'LOW (0 V)';
@@ -175,6 +211,7 @@ export async function iniciarEditor(main) {
   function detener() {
     corriendo = false;
     cancelAnimationFrame(idCuadro);
+    sonido.callar();
     btnEjecutar.textContent = '▶ Ejecutar';
   }
   function limpiar() {
@@ -185,6 +222,7 @@ export async function iniciarEditor(main) {
     monitor.textContent = '(Aquí aparece lo que el programa manda con Serial.print y Serial.println)';
     reloj.textContent = 'Tiempo: 0.0 s';
     if (vista3d && sim.reiniciar) sim.reiniciar(vista3d.piezas);
+    aplicarControles();
     pintarPines();
   }
 
@@ -202,6 +240,7 @@ export async function iniciarEditor(main) {
     }
     reloj.textContent = `Tiempo: ${(arduino.reloj / 1000).toFixed(1)} s`;
     pintarPines();
+    sonido.sonar(tonoActual(pinesSim));
     idCuadro = requestAnimationFrame(cuadro);
   }
 
@@ -232,10 +271,10 @@ export async function iniciarEditor(main) {
         }),
         alCambiarPin(pin, valor, tipo) {
           pinesSim[pin] = { valor, tipo };
-          if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, {});
+          if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estadoControles);
         },
-        leerDigital: (pin) => (sim.leerDigital ? sim.leerDigital(pin, {}) : undefined),
-        leerAnalogico: (pin) => (sim.leerAnalogico ? sim.leerAnalogico(pin, {}) : 0),
+        leerDigital: leerDigitalSim,
+        leerAnalogico: leerAnalogicoSim,
         alImprimir(t) {
           lineasMonitor.push(t);
           if (lineasMonitor.length > 80) lineasMonitor.shift();
@@ -245,7 +284,11 @@ export async function iniciarEditor(main) {
       });
       mostrarEstado('bien', '✔ El programa está corriendo.', 0, avisosFijos);
       if (vista3d) vista3d.mostrarSimulacion();
+      // El botón de sonido aparece si el programa usa tone().
+      sonido.activo = /\btone\s*\(/.test(area.value);
+      sonido.boton.hidden = !sonido.activo;
     }
+    sonido.preparar(); // iPhone solo deja sonar después de un toque
     corriendo = true;
     btnEjecutar.textContent = '⏸ Pausa';
     ultimo = performance.now();
@@ -282,6 +325,7 @@ export async function iniciarEditor(main) {
     clearTimeout(reloj2);
     reloj2 = setTimeout(() => (area.value === original ? borrar(CLAVE) : guardar(CLAVE, area.value)), 400);
   });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && corriendo) detener(); });
   area.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ejecutar(); }
   });

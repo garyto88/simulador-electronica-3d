@@ -9,6 +9,7 @@
 //   const programa = r.crear({ alAviso });    // { *setup(A), *loop(A) } para crearArduino()
 //
 // Entiende: variables (int, long, unsigned, byte, bool, float…, también const),
+// arreglos de una dimensión (int luces[3] = {12, 11, 10}; luces[i], sizeof),
 // #define, funciones propias con parámetros y return, if/else, for, while,
 // do-while, break/continue, operadores + - * / % == != < > <= >= && || ! ?: ++ --
 // += -= *= /= %=, y las funciones de Arduino: pinMode, digitalWrite, digitalRead,
@@ -118,7 +119,10 @@ const SERIAL = {
 // ---------- 1. Separar el texto en piezas (tokens) ----------
 const SIMBOLOS = ['<<=', '>>=', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '%=', '::', '->',
   '+', '-', '*', '/', '%', '=', '<', '>', '!', '(', ')', '{', '}', '[', ']', ';', ',', '.', '?', ':', '&', '|', '^', '~'];
-const SIMBOLOS_NO = { '&': '&', '|': '|', '^': '^', '~': '~', '[': '[ ] (arreglos)', ']': '[ ] (arreglos)', '::': '::', '->': '->', '<<=': '<<=', '>>=': '>>=' };
+const SIMBOLOS_NO = { '&': '&', '|': '|', '^': '^', '~': '~', '::': '::', '->': '->', '<<=': '<<=', '>>=': '>>=' };
+const BYTES = { bool: 1, byte: 1, int: 2, uint: 2, long: 4, ulong: 4, float: 4 };
+/** El Arduino UNO tiene 2048 bytes de memoria para variables; un arreglo más grande que esto no cabría junto con lo demás. */
+const MAX_BYTES_ARREGLO = 1500;
 
 function separar(texto) {
   const piezas = [];
@@ -246,6 +250,7 @@ function crearParser(piezas) {
   function esperar(v, mensaje) {
     if (es(v)) return tomar();
     const p = ver();
+    if (p.t === 'op' && (p.v === '[' || p.v === ']')) corcheteSuelto(p);
     if (v === ';') throw new ErrorPrograma('falta un punto y coma (;) al final de la instrucción.', anterior().linea);
     if (v === ')') throw new ErrorPrograma(`falta cerrar un paréntesis ) antes de ${describir(p)}.`, p.t === 'fin' ? anterior().linea : p.linea);
     throw new ErrorPrograma(mensaje || `esperaba «${v}» y encontré ${describir(p)}.`, p.t === 'fin' ? anterior().linea : p.linea);
@@ -336,7 +341,9 @@ function crearParser(piezas) {
           const lp = ver().linea;
           if (!empiezaTipo()) throw new ErrorPrograma(`cada dato de la función necesita su tipo. Ejemplo: void ${nom}(int tiempo)`, lp);
           const tp = leerTipo();
-          parametros.push({ tipo: tp.tipo, nombre: nombre('el nombre del dato'), linea: lp });
+          const np = nombre('el nombre del dato');
+          if (es('[')) throw new ErrorPrograma(`todavía no se pueden pasar arreglos a una función en este editor. Escribe el arreglo ${np} arriba de setup (como variable global) y úsalo directo dentro de ${nom}.`, lp);
+          parametros.push({ tipo: tp.tipo, nombre: np, linea: lp });
           if (!es(')')) esperar(',', `entre los datos de ${nom} va una coma.`);
         }
         tomar();
@@ -355,16 +362,53 @@ function crearParser(piezas) {
     const vars = [];
     let nom = primerNombre;
     for (;;) {
-      if (es('[')) throw new ErrorPrograma('los arreglos [ ] todavía no se pueden usar en este editor.', ver().linea);
+      if (es('[')) {
+        vars.push(arregloDespuesDeNombre(tipo, nom, linea));
+        if (es(',')) { tomar(); nom = nombre('el nombre de la variable'); continue; }
+        break;
+      }
       let inicial = null;
-      if (es('=')) { tomar(); inicial = expresion(); }
-      else if (tipo.constante) throw new ErrorPrograma(`la constante ${nom} necesita un valor. Ejemplo: const int ${nom} = 13;`, linea);
+      if (es('=')) {
+        tomar();
+        if (es('{')) throw new ErrorPrograma(`las llaves { } con varios valores son para arreglos. Si ${nom} es un solo número, quita las llaves; si es un arreglo, escribe ${nom}[] = { … }`, ver().linea);
+        inicial = expresion();
+      } else if (tipo.constante) throw new ErrorPrograma(`la constante ${nom} necesita un valor. Ejemplo: const int ${nom} = 13;`, linea);
       vars.push({ nombre: nom, inicial, linea });
       if (es(',')) { tomar(); nom = nombre('el nombre de la variable'); continue; }
       break;
     }
     esperar(';');
     return { clase: 'declaracion', tipo: tipo.tipo, constante: tipo.constante, vars, linea };
+  }
+
+  /** int luces[3] = {12, 11, 10};  ·  int luces[] = {12, 11, 10};  ·  int lecturas[10]; */
+  function arregloDespuesDeNombre(tipo, nom, linea) {
+    tomar(); // [
+    const tamano = es(']') ? null : expresion();
+    esperar(']', `después del tamaño del arreglo va el corchete ]. Ejemplo: int ${nom}[3];`);
+    if (es('[')) throw new ErrorPrograma('los arreglos de dos dimensiones [ ][ ] todavía no se pueden usar en este editor.', ver().linea);
+    let valores = null;
+    if (es('=')) {
+      tomar();
+      if (!es('{')) throw new ErrorPrograma(`los valores de un arreglo van entre llaves. Ejemplo: int ${nom}[] = {12, 11, 10};`, ver().linea);
+      const abre = tomar();
+      valores = [];
+      while (!es('}')) {
+        if (ver().t === 'fin' || es(';')) throw new ErrorPrograma(`falta cerrar la llave } de los valores de ${nom}.`, abre.linea);
+        valores.push(expresion());
+        if (es(',')) { tomar(); continue; }
+        if (!es('}')) {
+          if (es(';') || ver().t === 'fin') throw new ErrorPrograma(`falta cerrar la llave } de los valores de ${nom}.`, abre.linea);
+          throw new ErrorPrograma(`entre los valores del arreglo ${nom} va una coma.`, ver().linea);
+        }
+      }
+      tomar();
+    } else if (tamano === null) {
+      throw new ErrorPrograma(`el arreglo ${nom} necesita su tamaño o sus valores. Ejemplo: int ${nom}[3]; o int ${nom}[] = {1, 2, 3};`, linea);
+    } else if (tipo.constante) {
+      throw new ErrorPrograma(`el arreglo constante ${nom} necesita sus valores. Ejemplo: const int ${nom}[] = {1, 2, 3};`, linea);
+    }
+    return { nombre: nom, arreglo: { tamano, valores }, linea };
   }
 
   // ---- Instrucciones ----
@@ -463,7 +507,7 @@ function crearParser(piezas) {
     const izq = ternario();
     if (ver().t === 'op' && ASIGNACION.has(ver().v)) {
       const op = tomar();
-      if (izq.clase !== 'var') throw new ErrorPrograma(`a la izquierda de ${op.v} debe ir el nombre de una variable.`, op.linea);
+      if (izq.clase !== 'var' && izq.clase !== 'indice') throw new ErrorPrograma(`a la izquierda de ${op.v} debe ir el nombre de una variable.`, op.linea);
       return { clase: 'asignar', op: op.v, destino: izq, valor: expresion(), linea: op.linea };
     }
     return izq;
@@ -486,6 +530,7 @@ function crearParser(piezas) {
       izq = { clase: 'binario', op: op.v, izq, der: binario(nivel + 1), linea: op.linea };
     }
     const p = ver();
+    if (p.t === 'op' && p.v === '[' && nivel === 0) corcheteSuelto(p);
     if (p.t === 'op' && SIMBOLOS_NO[p.v] && nivel === 0) {
       throw new ErrorPrograma(`el símbolo ${SIMBOLOS_NO[p.v]} todavía no se puede usar en este editor.`, p.linea);
     }
@@ -496,17 +541,23 @@ function crearParser(piezas) {
     if (p.t === 'op' && ['!', '-', '+'].includes(p.v)) { tomar(); return { clase: 'unario', op: p.v, valor: unario(), linea: p.linea }; }
     if (p.t === 'op' && (p.v === '++' || p.v === '--')) {
       tomar(); const v = unario();
-      if (v.clase !== 'var') throw new ErrorPrograma(`${p.v} solo se puede usar con una variable.`, p.linea);
+      if (v.clase !== 'var' && v.clase !== 'indice') throw new ErrorPrograma(`${p.v} solo se puede usar con una variable.`, p.linea);
       return { clase: 'incremento', op: p.v, destino: v, antes: true, linea: p.linea };
     }
     if (p.t === 'op' && SIMBOLOS_NO[p.v]) throw new ErrorPrograma(`el símbolo ${SIMBOLOS_NO[p.v]} todavía no se puede usar en este editor.`, p.linea);
+    if (p.t === 'op' && (p.v === '[' || p.v === ']')) corcheteSuelto(p);
     let e = primario();
     while (ver().t === 'op' && (ver().v === '++' || ver().v === '--')) {
       const op = tomar();
-      if (e.clase !== 'var') throw new ErrorPrograma(`${op.v} solo se puede usar con una variable.`, op.linea);
+      if (e.clase !== 'var' && e.clase !== 'indice') throw new ErrorPrograma(`${op.v} solo se puede usar con una variable.`, op.linea);
       e = { clase: 'incremento', op: op.v, destino: e, antes: false, linea: op.linea };
     }
     return e;
+  }
+  function corcheteSuelto(p) {
+    throw new ErrorPrograma(p.v === '['
+      ? 'los corchetes [ ] van pegados al nombre de un arreglo. Ejemplo: luces[0]'
+      : 'sobra este corchete ] (o falta el [ que lo abre).', p.linea);
   }
   function argumentos(nom) {
     esperar('(');
@@ -559,8 +610,25 @@ function crearParser(piezas) {
         if (!es('(')) throw new ErrorPrograma(`después de Serial.${metodo.v} van paréntesis ( ).`, metodo.linea);
         return { clase: 'llamar', nombre: `Serial.${metodo.v}`, serial: metodo.v, args: argumentos(`Serial.${metodo.v}`), linea: p.linea };
       }
+      if (p.v === 'sizeof') {
+        esperar('(', 'después de sizeof va un paréntesis. Ejemplo: sizeof(luces)');
+        if (empiezaTipo()) {
+          const t = leerTipo(); esperar(')');
+          if (!BYTES[t.tipo]) throw new ErrorPrograma(`sizeof no funciona con ${t.tipo}.`, p.linea);
+          return { clase: 'num', valor: BYTES[t.tipo], tipo: 'uint', linea: p.linea };
+        }
+        const valor = expresion(); esperar(')');
+        return { clase: 'sizeof', valor, linea: p.linea };
+      }
       if (es('(')) return { clase: 'llamar', nombre: p.v, args: argumentos(p.v), linea: p.linea };
-      if (es('[')) throw new ErrorPrograma('los arreglos [ ] todavía no se pueden usar en este editor.', ver().linea);
+      if (es('[')) {
+        tomar();
+        if (es(']')) throw new ErrorPrograma(`entre los corchetes va el número de casilla. Ejemplo: ${p.v}[0]`, p.linea);
+        const indice = ternario(); // (sin "=" adentro: así a[1 = 2] avisa que falta el ])
+        esperar(']', `falta cerrar el corchete ] después de ${p.v}[…`);
+        if (es('[')) throw new ErrorPrograma('los arreglos de dos dimensiones [ ][ ] todavía no se pueden usar en este editor.', ver().linea);
+        return { clase: 'indice', nombre: p.v, indice, linea: p.linea };
+      }
       if (es('.')) throw new ErrorPrograma(`no entiendo «${p.v}.» (solo Serial lleva punto en este editor).`, p.linea);
       return { clase: 'var', nombre: p.v, linea: p.linea };
     }
@@ -610,6 +678,22 @@ function revisar(elementos) {
     return null;
   }
 
+  /** Valor que ya se conoce antes de ejecutar (números, constantes y cuentas con ellos), o null. */
+  function valorFijo(e) {
+    if (e.clase === 'num') return e.valor;
+    if (e.clase === 'var') {
+      if (e.constante) return e.constante[1];
+      return e.info && e.info.constante && e.info.valorFijo !== undefined ? e.info.valorFijo : null;
+    }
+    if (e.clase === 'sizeof') return e.bytes;
+    if (e.clase === 'binario' && ['+', '-', '*', '/'].includes(e.op) && e.tipoCuenta !== 'float') {
+      const a = valorFijo(e.izq); const b = valorFijo(e.der);
+      if (a === null || b === null || (e.op === '/' && b === 0)) return null;
+      return e.op === '+' ? a + b : e.op === '-' ? a - b : e.op === '*' ? a * b : Math.trunc(a / b);
+    }
+    return null;
+  }
+
   function declarar(d, ambitos) {
     const ambito = ambitos[ambitos.length - 1];
     d.vars.forEach((v) => {
@@ -617,12 +701,54 @@ function revisar(elementos) {
       if (CONSTANTES[v.nombre] || FUNCIONES[v.nombre] || v.nombre === 'Serial') {
         throw new ErrorPrograma(`${v.nombre} ya es un nombre de Arduino: ponle otro nombre a tu variable.`, v.linea);
       }
+      if (v.arreglo) { declararArreglo(d, v, ambitos); return; }
+      const info = { tipo: d.tipo, constante: d.constante };
       if (v.inicial) {
         tipoDe(v.inicial, ambitos);
         revisarTexto(v.inicial);
+        if (d.constante && d.tipo !== 'float') {
+          const f = valorFijo(v.inicial);
+          if (f !== null) info.valorFijo = ajustar(f, d.tipo);
+        }
       }
-      ambito.set(v.nombre, { tipo: d.tipo, constante: d.constante });
+      ambito.set(v.nombre, info);
     });
+  }
+
+  function declararArreglo(d, v, ambitos) {
+    const { tamano, valores } = v.arreglo;
+    let n;
+    if (tamano) {
+      const t = tipoDe(tamano, ambitos);
+      revisarTexto(tamano);
+      n = valorFijo(tamano);
+      if (n === null || t === 'float') {
+        throw new ErrorPrograma(`el tamaño del arreglo ${v.nombre} debe ser un número entero fijo, o una constante (const int). Ejemplo: int ${v.nombre}[5];`, v.linea);
+      }
+      if (n <= 0) throw new ErrorPrograma(`el arreglo ${v.nombre} necesita por lo menos 1 casilla (escribiste ${n}).`, v.linea);
+    }
+    if (valores) {
+      valores.forEach((x) => {
+        revisarTexto(x);
+        if (tipoDe(x, ambitos) === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede guardar en un arreglo.', x.linea);
+      });
+      if (!valores.length && !tamano) throw new ErrorPrograma(`el arreglo ${v.nombre} necesita por lo menos un valor entre las llaves.`, v.linea);
+      if (tamano && valores.length > n) {
+        throw new ErrorPrograma(`el arreglo ${v.nombre} tiene ${n} casilla${n === 1 ? '' : 's'}, pero le pusiste ${valores.length} valores.`, v.linea);
+      }
+      if (!tamano) n = valores.length;
+    }
+    const bytes = n * BYTES[d.tipo];
+    if (bytes > MAX_BYTES_ARREGLO) {
+      throw new ErrorPrograma(`el arreglo ${v.nombre} ocuparía ${bytes} bytes y el Arduino UNO solo tiene 2048 bytes para todas sus variables. Hazlo más chico.`, v.linea);
+    }
+    v.arreglo.n = n;
+    const info = { tipo: d.tipo, constante: d.constante, arreglo: true, tamano: n };
+    if (d.constante && valores && d.tipo !== 'float') {
+      const fijos = valores.map(valorFijo);
+      if (fijos.every((f) => f !== null)) info.valoresFijos = fijos.map((f) => ajustar(f, d.tipo));
+    }
+    ambitos[ambitos.length - 1].set(v.nombre, info);
   }
 
   function revisarTexto(e) {
@@ -641,13 +767,48 @@ function revisar(elementos) {
           if (funciones[e.nombre] || FUNCIONES[e.nombre]) throw new ErrorPrograma(`a ${e.nombre} le faltan los paréntesis: ${e.nombre}( )`, e.linea);
           throw new ErrorPrograma(`no conozco «${e.nombre}»: no es una variable ni una palabra de Arduino.${sugerir(e.nombre, conocidos(ambitos))}`, e.linea);
         }
+        if (v.arreglo) {
+          throw new ErrorPrograma(`${e.nombre} es un arreglo: para usar uno de sus valores escribe el número de casilla entre corchetes, por ejemplo ${e.nombre}[0].`, e.linea);
+        }
         e.tipo = v.tipo; e.info = v;
+        return e.tipo;
+      }
+      case 'indice': {
+        const v = buscar(e.nombre, ambitos);
+        if (!v) {
+          throw new ErrorPrograma(`no conozco el arreglo «${e.nombre}».${sugerir(e.nombre, conocidos(ambitos))}`, e.linea);
+        }
+        if (!v.arreglo) throw new ErrorPrograma(`${e.nombre} no es un arreglo: no lleva corchetes [ ].`, e.linea);
+        revisarTexto(e.indice);
+        const ti = tipoDe(e.indice, ambitos);
+        if (ti === 'float') throw new ErrorPrograma('el número de casilla de un arreglo debe ser entero (int), no float.', e.linea);
+        if (ti === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no sirve como número de casilla.', e.linea);
+        const f = valorFijo(e.indice);
+        if (f !== null && (f < 0 || f >= v.tamano)) {
+          throw new ErrorPrograma(`el arreglo ${e.nombre} tiene ${v.tamano} casilla${v.tamano === 1 ? '' : 's'} (de la 0 a la ${v.tamano - 1}): la casilla ${f} no existe.`, e.linea);
+        }
+        e.tipo = v.tipo; e.info = v;
+        return e.tipo;
+      }
+      case 'sizeof': {
+        const x = e.valor;
+        if (x.clase === 'var' && !CONSTANTES[x.nombre]) {
+          const v = buscar(x.nombre, ambitos);
+          if (v && v.arreglo) { e.bytes = v.tamano * BYTES[v.tipo]; e.tipo = 'uint'; return e.tipo; }
+        }
+        revisarTexto(x);
+        const t = tipoDe(x, ambitos);
+        if (!BYTES[t]) throw new ErrorPrograma('sizeof no funciona con eso.', e.linea);
+        e.bytes = BYTES[t];
+        e.tipo = 'uint';
         return e.tipo;
       }
       case 'asignar': case 'incremento': {
         const t = tipoDe(e.destino, ambitos);
         if (e.destino.constante || (e.destino.info && e.destino.info.constante)) {
-          throw new ErrorPrograma(`${e.destino.nombre} es constante: no se puede cambiar su valor.`, e.linea);
+          throw new ErrorPrograma(e.destino.clase === 'indice'
+            ? `${e.destino.nombre} es un arreglo constante: no se pueden cambiar sus valores.`
+            : `${e.destino.nombre} es constante: no se puede cambiar su valor.`, e.linea);
         }
         if (e.clase === 'asignar') {
           revisarTexto(e.valor);
@@ -898,18 +1059,22 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         if (e.constante) return e.constante[1];
         return buscar(e.nombre, ambitos).valor;
       }
+      case 'indice': {
+        const { celda, i } = yield* casilla(e, ambitos);
+        return celda.valores[i];
+      }
+      case 'sizeof': return e.bytes;
       case 'asignar': {
-        const celda = buscar(e.destino.nombre, ambitos);
+        const lugar = yield* lugarDe(e.destino, ambitos);
         let v = yield* evaluar(e.valor, ambitos);
-        if (e.op !== '=') v = operar(e.op[0], celda.valor, v, e.tipoCuenta, e.linea);
-        celda.valor = ajustar(v, celda.tipo);
-        return celda.valor;
+        if (e.op !== '=') v = operar(e.op[0], lugar.leer(), v, e.tipoCuenta, e.linea);
+        return lugar.escribir(v);
       }
       case 'incremento': {
-        const celda = buscar(e.destino.nombre, ambitos);
-        const antes = celda.valor;
-        celda.valor = ajustar(antes + (e.op === '++' ? 1 : -1), celda.tipo);
-        return e.antes ? celda.valor : antes;
+        const lugar = yield* lugarDe(e.destino, ambitos);
+        const antes = lugar.leer();
+        const despues = lugar.escribir(antes + (e.op === '++' ? 1 : -1));
+        return e.antes ? despues : antes;
       }
       case 'unario': {
         const v = yield* evaluar(e.valor, ambitos);
@@ -945,6 +1110,33 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
     }
   }
 
+  /** Casilla de un arreglo: revisa que exista (en el Arduino real, salirse del arreglo daña otra memoria sin avisar). */
+  function* casilla(e, ambitos) {
+    const celda = buscar(e.nombre, ambitos);
+    const i = yield* evaluar(e.indice, ambitos);
+    if (i < 0 || i >= celda.valores.length) {
+      const n = celda.valores.length;
+      throw new ErrorPrograma(`el arreglo ${e.nombre} tiene ${n} casilla${n === 1 ? '' : 's'} (de la 0 a la ${n - 1}) y pediste la casilla ${i}. `
+        + 'En el Arduino real no saldría ningún error: leería o cambiaría memoria que no es del arreglo y el programa haría cosas raras.', e.linea);
+    }
+    return { celda, i };
+  }
+  /** Dónde se guarda un valor: una variable o una casilla de un arreglo. */
+  function* lugarDe(destino, ambitos) {
+    if (destino.clase === 'indice') {
+      const { celda, i } = yield* casilla(destino, ambitos);
+      return {
+        leer: () => celda.valores[i],
+        escribir: (v) => { celda.valores[i] = ajustar(v, celda.tipo); return celda.valores[i]; },
+      };
+    }
+    const celda = buscar(destino.nombre, ambitos);
+    return {
+      leer: () => celda.valor,
+      escribir: (v) => { celda.valor = ajustar(v, celda.tipo); return celda.valor; },
+    };
+  }
+
   function operar(op, a, b, tipo, linea) {
     const fl = tipo === 'float';
     if (['==', '!=', '<', '>', '<=', '>='].includes(op)) {
@@ -976,6 +1168,14 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
 
   function* declarar(d, ambito, ambitos) {
     for (const v of d.vars) {
+      if (v.arreglo) {
+        const valores = new Array(v.arreglo.n).fill(0);
+        if (v.arreglo.valores) {
+          for (let k = 0; k < v.arreglo.valores.length; k++) valores[k] = ajustar(yield* evaluar(v.arreglo.valores[k], ambitos), d.tipo);
+        }
+        ambito.set(v.nombre, { valores, tipo: d.tipo });
+        continue;
+      }
       const valor = v.inicial ? yield* evaluar(v.inicial, ambitos) : 0;
       ambito.set(v.nombre, { valor: ajustar(valor, d.tipo), tipo: d.tipo });
     }

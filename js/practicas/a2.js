@@ -13,6 +13,7 @@ const LUCES = [
 export default {
   id: 'a2',
   placa: 'arduino',
+  editable: true, // se puede programar en editor.html?p=a2
   numero: 'A2',
   titulo: 'Semáforo',
   objetivo: 'Controlar tres LEDs con tiempos distintos para imitar un semáforo, usando un ciclo for para el parpadeo.',

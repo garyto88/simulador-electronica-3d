@@ -8,6 +8,7 @@
 export default {
   id: 'a5',
   placa: 'arduino',
+  editable: true, // se puede programar en editor.html?p=a5
   numero: 'A5',
   titulo: 'Alarma con buzzer',
   objetivo: 'Hacer sonar una sirena de dos tonos con tone() y noTone() cuando se presiona un botón.',
