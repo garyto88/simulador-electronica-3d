@@ -93,6 +93,8 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
 ### Más prácticas con Arduino
 - [x] **S42. A17. Sensor de movimiento PIR:** alarma que enciende LED y buzzer.
 - [ ] **S43. A18. Pantalla LCD 16x2 con módulo I2C:** mostrar texto y la lectura de un sensor.
+  - [ ] **S43a.** Pantalla LCD simulada (memoria de 2 × 40 letras como el chip HD44780, contraste, luz, dirección I2C), modelo 3D del LCD con su módulo I2C y práctica A18 (termómetro con LM35).
+  - [ ] **S43b.** Biblioteca LiquidCrystal_I2C en el intérprete y editor para A18.
 - [ ] **S44. A19. Joystick:** leer los ejes y el botón, y mover un punto en la pantalla del monitor serie o en la LCD.
 - [ ] **S45. A20. Control remoto infrarrojo:** encender y apagar LEDs con un control de TV.
 - [ ] **S46. A21. Teclado matricial 4x4:** cerradura con contraseña (LED verde/rojo y buzzer).
