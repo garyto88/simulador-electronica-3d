@@ -121,8 +121,10 @@ export async function iniciarEditor(main) {
           el('code', {}, 'sizeof(luces) / sizeof(luces[0])'), '. Si pides una casilla que no existe, te avisa (el Arduino real no avisaría).'),
         el('li', {}, el('code', {}, 'if / else, for, while, do-while, break, continue'), ' y tus propias funciones con ', el('code', {}, 'return'), '.'),
         el('li', {}, 'Los números se portan como en el Arduino UNO: ', el('code', {}, 'int'), ' llega hasta 32767 (si te pasas, da la vuelta a negativos) y ',
-          el('code', {}, '7 / 2'), ' da 3 porque quita los decimales.')),
-      el('p', { class: 'nota' }, 'Todavía no entiende bibliotecas (#include), String, char, switch ni arreglos de dos dimensiones. '
+          el('code', {}, '7 / 2'), ' da 3 porque quita los decimales.'),
+        el('li', {}, 'La biblioteca ', el('code', {}, '#include <Servo.h>'), ': ', el('code', {}, 'Servo brazo;'), ', ', el('code', {}, 'brazo.attach(9); brazo.write(90); brazo.read();'),
+          ' y también ', el('code', {}, 'writeMicroseconds, attached, detach'), '.')),
+      el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, char, switch ni arreglos de dos dimensiones. '
         + 'Este editor interpreta el programa en el navegador para que funcione en cualquier celular y sin internet; '
         + 'el Arduino de verdad lo compila con el IDE de Arduino, que es más estricto y entiende todo el lenguaje C++.')));
 
@@ -216,6 +218,7 @@ export async function iniciarEditor(main) {
       else if (!p) texto = modo ? `modo ${modo}` : 'el programa no lo usa';
       else if (p.tipo === 'pwm') texto = `PWM ${p.valor} de 255 (${Math.round((p.valor / 255) * 100)} %)`;
       else if (p.tipo === 'tono') texto = p.valor ? `tono de ${p.valor} Hz` : 'sin tono';
+      else if (p.tipo === 'servo') texto = `el brazo va a ${p.valor}°`;
       else texto = p.valor ? (p.debil ? 'HIGH débil (falta pinMode OUTPUT)' : 'HIGH (5 V)') : 'LOW (0 V)';
       const nombrePin = pin >= 14 ? `A${pin - 14}` : String(pin);
       listaPines.append(el('li', { class: p && p.valor ? 'activo' : '' },

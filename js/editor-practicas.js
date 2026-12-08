@@ -173,6 +173,23 @@ export const PRACTICAS_EDITOR = {
     pinDebil: ledDebil({ 13: 'led' }),
   },
 
+  a7: {
+    cargar: () => import('./practicas/a7.js'),
+    corto: 'A7 · Servo',
+    archivo: 'mi_servo.ino',
+    circuito: 'Microservo SG90: cable café a GND, rojo a 5V y naranja (la señal) al pin 9. Usa la biblioteca Servo.h: write(90) pone el brazo en 90 grados. El transportador amarillo ayuda a leer el ángulo.',
+    ideas: [
+      'Cambia los ángulos: que vaya a 45, a 90 y a 135 grados en lugar de 0, 90 y 180.',
+      'Regreso más lento: cambia el `delay(15)` del `for` por `delay(30)`. ¿Cuánto tarda ahora en regresar?',
+      'Que también suba despacio: antes del `for` que baja, agrega otro que vaya de 0 a 180 con `angulo++`.',
+      'Pluma de estacionamiento: que el brazo suba a 90, espere 3 segundos (`delay(3000)`) y baje a 0.',
+      'Muestra el ángulo en el monitor serie: `Serial.begin(9600);` en setup y `Serial.println(brazo.read());` dentro del `for`.',
+      'El servo entiende pulsos: prueba `brazo.writeMicroseconds(1000);` y luego `brazo.writeMicroseconds(2000);`. ¿Qué ángulo da cada uno?',
+      'Escribe `brazo.write(200);` ¿Dónde se queda el brazo? Lee el aviso: el servo solo va de 0 a 180 grados.',
+      'Borra la línea `brazo.attach(9);` ¿Se mueve el brazo? ¿Qué dice el aviso?',
+    ],
+  },
+
   a8: {
     cargar: () => import('./practicas/a8.js'),
     corto: 'A8 · Distancia',

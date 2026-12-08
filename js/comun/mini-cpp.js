@@ -16,6 +16,9 @@
 // analogWrite, analogRead, delay, delayMicroseconds, millis, micros, map, constrain,
 // min, max, abs, random, randomSeed, tone, noTone, pulseIn y Serial.begin/print/println.
 //
+// Biblioteca Servo.h: #include <Servo.h>, Servo brazo; (global) y brazo.attach(9), write(90),
+// read(), writeMicroseconds(1500), readMicroseconds(), attached() y detach(), como la real.
+//
 // pulseIn: el sensor que contesta lo da quien ejecuta (op.pulseIn, ver crear abajo); sin él,
 // se usa A.pulseIn del simulador. delayMicroseconds sí avanza el reloj (en fracciones de ms).
 //
@@ -114,6 +117,20 @@ const FUNCIONES = {
   noTone: [1, 1, 'void', 'noTone necesita 1 dato: el pin.'],
   pulseIn: [2, 3, 'ulong', 'pulseIn necesita 2 o 3 datos: el pin, HIGH o LOW y (si quieres) cuántos microsegundos esperar como máximo. Ejemplo: pulseIn(ECHO, HIGH)'],
 };
+// Métodos de un Servo: [mínimo de datos, máximo, tipo que regresa, ayuda]
+const SERVO = {
+  attach: [1, 3, 'byte', 'attach necesita el pin de la señal. Ejemplo: brazo.attach(9);'],
+  write: [1, 1, 'void', 'write necesita 1 dato: el ángulo de 0 a 180. Ejemplo: brazo.write(90);'],
+  read: [0, 0, 'int', 'read() no lleva datos: regresa el último ángulo que le pediste al servo.'],
+  writeMicroseconds: [1, 1, 'void', 'writeMicroseconds necesita 1 dato: el ancho del pulso en microsegundos (de 544 a 2400). Ejemplo: brazo.writeMicroseconds(1500);'],
+  readMicroseconds: [0, 0, 'int', 'readMicroseconds() no lleva datos.'],
+  attached: [0, 0, 'bool', 'attached() no lleva datos: dice si el servo ya tiene su pin (attach).'],
+  detach: [0, 0, 'void', 'detach() no lleva datos: deja de mandar pulsos al servo.'],
+};
+/** Pulsos de la biblioteca Servo del UNO: 544 µs = 0° y 2400 µs = 180°. */
+const SERVO_MIN = 544;
+const SERVO_MAX = 2400;
+
 const SERIAL = {
   begin: [1, 1, 'void', 'Serial.begin necesita 1 dato: la velocidad. Ejemplo: Serial.begin(9600);'],
   print: [1, 2, 'void', 'Serial.print necesita 1 dato: lo que quieres mostrar.'],
@@ -131,6 +148,7 @@ const MAX_BYTES_ARREGLO = 1500;
 function separar(texto) {
   const piezas = [];
   const defines = {};
+  const bibliotecas = new Set();
   let i = 0;
   let linea = 1;
   const n = texto.length;
@@ -150,8 +168,10 @@ function separar(texto) {
       const dir = texto.slice(i, fin).replace(/\/\/.*$/, '').trim();
       const m = /^#\s*(\w+)\s*(.*)$/.exec(dir);
       if (m && m[1] === 'include') {
-        if (!/^<Arduino\.h>$/.test(m[2].trim())) {
-          throw new ErrorPrograma(`este editor todavía no puede usar bibliotecas (${dir}). Quita esa línea.`, linea);
+        const lib = /^[<"]\s*([\w.]+)\s*[>"]$/.exec(m[2].trim());
+        if (lib && lib[1] === 'Servo.h') bibliotecas.add('Servo');
+        else if (!lib || lib[1] !== 'Arduino.h') {
+          throw new ErrorPrograma(`este editor solo entiende la biblioteca Servo.h; todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
         }
       } else if (m && m[1] === 'define') {
         const d = /^([A-Za-z_]\w*)\s+(.+)$/.exec(m[2]);
@@ -202,7 +222,7 @@ function separar(texto) {
     i += s.length;
   }
   piezas.push({ t: 'fin', v: '', linea });
-  return { piezas, defines };
+  return { piezas, defines, bibliotecas };
 }
 
 function expandirDefines(piezas, defines) {
@@ -322,9 +342,10 @@ function crearParser(piezas) {
         throw new ErrorPrograma('esta llave { está fuera de cualquier función.', p.linea);
       }
       if (p.t === 'op' && p.v === '}') throw new ErrorPrograma('sobra esta llave }: no hay ninguna { abierta.', p.linea);
+      if (p.t === 'id' && p.v === 'Servo') { elementos.push(declaracionServo()); continue; }
       if (!empiezaTipo()) {
         if (p.t === 'id' && ver(1).t === 'id') {
-          const s = sugerir(p.v, Object.keys(PALABRAS_TIPO));
+          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo']);
           throw new ErrorPrograma(`no conozco el tipo «${p.v}».${s}`, p.linea);
         }
         if (p.t === 'id') {
@@ -359,6 +380,27 @@ function crearParser(piezas) {
       }
     }
     return elementos;
+  }
+
+  /** Servo brazo;  ·  Servo brazo, pinza;  (solo arriba de setup, como variable global) */
+  function declaracionServo() {
+    const linea = tomar().linea; // Servo
+    const vars = [];
+    for (;;) {
+      const lv = ver().linea;
+      const nom = nombre('el nombre del servo (por ejemplo: Servo brazo;)');
+      if (es('(')) {
+        if (ver(1).v === ')') throw new ErrorPrograma(`Servo ${nom}; va sin paréntesis (con ( ) el compilador cree que es una función).`, lv);
+        throw new ErrorPrograma(`Servo ${nom}; va sin paréntesis: el pin se pone después, en setup, con ${nom}.attach(9);`, lv);
+      }
+      if (es('=')) throw new ErrorPrograma(`a un servo no se le da un valor con =: escribe Servo ${nom}; y en setup ${nom}.attach(9);`, lv);
+      if (es('[')) throw new ErrorPrograma('los arreglos de servos todavía no se pueden usar en este editor: escribe un nombre para cada servo (Servo brazo, pinza;).', lv);
+      vars.push({ nombre: nom, linea: lv });
+      if (es(',')) { tomar(); continue; }
+      break;
+    }
+    esperar(';');
+    return { clase: 'servo', vars, linea };
   }
 
   function declaracionDespuesDeNombre(tipo, primerNombre, linea) {
@@ -478,6 +520,9 @@ function crearParser(piezas) {
         case 'break': tomar(); esperar(';'); return { clase: 'break', linea };
         case 'continue': tomar(); esperar(';'); return { clase: 'continue', linea };
         case 'else': throw new ErrorPrograma('este else no tiene su if (revisa que no sobre un ; o una } antes).', linea);
+        case 'Servo':
+          if (ver(1).t === 'id') throw new ErrorPrograma(`escribe Servo ${ver(1).v}; arriba de setup, fuera de las funciones: así el servo existe en todo el programa.`, linea);
+          break;
         default:
       }
       if (empiezaTipo()) {
@@ -633,7 +678,14 @@ function crearParser(piezas) {
         if (es('[')) throw new ErrorPrograma('los arreglos de dos dimensiones [ ][ ] todavía no se pueden usar en este editor.', ver().linea);
         return { clase: 'indice', nombre: p.v, indice, linea: p.linea };
       }
-      if (es('.')) throw new ErrorPrograma(`no entiendo «${p.v}.» (solo Serial lleva punto en este editor).`, p.linea);
+      if (es('.')) {
+        tomar();
+        const metodo = ver();
+        if (metodo.t !== 'id') throw new ErrorPrograma(`después de ${p.v}. va el nombre de la instrucción. Ejemplo: ${p.v}.write(90);`, metodo.linea);
+        tomar();
+        if (!es('(')) throw new ErrorPrograma(`después de ${p.v}.${metodo.v} van paréntesis ( ).`, metodo.linea);
+        return { clase: 'llamar', nombre: `${p.v}.${metodo.v}`, objeto: p.v, metodo: metodo.v, args: argumentos(`${p.v}.${metodo.v}`), linea: p.linea };
+      }
       return { clase: 'var', nombre: p.v, linea: p.linea };
     }
     if (p.t === 'fin') throw new ErrorPrograma('el programa se terminó antes de tiempo: falta completar la última instrucción.', anterior().linea);
@@ -646,7 +698,7 @@ function crearParser(piezas) {
 }
 
 // ---------- 3. Revisar nombres y tipos (como lo haría el compilador) ----------
-function revisar(elementos) {
+function revisar(elementos, bibliotecas = new Set()) {
   const avisos = [];
   const funciones = {};
   // Arduino deja usar una función antes de escribirla (crea los prototipos solo).
@@ -771,6 +823,9 @@ function revisar(elementos) {
           if (funciones[e.nombre] || FUNCIONES[e.nombre]) throw new ErrorPrograma(`a ${e.nombre} le faltan los paréntesis: ${e.nombre}( )`, e.linea);
           throw new ErrorPrograma(`no conozco «${e.nombre}»: no es una variable ni una palabra de Arduino.${sugerir(e.nombre, conocidos(ambitos))}`, e.linea);
         }
+        if (v.servo) {
+          throw new ErrorPrograma(`${e.nombre} es un servo, no un número. Para moverlo usa ${e.nombre}.write(90); y para saber su ángulo, ${e.nombre}.read()`, e.linea);
+        }
         if (v.arreglo) {
           throw new ErrorPrograma(`${e.nombre} es un arreglo: para usar uno de sus valores escribe el número de casilla entre corchetes, por ejemplo ${e.nombre}[0].`, e.linea);
         }
@@ -861,6 +916,25 @@ function revisar(elementos) {
           });
           return (e.tipo = 'void');
         }
+        if (e.objeto) {
+          const o = buscar(e.objeto, ambitos);
+          if (!o) {
+            if (e.objeto.toLowerCase() === 'serial') throw new ErrorPrograma(`se escribe Serial, con S mayúscula (escribiste ${e.objeto}).`, e.linea);
+            throw new ErrorPrograma(`no conozco «${e.objeto}».${sugerir(e.objeto, conocidos(ambitos))} Si es un servo, escribe arriba de setup: Servo ${e.objeto};`, e.linea);
+          }
+          if (!o.servo) throw new ErrorPrograma(`${e.objeto} es una variable, no un servo: solo los servos y Serial llevan punto.`, e.linea);
+          const m = SERVO[e.metodo];
+          if (!m) {
+            const parecido = Object.keys(SERVO).find((k) => k.toLowerCase() === e.metodo.toLowerCase());
+            if (parecido) throw new ErrorPrograma(`se escribe ${e.objeto}.${parecido}: las mayúsculas y minúsculas cuentan.`, e.linea);
+            throw new ErrorPrograma(`un servo no entiende ${e.metodo}. Entiende attach, write, read, writeMicroseconds, readMicroseconds, attached y detach.${sugerir(e.metodo, Object.keys(SERVO))}`, e.linea);
+          }
+          e.args.forEach((a) => { const t = tipoDe(a, ambitos); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
+          if (e.args.length < m[0] || e.args.length > m[1]) throw new ErrorPrograma(`${e.objeto}.${m[3]}`, e.linea);
+          if (e.metodo === 'attach' && e.args.length === 2) throw new ErrorPrograma(`attach lleva 1 dato (el pin) o 3 (pin, pulso mínimo y pulso máximo en µs). Ejemplo: ${e.objeto}.attach(9);`, e.linea);
+          e.tipo = m[2];
+          return e.tipo;
+        }
         const nativa = FUNCIONES[e.nombre];
         const propia = funciones[e.nombre];
         if (!nativa && !propia) {
@@ -930,6 +1004,16 @@ function revisar(elementos) {
   }
 
   elementos.forEach((e) => {
+    if (e.clase === 'servo') {
+      if (!bibliotecas.has('Servo')) throw new ErrorPrograma('Servo es de la biblioteca Servo.h: escribe #include <Servo.h> en la primera línea del programa.', e.linea);
+      e.vars.forEach((v) => {
+        if (globales.has(v.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${v.nombre}: usa otro nombre para el servo.`, v.linea);
+        if (CONSTANTES[v.nombre] || FUNCIONES[v.nombre] || funciones[v.nombre] || v.nombre === 'Serial') {
+          throw new ErrorPrograma(`${v.nombre} ya es un nombre de Arduino o de una función: ponle otro nombre al servo.`, v.linea);
+        }
+        globales.set(v.nombre, { servo: true });
+      });
+    }
     if (e.clase === 'declaracion') declarar(e, [globales]);
     if (e.clase === 'funcion') {
       funcionActual = e;
@@ -1094,6 +1178,69 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
     }
   }
 
+  /**
+   * Métodos de un Servo, como la biblioteca Servo.h del UNO:
+   * write(0..180) son grados; con 544 o más son microsegundos del pulso (544 µs = 0°, 2400 µs = 180°).
+   * Hasta que se llama attach no salen pulsos y el servo no se mueve; al hacer attach va al último
+   * ángulo que se le pidió (90° si no se le ha pedido ninguno).
+   */
+  function llamarServo(e, args, s) {
+    const L = e.linea;
+    const nombre = e.objeto;
+    // Ángulo de un pulso, igual que read() de la biblioteca: map(pulso + 1, mín, máx, 0, 180).
+    const aAngulo = (us) => Math.trunc(((us + 1 - s.min) * 180) / (s.max - s.min));
+    const mover = () => {
+      if (s.unido) s.sim.write(aAngulo(s.us));
+      else if (s.sim) avisarUnaVez(`servo-detach-${nombre}`, L, `${nombre} está desconectado (detach): no recibe pulsos y no se mueve. Para moverlo otra vez, usa ${nombre}.attach(${s.pin}).`);
+      else avisarUnaVez(`servo-sin-attach-${nombre}`, L, `usaste ${nombre}.${e.metodo} sin ${nombre}.attach(9) en setup: el servo no recibe pulsos y no se mueve.`);
+    };
+    switch (e.metodo) {
+      case 'attach': {
+        const pin = pinValido(args[0], L);
+        if (args.length === 3) {
+          if (args[1] >= args[2]) throw new ErrorPrograma(`en ${nombre}.attach, el pulso mínimo (${args[1]}) debe ser menor que el máximo (${args[2]}).`, L);
+          s.min = args[1]; s.max = args[2];
+          s.us = Math.min(s.max, Math.max(s.min, s.us));
+        }
+        if (!s.sim) s.sim = A.crearServo();
+        s.sim.attach(pin);
+        s.pin = pin; s.unido = true;
+        modos[pin] = 'OUTPUT'; // attach pone el pin como salida
+        s.sim.write(aAngulo(s.us));
+        return s.indice;
+      }
+      case 'write': {
+        let v = args[0];
+        if (v < SERVO_MIN) {
+          if (v < 0 || v > 180) {
+            avisarUnaVez(`servo-rango-${nombre}`, L, `un servo va de 0 a 180 grados y aquí le diste ${v}: la biblioteca lo deja en ${v < 0 ? 0 : 180}.`);
+            v = Math.min(180, Math.max(0, v));
+          }
+          s.us = Math.trunc(s.min + ((s.max - s.min) * Math.trunc(v)) / 180);
+        } else {
+          avisarUnaVez(`servo-us-${nombre}`, L, `${nombre}.write(${v}): con un número de ${SERVO_MIN} o más, write lo toma como microsegundos del pulso, no como grados.`);
+          s.us = Math.min(s.max, Math.max(s.min, Math.trunc(v)));
+        }
+        mover();
+        return 0;
+      }
+      case 'writeMicroseconds': {
+        const v = args[0];
+        if (v < s.min || v > s.max) {
+          avisarUnaVez(`servo-us-rango-${nombre}`, L, `el pulso del servo va de ${s.min} a ${s.max} microsegundos y aquí le diste ${v}: la biblioteca lo recorta a ${v < s.min ? s.min : s.max}.`);
+        }
+        s.us = Math.min(s.max, Math.max(s.min, Math.trunc(v)));
+        mover();
+        return 0;
+      }
+      case 'read': return aAngulo(s.us);
+      case 'readMicroseconds': return s.us;
+      case 'attached': return s.unido ? 1 : 0;
+      case 'detach': s.unido = false; return 0; // ya no manda pulsos: se queda donde está, sin fuerza
+      default: throw new ErrorPrograma(`no sé ejecutar ${e.nombre}.`, L);
+    }
+  }
+
   function* evaluar(e, ambitos) {
     switch (e.clase) {
       case 'num': case 'texto': return e.valor;
@@ -1145,6 +1292,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
           if (e.serial === 'print') A.Serial.print(txt); else A.Serial.println(txt);
           return 0;
         }
+        if (e.objeto) return llamarServo(e, args, buscar(e.objeto, ambitos));
         if (FUNCIONES[e.nombre]) return yield* llamarNativa(e, args, e.args.map((a) => a.tipo));
         return yield* llamarPropia(e.funcion, args);
       }
@@ -1293,8 +1441,15 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
   return {
     *setup(arduino) {
       A = arduino;
-      // Primero las variables globales, en el orden en que están escritas.
-      for (const e of elementos) if (e.clase === 'declaracion') yield* declarar(e, globales, [globales]);
+      // Primero las variables globales y los servos, en el orden en que están escritos.
+      let servos = 0;
+      for (const e of elementos) {
+        if (e.clase === 'declaracion') yield* declarar(e, globales, [globales]);
+        if (e.clase === 'servo') {
+          // Pulso inicial: 1500 µs; la biblioteca lo reporta como 1502 (readMicroseconds) y 93° (read).
+          e.vars.forEach((v) => globales.set(v.nombre, { servo: true, indice: servos++, us: 1502, min: SERVO_MIN, max: SERVO_MAX, unido: false, sim: null }));
+        }
+      }
       yield* llamarPropia(funciones.setup, []);
     },
     *loop(arduino) {
@@ -1309,9 +1464,9 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
  * @returns {{ avisos: {linea:number, mensaje:string}[], crear: (op?) => { setup, loop } }}
  */
 export function prepararPrograma(texto) {
-  const { piezas, defines } = separar(String(texto));
+  const { piezas, defines, bibliotecas } = separar(String(texto));
   const elementos = crearParser(expandirDefines(piezas, defines)).programa();
-  const { funciones, avisos } = revisar(elementos);
+  const { funciones, avisos } = revisar(elementos, bibliotecas);
   return {
     avisos,
     /**

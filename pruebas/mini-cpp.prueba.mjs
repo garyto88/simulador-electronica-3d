@@ -729,6 +729,74 @@ prueba('pulseIn sin sensor: espera el tiempo máximo y da 0', () => {
   if (ard.reloj < 200) throw new Error(String(ard.reloj));
 });
 
+// ---------- S40c: biblioteca Servo (A7) ----------
+P.a7 = await codigoDe('a7');
+const servoEn = (cambios, t) => { let v; cambios.forEach((c) => { if (c[3] === 'servo' && c[0] <= t) v = c[2]; }); return v; };
+const conServo = (setup, loop, arriba = '') => prog(setup, loop, `#include <Servo.h>\nServo brazo;\n${arriba}`);
+
+prueba('A7: el código del editor es el mismo que el .ino', () => igual(P.a7.texto.trim(), ino('a7_servomotor.ino').trim()));
+prueba('A7 original: 0, 90, 180 y regreso grado por grado', () => {
+  const { cambios, avisos } = correr(P.a7.texto, 7000);
+  igual(avisos, []);
+  igual([servoEn(cambios, 0), servoEn(cambios, 500), servoEn(cambios, 1500), servoEn(cambios, 2500)], [0, 0, 90, 180]);
+  // El for baja 1 grado cada 15 ms: a los 3000 + 90 × 15 ms va en 90.
+  igual(servoEn(cambios, 3000 + 90 * 15 + 1), 90);
+  igual(servoEn(cambios, 5800), 0);
+  igual(cambios.filter((c) => c[3] === 'servo').length > 180, true);
+});
+prueba('Servo: attach lleva el brazo a 90° y read() regresa el ángulo (como la biblioteca)', () => {
+  const { cambios, serie } = correr(conServo('Serial.begin(9600);\nbrazo.attach(9);', 'Serial.println(brazo.read());\nfor (int a = 0; a <= 180; a++) {\n  brazo.write(a);\n  if (brazo.read() != a) Serial.println(a);\n}\nSerial.println(brazo.readMicroseconds());\nSerial.println(brazo.attached());\ndelay(1000);'), 500);
+  igual(servoEn(cambios, 0), 180);
+  igual(cambios.find((c) => c[3] === 'servo')[2], 93); // 1500 µs al hacer attach (la biblioteca dice 93°)
+  igual(serie, ['93', '2400', '1']); // sin write, read() = 93 en la biblioteca real (1502 µs)
+});
+prueba('Servo: write antes de attach no mueve, y attach va al último ángulo', () => {
+  const { cambios, avisos } = correr(conServo('brazo.write(30);\ndelay(100);\nbrazo.attach(9);', 'delay(100);'), 300);
+  igual(cambios.filter((c) => c[3] === 'servo').map((c) => [Math.round(c[0]), c[2]]), [[100, 30]]);
+  tiene(avisos, 'sin brazo.attach(9)');
+});
+prueba('Servo: write(200) se queda en 180 y write(1500) son microsegundos', () => {
+  const a = correr(conServo('brazo.attach(9);', 'brazo.write(200);\ndelay(100);'), 200);
+  igual(servoEn(a.cambios, 150), 180);
+  tiene(a.avisos, 'de 0 a 180 grados');
+  const b = correr(conServo('brazo.attach(9);', 'brazo.write(1500);\ndelay(100);'), 200);
+  tiene(b.avisos, 'microsegundos');
+  igual(servoEn(b.cambios, 150), 92);
+  const c = correr(conServo('brazo.attach(9);', 'brazo.writeMicroseconds(1000);\ndelay(100);\nbrazo.writeMicroseconds(2000);\ndelay(100);'), 250);
+  igual([servoEn(c.cambios, 50), servoEn(c.cambios, 150)], [44, 141]);
+  igual(c.avisos, []);
+});
+prueba('Servo: detach deja de moverlo y attach(pin, mín, máx) cambia el rango', () => {
+  const a = correr(conServo('brazo.attach(9);\nbrazo.write(10);\nbrazo.detach();', 'brazo.write(170);\ndelay(100);'), 200);
+  igual(servoEn(a.cambios, 150), 10);
+  tiene(a.avisos, 'desconectado (detach)');
+  const b = correr(conServo('Serial.begin(9600);\nbrazo.attach(9, 1000, 2000);\nbrazo.write(180);', 'Serial.println(brazo.readMicroseconds());\ndelay(500);'), 100);
+  igual(b.serie[0], '2000');
+});
+prueba('Servo: dos servos y la variable del for con el mismo nombre de otra cosa', () => {
+  const t = '#include <Servo.h>\nServo brazo, pinza;\nvoid setup() {\n  brazo.attach(9);\n  pinza.attach(10);\n}\nvoid loop() {\n  brazo.write(20);\n  pinza.write(160);\n  delay(100);\n}\n';
+  const { cambios } = correr(t, 200);
+  const ult = (pin) => { let v; cambios.forEach((c) => { if (c[1] === pin && c[3] === 'servo') v = c[2]; }); return v; };
+  igual([ult(9), ult(10)], [20, 160]);
+});
+prueba('Servo: errores en español con su línea', () => {
+  error('Servo brazo;\nvoid setup() {}\nvoid loop() {}\n', '#include <Servo.h>', 1);
+  error('#include <Servo.h>\nServo brazo();\nvoid setup() {}\nvoid loop() {}\n', 'sin paréntesis', 2);
+  error('#include <Servo.h>\nvoid setup() {\n  Servo brazo;\n}\nvoid loop() {}\n', 'arriba de setup', 3);
+  error(conServo('brazo = 5;', ''), 'es un servo, no un número', 5);
+  error(conServo('int x = brazo;', ''), 'es un servo, no un número', 5);
+  error(conServo('brazo.wirte(90);', ''), '¿Quisiste decir write?', 5);
+  error(conServo('brazo.Write(90);', ''), 'se escribe brazo.write', 5);
+  error(conServo('brazo.write();', ''), 'brazo.write necesita 1 dato', 5);
+  error(conServo('brazo.attach(9, 1000);', ''), 'attach lleva 1 dato', 5);
+  error(conServo('pinza.write(90);', ''), 'Servo pinza;', 5);
+  error(conServo('', '', 'int x = 3;\nvoid mover() { x.write(4); }'), 'es una variable, no un servo', 4);
+  error('#include <Stepper.h>\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende la biblioteca Servo.h', 1);
+  error('#include <Servo.h>\nServo brazo;\nint brazo = 3;\nvoid setup() {}\nvoid loop() {}\n', 'ya existe', 3);
+  error('#include <Servo.h>\nServo brazo;\nvoid setup() { brazo.attach(9, 2000, 1000); }\nvoid loop() {}\n', 'debe ser menor', 3);
+  error('#include <Servo.h>\nservo brazo;\nvoid setup() {}\nvoid loop() {}\n', '¿Quisiste decir Servo?', 2);
+});
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

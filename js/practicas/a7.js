@@ -39,6 +39,7 @@ export function transportador(THREE, MM) {
 
 export default {
   id: 'a7',
+  editable: true, // se puede programar en editor.html?p=a7
   placa: 'arduino',
   numero: 'A7',
   titulo: 'Mover un servomotor',
