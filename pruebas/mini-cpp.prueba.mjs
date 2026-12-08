@@ -1523,6 +1523,54 @@ prueba('IRremote: errores con explicación', () => {
   tiene(sinBegin.avisos, 'falta IrReceiver.begin');
 });
 
+// ---------- S46a: teclado 4x4 (A21) ----------
+{
+  const KP = await import('../js/practicas/a21.js');
+  prueba('A21: getKey entrega cada tecla una sola vez y pierde las que se soltaron mientras el programa esperaba', () => {
+    const e = { teclado: { tecla: '5', nombre: '5', desde: 100, hasta: null } };
+    igual(KP.teclaNueva(e, 110), '5');
+    igual(KP.teclaNueva(e, 300), null, 'sigue apretada: no se repite');
+    e.teclado = { tecla: null, nombre: '7', desde: 400, hasta: 460 };
+    igual(KP.teclaNueva(e, 470), '7', 'toque rápido');
+    e.teclado = { tecla: null, nombre: '8', desde: 500, hasta: 560 };
+    igual(KP.teclaNueva(e, 3000), null, 'se soltó hace mucho: la biblioteca no la vio');
+  });
+  /** Corre la traducción de A21 con las teclas de la lista [[ms, tecla], ...] (cada una apretada 60 ms). */
+  const correr21 = (ms, lista) => {
+    const e = {}; const serie = []; const cambios = [];
+    let reloj = 0;
+    const ard = crearArduino({
+      programa: KP.default.programa, alCambiarPin: (pin, v, tipo) => cambios.push([reloj, pin, v, tipo]),
+      alImprimir: (x) => serie.push(x), leerSensor: (n) => (n === 'teclado' ? KP.teclaNueva(e, reloj) : NaN),
+    });
+    for (let t = 0; t < ms; t += 10) {
+      reloj = t;
+      for (const [cuando, tecla] of lista) {
+        if (t === cuando) e.teclado = { tecla, nombre: tecla, desde: t, hasta: null };
+        if (t === cuando + 60) e.teclado = { ...e.teclado, tecla: null, hasta: t };
+      }
+      ard.avanzar(10);
+    }
+    const ultimo = (pin) => (cambios.filter((c) => c[1] === pin && c[3] !== 'tono').pop() || [0, pin, 0])[2];
+    return { serie, cambios, verde: ultimo(11), rojo: ultimo(12) };
+  };
+  const escribir = (texto, desde = 100) => [...texto].map((t, i) => [desde + i * 200, t]);
+  prueba('A21: 2580# abre 3 s; clave equivocada, de 5 teclas y * borran o niegan', () => {
+    const r = correr21(2000, escribir('2580#'));
+    igual(r.serie, ['Escribe la clave y presiona #', '****  Clave correcta: abierto']);
+    igual([r.verde, r.rojo], [1, 0], 'abierto');
+    const r2 = correr21(5000, escribir('2580#'));
+    igual(r2.serie.slice(-1), ['Cerrado otra vez']);
+    igual([r2.verde, r2.rojo], [0, 1], 'se cierra solo');
+    igual(correr21(3000, escribir('1234#')).serie.slice(-1), ['****  Clave incorrecta']);
+    igual(correr21(3000, escribir('25801#')).serie.slice(-1), ['*****  Clave incorrecta']);
+    igual(correr21(3000, escribir('258#')).serie.slice(-1), ['***  Clave incorrecta']);
+    igual(correr21(4000, escribir('99*2580#')).serie.slice(1), ['**  (borrado)', '****  Clave correcta: abierto']);
+    const tonos = correr21(800, escribir('2')).cambios.filter((c) => c[1] === 10 && c[3] === 'tono' && c[2] > 0);
+    igual(tonos[0][2], 2000, 'clic de la tecla');
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

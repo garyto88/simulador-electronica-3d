@@ -1427,3 +1427,32 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     horizontal (solo falló una vez la foto de Wikimedia de A6 desde este servidor).
 - **S45 terminado.**
 - Sigue: S46 (A21, teclado matricial 4x4: cerradura con contraseña).
+
+### 2026-12-08 13:54 (hora de Ciudad de México) — S46a. A21. Teclado matricial 4x4: cerradura con contraseña
+
+- Habilidades: `verification-before-completion`.
+- S46 dividido en S46a (práctica) y S46b (Keypad en el intérprete: hace falta `char`, comillas sencillas y la tabla
+  de 4 × 4, que el editor todavía no entiende).
+- Modelo 3D nuevo `M.tecladoMatricial()`: membrana de 69 × 77 mm con números claros, A–D rojas y * # azules; la cinta
+  sale por la orilla de abajo (la de "* 0 # D", como en los reales) y termina en un conector de 8 hoyos F1–F4 y C1–C4;
+  `setTecla` dibuja la tecla apretada. Agregado a la galería.
+- `practicas/a21.html` con `js/practicas/a21.js`: LED verde (pin 11), LED rojo (pin 12) y buzzer (pin ~10) en la mitad de
+  arriba, cada uno con 220 Ω; teclado detrás del Arduino con su cinta hacia él: filas → 9, 8, 7, 6 y columnas → 5, 4, 3, 2
+  (los pines del ejemplo de la biblioteca Keypad). 8 pasos; el último dice qué revisar si salen teclas cambiadas.
+- Código (compila con Keypad 3.1.1, UNO, `--warnings all`, sin advertencias): mapa `char teclas[4][4]`, `getKey()`,
+  clave `"2580"` comparada letra por letra con `clave[posicion]`, `bool correcta`, `&&` y `||`, # revisa, * borra, se ve
+  un * por tecla (como en un cajero) y dos funciones propias `abrir()` (verde 3 s y dos tonos) y `negar()` (rojo parpadea
+  3 veces con tono grave). Preguntas: filas y columnas, por qué 25801 no abre y por qué comillas sencillas. Reto:
+  bloquear 10 s después de 3 claves equivocadas.
+- Simulación: el teclado 4x4 en pantalla (mismo control `'teclado'` de A20, con letras rojas y * # azules). Como la
+  biblioteca: cada tecla se entrega una sola vez; si el programa estaba en un delay y la tecla ya se soltó, se pierde.
+- Guía (A21 con contenidos 7, 8 y 5 y nota), `GUIA_MAESTRO.md`, menú y lista. Modo examen: las 3 preguntas entran solas.
+  Nuevo "Encuentra el error": el LED verde al revés (todo funciona menos el verde).
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **160 bien, 0 con falla** (2 nuevas: getKey una sola vez y teclas perdidas;
+    2580# abre y se cierra a los 3 s, 1234#, 25801#, 258# y 99*2580#, y el clic de 2000 Hz).
+  - Navegador a 390 y 1366 px: 2580# → "****  Clave correcta: abierto", verde HIGH y rojo LOW; a los 3 s "Cerrado otra vez";
+    12* → "**  (borrado)"; 2581# → "****  Clave incorrecta". Capturas revisadas (armado, teclado en el celular, modelo y
+    reto de error). Regresión de 45 páginas a 390 y 1366 px (90 revisiones): 0 errores de JavaScript y 0 desplazamiento
+    horizontal (solo fallaron a ratos fotos de Wikimedia de A10 desde este servidor).
+- Sigue: S46b (Keypad en el intérprete y editor para A21).

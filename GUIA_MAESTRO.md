@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A20 → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A21 → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -66,6 +66,7 @@ Fuentes:
 | A18. Pantalla LCD 16x2 con módulo I2C | 50 min | 1, 5, 6 |
 | A19. Joystick | 50 min | 1, 6, 7 |
 | A20. Control remoto infrarrojo | 2 sesiones de 50 min | 1, 6, 8 |
+| A21. Teclado 4x4: cerradura con contraseña | 2 sesiones de 50 min | 5, 7, 8 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -427,6 +428,22 @@ Fuentes:
 - **Contenidos:** Comunicación y representación · Herramientas e instrumentos · Evaluación
 - **Para el maestro:** Instale antes la biblioteca "IRremote" (de Armin Joachimsmeyer, versión 4; los programas viejos de internet son de la versión 2 y con la 4 dan errores o avisos). Los controles de los kits son casi todos iguales, pero vale la pena que cada equipo lea en el monitor serie los códigos de su control (o del de su TV) y los cambie en el programa: es la parte más formativa. Con varios equipos apuntando a la vez, un control puede activar el circuito de otro equipo. Dato curioso: con la cámara de muchos celulares se ve la luz del control (morada).
 - Página: `practicas/a20.html` · Código: `codigos/arduino/a20_control_remoto.ino`
+
+### A21. Teclado 4x4: cerradura con contraseña (2 sesiones de 50 min)
+
+- **Objetivo:** Hacer una cerradura electrónica que se abre (LED verde) solo si escribes la contraseña correcta en un teclado 4x4.
+- **Qué se aprende:** Teclado matricial (filas y columnas), biblioteca Keypad, el tipo char y las comillas sencillas, una tabla de 4 × 4, comparar letra por letra con un texto (clave[posicion]), los operadores && y ||, bool y funciones propias.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Teclado matricial 4x4 de membrana (8 hoyos en su conector)
+  - 2 × LEDs: verde y rojo
+  - 1 × Buzzer (de preferencia pasivo, como en A5)
+  - 3 × Resistencias de 220 Ω (rojo, rojo, café, dorado)
+  - 15 × Cables macho–macho
+- **Contenidos:** Resolución de problemas · Evaluación · Procesos técnicos
+- **Para el maestro:** Instale antes la biblioteca "Keypad" (de Mark Stanley y Alexander Brevig). La falla más común es el orden de los 8 cables: si salen teclas cambiadas, que revisen filas y columnas antes de tocar el programa. Buen momento para hablar de seguridad (por qué no se muestra la clave, por qué bloquear después de varios intentos) y de cerraduras y cajeros reales.
+- Página: `practicas/a21.html` · Código: `codigos/arduino/a21_cerradura_teclado.ino`
 
 ## Prácticas con ESP32
 

@@ -145,4 +145,16 @@ export const RETOS_ERROR = [
     explicacion: 'El receptor sí recibe (por eso parpadea su LED), pero su señal llega al pin 3 y IrReceiver.begin escucha el pin 2 (RECEPTOR = 2). Pasa el cable blanco al pin 2.',
     marcar: ['cableS', 'receptor'],
   },
+  {
+    practica: 'a21',
+    sintoma: 'Con la clave correcta, el monitor dice "Clave correcta: abierto", suenan los dos tonos y el LED rojo se apaga, pero el LED verde nunca prende.',
+    modificar(p, { M, MM, hoyo }) {
+      p.ledVerde.rotation.y = 0; // la patita larga queda del lado de GND
+      M.colocarEn(p.ledVerde, 'anodo', hoyo('e', 7), 3 * MM);
+    },
+    opciones: ['La clave del programa está mal', 'El LED verde está al revés: su patita larga quedó en la columna que va a GND', 'Falta la resistencia del buzzer'],
+    correcta: 1,
+    explicacion: 'El programa sí manda HIGH al pin 11, pero el LED verde quedó volteado y no deja pasar la corriente. Su patita larga (+) debe ir del lado de la resistencia. No se daña: solo hay que voltearlo.',
+    marcar: ['ledVerde'],
+  },
 ];
