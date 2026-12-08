@@ -873,3 +873,39 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 
 - La sesión que empezó a las 20:57 **no se había cortado**: siguió trabajando en S38a. Su EN_CURSO.md decía por error
   "22:10" (una hora adelantada), por eso parecía vieja. Volví a crear EN_CURSO.md con la hora correcta y sigo con S38a.
+
+### 2026-12-07 21:49 (hora de Ciudad de México) — S38a. Editor de código para A1
+
+- Habilidades: `verification-before-completion` y `systematic-debugging` (para dos fallas de mis pruebas: no eran del editor).
+- **Investigación:** avr8js (MIT) solo ejecuta código ya compilado; compilar el C++ de Arduino necesita un servidor
+  (Wokwi y Velxio usan arduino-cli en un servidor) o `@horang-corp/avr-gcc-wasm` (unos 55 MB, prueba de concepto, licencia
+  por revisar). Quedó como pregunta para Edgar (arriba). Fuentes: https://github.com/wokwi/avr8js ,
+  https://blog.wokwi.com/avr8js-simulate-arduino-in-javascript/ ,
+  https://cdn.jsdelivr.net/npm/@horang-corp/avr-gcc-wasm@0.2.0/README.md
+- **Versión hecha (sin servidor y sin internet):** `js/comun/mini-cpp.js`, un intérprete de una parte del lenguaje:
+  variables (int, long, unsigned, byte, bool, float, const, #define), funciones propias con datos y return, if/else, for,
+  while, do-while, break/continue, operadores y las funciones de Arduino (pinMode, digitalWrite/Read, analogWrite/Read,
+  delay, millis, map, constrain, random, tone, Serial…). Los números se portan como en el UNO (int de 16 bits que se
+  desborda, división entera, float con 2 decimales). Usa el mismo simulador de las prácticas (`crearArduino`).
+  - Errores en español con número de línea y sugerencias: "falta un punto y coma", "¿Quisiste decir digitalWrite? Las
+    mayúsculas y minúsculas cuentan", "falta cerrar una llave }", "aquí empieza otra función, pero la de arriba no se cerró"…
+  - Avisos (el programa corre, pero algo está raro): digitalWrite sin pinMode (el LED 3D brilla apenas, como en el real),
+    Serial.print sin Serial.begin (no sale nada, como en el real), `if (x = 5)`, `;` después de for/if, analogWrite en pin sin ~.
+  - Un `while(true)` sin delay no congela la página.
+- `editor.html?p=a1` ("Programa tú mismo"): editor con números de línea (el renglón con error se pinta de rojo y
+  "Ir a la línea N" lo selecciona), ▶ Ejecutar / Pausa (también Ctrl+Enter), Reiniciar, Volver al original, Descargar .ino;
+  circuito 3D de A1, lista de pines y monitor serie; 8 "Ideas para probar"; lista de lo que entiende y aviso honesto de
+  que interpreta (no compila). Los cambios se guardan en el dispositivo (localStorage con try/catch).
+  Tarjeta nueva en el menú (sección Prácticas), botón "✎ Cambiar este código y ejecutarlo" en la pestaña Código de A1
+  (`editable: true` en la práctica) y módulo nuevo en la Guía para el maestro (`GUIA_MAESTRO.md` regenerado).
+- Verificación:
+  - 64 pruebas del intérprete en Node: el código real de A1 (parpadeo exacto cada 1000 ms), aritmética del UNO
+    (30000+10000 = −25536, 1000*60 = −5536, 7/2 = 3, −1 < 1u falso…), funciones, recursión, ciclos, millis sin delay,
+    29 mensajes de error con su línea, avisos, y **3000 programas con cambios al azar sin ningún error de JavaScript**.
+  - 11 de los .ino del proyecto (A1–A6, A9–A12, A15) ya se entienden completos: buena base para S38b.
+  - Navegador a 390 px y 1366 px: correr el original (HIGH a 0.5 s, LOW a 1.5 s), error de ; en la línea 7 con número rojo
+    y selección, aviso de pinMode con "HIGH débil", monitor serie, recuperar cambios al recargar, volver al original;
+    sin errores en consola ni desplazamiento horizontal. Probé que las soluciones de las ideas funcionan (latido, for, pin 12).
+  - Regresión: 35 páginas a 390 y 1366 px en línea y **sin red** (70 + 70 revisiones, 0 errores) y recorrido completo de
+    las 25 prácticas sin red (0 fallas). `sw.js` regenerado (133 archivos).
+- Sigue: S38b (llevar el editor a A2–A5 y agregar arreglos).
