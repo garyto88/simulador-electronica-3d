@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A19 → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A20 → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -65,6 +65,7 @@ Fuentes:
 | A17. Sensor de movimiento PIR | 50 min | 1, 5, 8 |
 | A18. Pantalla LCD 16x2 con módulo I2C | 50 min | 1, 5, 6 |
 | A19. Joystick | 50 min | 1, 6, 7 |
+| A20. Control remoto infrarrojo | 2 sesiones de 50 min | 1, 6, 8 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -411,6 +412,21 @@ Fuentes:
 - **Contenidos:** Herramientas e instrumentos · Resolución de problemas · Comunicación y representación
 - **Para el maestro:** Reutiliza la pantalla de A18 (instale la biblioteca "LiquidCrystal I2C"). Pida que primero miren el monitor serie sin tocar la palanca: casi nunca da 512 exacto y eso explica la zona muerta. Si el cuadro se mueve al revés, el joystick está girado: no es error del programa. Relacione con los controles de videojuegos, grúas y sillas de ruedas eléctricas.
 - Página: `practicas/a19.html` · Código: `codigos/arduino/a19_joystick.ino`
+
+### A20. Control remoto infrarrojo (2 sesiones de 50 min)
+
+- **Objetivo:** Prender y apagar tres LEDs con las teclas de un control remoto, leyendo su luz infrarroja con un receptor.
+- **Qué se aprende:** Comunicación con luz infrarroja (códigos de un control remoto), biblioteca IRremote, números en hexadecimal (0x45 y HEX), el operador ! para cambiar de LOW a HIGH, else if y cómo ignorar las repeticiones de una tecla presionada.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Receptor infrarrojo KY-022 (o el sensor VS1838B solo) y un control remoto: el del kit o el de una TV
+  - 3 × LEDs: rojo, amarillo y verde
+  - 3 × Resistencias de 220 Ω (rojo, rojo, café, dorado)
+  - 10 × Cables macho–macho
+- **Contenidos:** Comunicación y representación · Herramientas e instrumentos · Evaluación
+- **Para el maestro:** Instale antes la biblioteca "IRremote" (de Armin Joachimsmeyer, versión 4; los programas viejos de internet son de la versión 2 y con la 4 dan errores o avisos). Los controles de los kits son casi todos iguales, pero vale la pena que cada equipo lea en el monitor serie los códigos de su control (o del de su TV) y los cambie en el programa: es la parte más formativa. Con varios equipos apuntando a la vez, un control puede activar el circuito de otro equipo. Dato curioso: con la cámara de muchos celulares se ve la luz del control (morada).
+- Página: `practicas/a20.html` · Código: `codigos/arduino/a20_control_remoto.ino`
 
 ## Prácticas con ESP32
 

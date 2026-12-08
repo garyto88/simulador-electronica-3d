@@ -1371,6 +1371,63 @@ prueba('A19 reto: meta en la columna 15 de abajo y GANASTE', () => {
   if (!r.serie.includes('GANASTE')) throw new Error('falta GANASTE en el monitor serie');
 });
 
+// ---------- S45a: control remoto infrarrojo (A20) ----------
+{
+  const IR = await import('../js/practicas/a20.js');
+  prueba('A20: señales del control (toque rápido, tecla presionada con repeticiones, otro control)', () => {
+    const e = { control: { tecla: '1', nombre: '1', desde: 1000, hasta: null } };
+    igual(IR.senalIr(e, 1030), null, 'todavía no termina la señal');
+    igual(IR.senalIr(e, 1070), { tecla: '1', command: 0x45, repetida: false });
+    igual(IR.senalIr(e, 1100), null);
+    igual(IR.senalIr(e, 1180), { tecla: '1', command: 0x45, repetida: true }, 'primera repetición a los 176 ms');
+    igual(IR.senalIr(e, 1500), { tecla: '1', command: 0x45, repetida: true }, 'las que se juntan cuentan como una');
+    igual(IR.senalIr(e, 1510), null);
+    e.control = { tecla: null, nombre: '2', desde: 2000, hasta: 2030 }; // toque de 30 ms
+    igual(IR.senalIr(e, 2100), { tecla: '2', command: 0x46, repetida: false }, 'un toque rápido manda una señal completa');
+    igual(IR.senalIr(e, 2300), null);
+    e.otroControl = true;
+    e.control = { tecla: null, nombre: '1', desde: 3000, hasta: 3100 };
+    igual(IR.senalIr(e, 3200).command, 0x04);
+    igual(e._ir.total, 3);
+    igual(IR.hex(0x0d), '0xD', 'hex sin ceros a la izquierda');
+  });
+  /** Corre la traducción de A20 con las teclas de `teclas(t)` (t = ms del Arduino, que aquí es el mismo reloj). */
+  const correr20 = (ms, teclas, otro = false) => {
+    const e = { otroControl: otro, control: { tecla: null, nombre: null, desde: 0, hasta: null } };
+    const cambios = []; const serie = [];
+    let reloj = 0;
+    const ard = crearArduino({
+      programa: IR.default.programa, alCambiarPin: (pin, v) => cambios.push([pin, v]), alImprimir: (x) => serie.push(x),
+      leerSensor: (n) => (n === 'ir' ? IR.senalIr(e, reloj) : NaN),
+    });
+    let anterior = null;
+    for (let t = 0; t < ms; t += 10) {
+      reloj = t;
+      const tecla = teclas(t);
+      if (tecla !== anterior) {
+        e.control = tecla ? { tecla, nombre: tecla, desde: t, hasta: null } : { ...e.control, tecla: null, hasta: t };
+        anterior = tecla;
+      }
+      ard.avanzar(10);
+    }
+    const leds = Object.fromEntries([12, 10, 8].map((pin) => [pin, (cambios.filter((c) => c[0] === pin).pop() || [pin, 0])[1]]));
+    return { serie, leds };
+  };
+  prueba('A20: 1 prende el rojo, mantener 2 no lo hace parpadear, 1 otra vez lo apaga, 0 apaga todos', () => {
+    const r = correr20(3000, (t) => (t >= 100 && t < 150 ? '1' : t >= 400 && t < 1200 ? '2' : t >= 1500 && t < 1600 ? '3' : null));
+    igual(r.leds, { 12: 1, 10: 1, 8: 1 });
+    igual(r.serie, ['Listo: apunta el control al receptor', 'Codigo: 0x45', 'Codigo: 0x46', 'Codigo: 0x47']);
+    const r2 = correr20(3000, (t) => (t >= 100 && t < 150 ? '1' : t >= 400 && t < 450 ? '1' : t >= 700 && t < 750 ? '2' : t >= 1000 && t < 1050 ? '0' : null));
+    igual(r2.leds, { 12: 0, 10: 0, 8: 0 });
+    igual(r2.serie.slice(-1), ['Codigo: 0x19']);
+  });
+  prueba('A20: con otro control salen otros códigos y los LEDs no cambian', () => {
+    const r = correr20(1000, (t) => (t >= 100 && t < 150 ? '1' : null), true);
+    igual(r.serie.slice(-1), ['Codigo: 0x4']);
+    igual(r.leds, { 12: 0, 10: 0, 8: 0 });
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

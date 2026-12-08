@@ -136,4 +136,13 @@ export const RETOS_ERROR = [
     explicacion: 'El cable amarillo (VRx, izquierda–derecha) llega a A1 y el naranja (VRy, arriba–abajo) a A0. El programa lee el eje X en A0, así que los ejes quedan cruzados. Intercambia los dos cables (o los pines en el programa).',
     marcar: ['joyX', 'joyY'],
   },
+  {
+    practica: 'a20',
+    sintoma: 'El monitor serie dice "Listo: apunta el control al receptor", pero al presionar las teclas no sale ningún código y los LEDs no cambian. El LED de la plaquita del receptor sí parpadea.',
+    modificar(p, { M, MM, hoyo, pinUno }) { p.cableS = M.cable(pinUno('D3'), hoyo('f', 27), 'blanco', { altura: 30 * MM }); },
+    opciones: ['El receptor está descompuesto', 'La señal S del receptor está conectada al pin 3, pero el programa escucha el pin 2', 'Los LEDs están al revés'],
+    correcta: 1,
+    explicacion: 'El receptor sí recibe (por eso parpadea su LED), pero su señal llega al pin 3 y IrReceiver.begin escucha el pin 2 (RECEPTOR = 2). Pasa el cable blanco al pin 2.',
+    marcar: ['cableS', 'receptor'],
+  },
 ];

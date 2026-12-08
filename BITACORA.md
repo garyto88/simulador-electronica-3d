@@ -1356,3 +1356,41 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - `sw.js` regenerado; `generar-ino.mjs --revisar` sin diferencias.
 - Sin foto real: en Wikimedia Commons solo encontré un dibujo (SVG) del KY-023 con el Arduino, no una foto.
 - Sigue: S45 (A20, control remoto infrarrojo).
+
+### 2026-12-08 13:36 (hora de Ciudad de México) — S45a. A20. Control remoto infrarrojo
+
+- Habilidades: `verification-before-completion`.
+- S45 dividido en S45a (práctica) y S45b (IRremote en el intérprete y editor para A20).
+- **Decisiones:**
+  - Control simulado: el control negro de 17 teclas que viene en muchos kits (protocolo NEC). Sus códigos (1 = 0x45,
+    2 = 0x46, 3 = 0x47, 0 = 0x19, OK = 0x1C…) los tomé de la tabla de ProtoSupplies (kit de control remoto, SKU REM-1).
+    Como cada control tiene otros códigos, la práctica enseña a **leerlos primero en el monitor serie** y cambiarlos en
+    el programa; la simulación tiene el interruptor "Usar otro control" para practicar eso (las teclas mandan otros códigos).
+  - Biblioteca **IRremote 4** (la actual; los ejemplos viejos de internet son de la 2): `IrReceiver.begin(2,
+    ENABLE_LED_FEEDBACK)`, `decode()`, `decodedIRData.command`, `flags & IRDATA_FLAGS_IS_REPEAT` y `resume()`.
+  - LEDs en los pines 12, 10 y 8 (no en el 11): IRremote usa el Timer2 del UNO, el que hace el PWM de los pines 3 y 11.
+    Se explica en el paso 3.
+- Modelos 3D nuevos: `M.receptorIr()` (KY-022 de pie: plaquita azul, sensor VS1838B con su ventana, LED rojo que se
+  prende al recibir y pines S, +, −) y `M.controlRemoto()` (control de 17 teclas con letras; `setTecla` hunde la tecla y
+  el LED de la punta manda ondas moradas, como lo ven muchas cámaras de celular). Agregados a la galería.
+- `practicas/a20.html` con `js/practicas/a20.js`: 3 LEDs como en A2 y el receptor en j27–j29 (S → pin 2, + → 5V,
+  − → GND). 7 pasos (el 4 avisa que el VS1838B sin plaquita trae otro orden de patitas). Tiempo: 2 sesiones.
+  Código: `!` para cambiar LOW/HIGH, else if por tecla, `Serial.println(codigo, HEX)` e ignorar repeticiones.
+  Preguntas: por qué no se ve la luz, qué hacer si con el control de la TV sale otro código, para qué ignorar las
+  repeticiones. Reto: OK prende los tres. `a20_control_remoto.ino` y la variante del reto **compilan** (IRremote 4.7.1,
+  UNO, `--warnings all`, sin advertencias).
+- Simulación: control nuevo **teclado** en `sim-ui.js` (tipo `'teclado'`): un control remoto dibujado con sus 17 teclas
+  (dedo, ratón o teclado). Como el real: la señal completa tarda 68 ms y, si la tecla sigue presionada, manda una
+  repetición cada 108 ms; un toque rápido manda una señal completa. La lista de pines dice la última señal y su código.
+- Guía (A20 con contenidos 6, 1 y 8 y nota), `GUIA_MAESTRO.md`, menú y lista. Modo examen: las 3 preguntas entran solas.
+  Nuevo "Encuentra el error": la señal S en el pin 3 en lugar del 2.
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **152 bien, 0 con falla** (3 nuevas: tiempos de la señal y repeticiones, otro
+    control; programa con 1/2/3/0, tecla mantenida que no hace parpadear el LED, y otro control sin cambios).
+  - Navegador a 390 y 1366 px: toque en 1 → "Codigo: 0x45" y rojo prendido; 2 mantenida 0.7 s → un solo cambio
+    (la lista dice "repetición"); 0 apaga todos; con "otro control", 1 → "Codigo: 0x4" y los LEDs no cambian. Capturas
+    revisadas (armado, teclado en el celular, modelos de cerca y reto de error).
+  - Regresión de 42 páginas a 390 y 1366 px (84 revisiones): 0 errores de JavaScript y 0 desplazamiento horizontal
+    (otra vez solo fallaron a ratos las fotos de Wikimedia de A6 y A10 desde este servidor).
+- Problema: no busqué foto real del KY-022 en Commons (queda igual que A17–A19, sin foto).
+- Sigue: S45b (IRremote en el intérprete y editor para A20).
