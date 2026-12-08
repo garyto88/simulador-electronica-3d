@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A21 → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -67,6 +67,7 @@ Fuentes:
 | A19. Joystick | 50 min | 1, 6, 7 |
 | A20. Control remoto infrarrojo | 2 sesiones de 50 min | 1, 6, 8 |
 | A21. Teclado 4x4: cerradura con contraseña | 2 sesiones de 50 min | 5, 7, 8 |
+| A22. Módulo de relevador | 50 min | 1, 3, 8 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -109,7 +110,7 @@ Fuentes:
 
 ### Programa tú mismo (editor de código) (20–40 min)
 
-- **Qué se ve:** Escribir y cambiar el código de 26 prácticas (todas las de Arduino, y las del ESP32 que no usan WiFi ni Bluetooth): A1 a A5 (LED, semáforo, botón, potenciómetro y buzzer), A6 (LDR), A7 (servomotor), A8 (sensor ultrasónico), A9 (LED RGB), A10 (mini piano), A11 (motor), A12 (LM35), A13 (motor paso a paso), A14 (planta con pantalla OLED), A15 (sensor de fuerza), A16 (alarma de estacionamiento), A17 (sensor de movimiento PIR), A18 (pantalla LCD), A19 (joystick), A20 (control remoto) y A21 (cerradura con teclado), más E1 (parpadeo), E2 (sensor táctil), E3 (DHT11), E4 (clima en la OLED) y E8 (servo con PWM) con el ESP32, leer mensajes de error (línea y causa) y probar ideas sin material: tiempos, variables, for, if, map, tone, Serial.println y arreglos (int luces[] = {12, 11, 10};).
+- **Qué se ve:** Escribir y cambiar el código de 27 prácticas (todas las de Arduino, y las del ESP32 que no usan WiFi ni Bluetooth): A1 a A5 (LED, semáforo, botón, potenciómetro y buzzer), A6 (LDR), A7 (servomotor), A8 (sensor ultrasónico), A9 (LED RGB), A10 (mini piano), A11 (motor), A12 (LM35), A13 (motor paso a paso), A14 (planta con pantalla OLED), A15 (sensor de fuerza), A16 (alarma de estacionamiento), A17 (sensor de movimiento PIR), A18 (pantalla LCD), A19 (joystick), A20 (control remoto), A21 (cerradura con teclado) y A22 (relevador), más E1 (parpadeo), E2 (sensor táctil), E3 (DHT11), E4 (clima en la OLED) y E8 (servo con PWM) con el ESP32, leer mensajes de error (línea y causa) y probar ideas sin material: tiempos, variables, for, if, map, tone, Serial.println y arreglos (int luces[] = {12, 11, 10};).
 - **Contenidos:** Procesos técnicos · Comunicación y representación · Resolución de problemas
 - **Para el maestro:** Úselo después de cada una de esas prácticas (en la práctica, botón "✎ Cambiar este código y ejecutarlo"), o como tarea en el celular; botones, perillas, luz, temperatura, fuerza, distancia, movimiento, la palanca del joystick, el control remoto y el teclado 4x4 se manejan en pantalla. Interpreta el código en el navegador (no compila): entiende lo básico del lenguaje y arreglos de una dimensión y las bibliotecas Servo.h, Stepper.h, DHT.h, las de las pantallas OLED y LCD, la del control remoto y la del teclado (otras bibliotecas, WiFi, Bluetooth y String todavía no). Pida que cada alumno resuelva las "Ideas para probar"; buenas para discutir: el aviso al borrar pinMode (A1), salirse del arreglo con i <= 3 (A2), el pin "al aire" con INPUT (A3 y A10), analogWrite fuera de 0 a 255 (A9), el error de 5 / 1024 con enteros (A12) y, en E1, por qué en el ESP32 30000 + 10000 sí da 40000 y qué pasa con el GPIO 34; en E8, qué pasa al cambiar la frecuencia sin cambiar el periodo; en E3, por qué medir cada medio segundo no da números nuevos y qué sale con DHT22; en A14, por qué sin display() no se ve nada y qué pasa con la dirección 0x3D; en A13, por qué 90 * 2048 no cabe en un int; en A7, qué hace write(200) y por qué sin attach el servo no se mueve, y en A8 y A16, qué pasa si falta la orden de 10 µs en TRIG o si pulseIn escucha el pin equivocado (la alarma dice "lejos" aunque la pared esté cerca); en A17, por qué la alarma suena sola si se borra la cuenta regresiva del setup; en A18, qué letra se queda pegada sin los espacios y qué sale con "°" o con acentos; en A19, por qué el cuadro camina solo si se achica la zona muerta (x < 510); en A20, qué pasa sin resume() o sin ignorar las repeticiones; en A21, qué tecla sale con los pines de las filas al revés.
 - Página: `editor.html?p=a1`
@@ -444,6 +445,23 @@ Fuentes:
 - **Contenidos:** Resolución de problemas · Evaluación · Procesos técnicos
 - **Para el maestro:** Instale antes la biblioteca "Keypad" (de Mark Stanley y Alexander Brevig). La falla más común es el orden de los 8 cables: si salen teclas cambiadas, que revisen filas y columnas antes de tocar el programa. Buen momento para hablar de seguridad (por qué no se muestra la clave, por qué bloquear después de varios intentos) y de cerraduras y cajeros reales.
 - Página: `practicas/a21.html` · Código: `codigos/arduino/a21_cerradura_teclado.ino`
+
+### A22. Módulo de relevador (50 min)
+
+- **Objetivo:** Usar un relevador para que el Arduino prenda y apague un motor que funciona con su propia pila, sin que esa corriente pase por el Arduino.
+- **Qué se aprende:** Relevador: un interruptor movido por un electroimán que separa el circuito de control (Arduino) del de potencia (motor con su pila); contactos COM, NO y NC; módulos que se activan con HIGH o con LOW; detectar cuando se presiona un botón.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Módulo de relevador de 1 canal de 5 V (por ejemplo KY-019, con relevador SRD-05VDC-SL-C)
+  - 1 × Botón (push button)
+  - 1 × Motor de CD pequeño (el de la práctica A11)
+  - 1 × Portapilas de 4 pilas AA (6 V) con sus pilas
+  - 5 × Cables macho–macho
+  - 1 × Cables con punta pelada (o caimanes) para el motor y el portapilas, y un desarmador chico para los tornillos
+- **Contenidos:** Energía · Herramientas e instrumentos · Evaluación
+- **Para el maestro:** SEGURIDAD: solo con pilas o eliminador de 5 a 12 V. Aunque el relevador diga 250 VAC, nunca se conecta a 127 V en el salón (soldaduras expuestas, protoboard y cables de prácticas). Vale la pena decirlo en voz alta y pedir que lo escriban. Revise si sus módulos son de nivel alto o bajo ("low level trigger"): con los de nivel bajo el motor arranca solo al encender. Relacione con el arranque de bombas, portones y luces automáticas, que en la vida real instala un electricista.
+- Página: `practicas/a22.html` · Código: `codigos/arduino/a22_relevador_motor.ino`
 
 ## Prácticas con ESP32
 

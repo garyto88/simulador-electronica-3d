@@ -26,6 +26,7 @@ export const PRACTICAS = {
     { id: 'a19', numero: 'A19', titulo: 'Joystick', resumen: 'Mueve un cuadro por la pantalla LCD con una palanca de 2 ejes.', listo: true },
     { id: 'a20', numero: 'A20', titulo: 'Control remoto infrarrojo', resumen: 'Prende y apaga tres LEDs con las teclas de un control.', listo: true },
     { id: 'a21', numero: 'A21', titulo: 'Teclado 4x4: cerradura con contraseña', resumen: 'Escribe la clave correcta y se prende el LED verde.', listo: true },
+    { id: 'a22', numero: 'A22', titulo: 'Módulo de relevador', resumen: 'El Arduino prende un motor que tiene su propia pila (bajo voltaje).', listo: true },
   ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },

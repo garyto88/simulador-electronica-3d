@@ -104,6 +104,8 @@
       'Receptor infrarrojo KY-022': () => M.receptorIr(),
       'Control remoto IR': () => M.controlRemoto(),
       'Teclado matricial 4x4': () => M.tecladoMatricial(),
+      'Módulo de relevador': () => M.moduloRelevador(),
+      'Portapilas 4 AA': () => M.portapilas4AA(),
       'Joystick KY-023': () => { const j = M.joystickKy023(); j.userData.setPalanca(0.7, 0.4); return j; },
       'Protoboard': () => M.protoboard(),
       'Arduino UNO': () => M.arduinoUno(),
@@ -136,6 +138,7 @@
       if (u.setSonando) u.setSonando(estado % 2 === 1);
       if (u.setMovimiento) u.setMovimiento(estado % 2 === 1);
       if (u.setRecibiendo) u.setRecibiendo(estado % 2 === 1);
+      if (u.setActivo) u.setActivo(estado % 2 === 1);
       if (u.setTecla) u.setTecla(estado % 2 === 1 ? (u.nombre.includes('4x4') ? '5' : '2') : null);
       if (u.setAngulo) u.setAngulo([90, 180, 0][estado % 3]);
       if (u.setLedL) u.setLedL(estado % 2 === 1);

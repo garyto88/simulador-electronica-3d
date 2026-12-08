@@ -157,4 +157,17 @@ export const RETOS_ERROR = [
     explicacion: 'El programa sí manda HIGH al pin 11, pero el LED verde quedó volteado y no deja pasar la corriente. Su patita larga (+) debe ir del lado de la resistencia. No se daña: solo hay que voltearlo.',
     marcar: ['ledVerde'],
   },
+  {
+    practica: 'a22',
+    sintoma: 'Al conectar las pilas el motor gira solo, sin presionar el botón. Al presionarlo se oye el clic… y el motor se para.',
+    modificar(p, { THREE, M, MM }) {
+      const borne = p.relevador.userData.pines.NC.clone().applyMatrix4(p.relevador.matrix);
+      const terminal = p.motor.userData.pines.positivo.clone().applyMatrix4(p.motor.matrix);
+      p.noMotor = M.cable(terminal, borne, 'rojo', { altura: 18 * MM, entradaHasta: new THREE.Vector3(0, 0, -1) });
+    },
+    opciones: ['El botón está descompuesto', 'El motor está en el tornillo NC (normalmente cerrado) y no en el NO: funciona al revés', 'Faltan pilas'],
+    correcta: 1,
+    explicacion: 'NC está unido con COM mientras el relevador está suelto: por eso el motor gira desde el principio y se para cuando el relevador se pega. Pasa el cable rojo del motor al tornillo NO.',
+    marcar: ['noMotor', 'relevador'],
+  },
 ];

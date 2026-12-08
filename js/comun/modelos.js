@@ -1465,6 +1465,137 @@ export function tecladoMatricial() {
 }
 
 // ==========================================================
+// Módulo de relevador de 1 canal (5 V), como el KY-019
+// ==========================================================
+/**
+ * Acostado, con 3 pines hacia abajo en la orilla de atrás (−Z), de izquierda a derecha: S (señal), + (5V) y − (GND),
+ * para ponerlo en la protoboard. El relevador azul va en medio y la bornera de 3 tornillos en la orilla de enfrente
+ * (+Z), de izquierda a derecha: NO (normalmente abierto), COM (común) y NC (normalmente cerrado).
+ * userData.pines: S, VCC, GND (puntas de los pines) y NO, COM, NC (boca de cada tornillo: el cable entra hacia −Z).
+ * setActivo(si): se prende el LED rojo y se mueve la palanquita de adentro (el "clic").
+ */
+export function moduloRelevador() {
+  const g = new THREE.Group();
+  const ANCHO = 27, LARGO = 34, GROSOR = 1.6;
+  const Y0 = 11;                // altura de la cara de abajo de la placa
+  const ZC = LARGO / 2 - 2.5;   // centro de la placa (los pines a 2.5 mm de la orilla de atrás)
+  const yArriba = Y0 + GROSOR;
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 20);
+  ctx.fillStyle = '#1f5fa8'; ctx.fillRect(0, 0, ANCHO, LARGO);
+  const xa = (x) => ANCHO / 2 + x;
+  const za = (z) => LARGO / 2 + (z - ZC);
+  ['S', '+', '−'].forEach((t, i) => texto(ctx, t, xa((i - 1) * 2.54), za(3.6), 1.6, '#fff'));
+  ['NO', 'COM', 'NC'].forEach((t, i) => texto(ctx, t, xa((i - 1) * 8.5), za(LARGO - 10.8), 1.5, '#fff'));
+  texto(ctx, 'KY-019', xa(-9), za(7.5), 1.3, '#e8eefc', '600');
+  const pcb = placa(ANCHO, LARGO, GROSOR, 0x1a5292, c);
+  pcb.position.set(0, (Y0 + GROSOR / 2) * MM, ZC * MM);
+  g.add(pcb);
+
+  // Relevador azul (19 × 15.5 × 15 mm) con sus letras.
+  const { c: cr, ctx: xr } = lienzoMM(19, 15.5, 20);
+  xr.fillStyle = '#2a6fd8'; xr.fillRect(0, 0, 19, 15.5);
+  texto(xr, 'SRD-05VDC-SL-C', 9.5, 4, 1.6, '#fff');
+  texto(xr, '10A 250VAC', 9.5, 7.5, 1.4, '#e8eefc', '600');
+  texto(xr, 'bobina: 5 V', 9.5, 11, 1.4, '#e8eefc', '600');
+  const azul = new THREE.MeshStandardMaterial({ color: 0x2a6fd8, roughness: 0.4 });
+  const arriba = new THREE.MeshStandardMaterial({ map: texturaDe(cr), roughness: 0.4 });
+  const relevador = new THREE.Mesh(new THREE.BoxGeometry(19 * MM, 15 * MM, 15.5 * MM), [azul, azul, arriba, azul, azul, azul]);
+  relevador.position.set(1 * MM, (yArriba + 7.5) * MM, (ZC + 1) * MM);
+  g.add(relevador);
+  // Palanquita interna (se ve por un lado, como si la caja fuera un poco transparente).
+  const palanca = caja(0.6, 6, 0.6, MAT.metal, -9.2, yArriba + 7, ZC + 1);
+  g.add(palanca);
+  // Transistor, diodo y LED.
+  g.add(caja(4.5, 3.5, 1.6, MAT.chip, -9, yArriba + 1.75, ZC - 8));
+  g.add(caja(3.5, 1.8, 1.8, MAT.chip, -3, yArriba + 0.9, ZC - 9));
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x7a1d1d, roughness: 0.4, emissive: 0xff2a1a, emissiveIntensity: 0 });
+  g.add(caja(1.6, 1, 0.8, ledMat, 9, yArriba + 0.5, ZC - 8));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaResplandor(), color: 0xff3a2a, transparent: true, opacity: 0, depthWrite: false }));
+  halo.scale.set(7 * MM, 7 * MM, 1);
+  halo.position.set(9 * MM, (yArriba + 2) * MM, (ZC - 8) * MM);
+  g.add(halo);
+
+  // Bornera azul de 3 tornillos en la orilla de enfrente.
+  const zB = ZC + LARGO / 2 - 4;
+  const verde = new THREE.MeshStandardMaterial({ color: 0x2b6fb8, roughness: 0.5 });
+  g.add(caja(25.5, 10, 7.5, verde, 0, yArriba + 5, zB));
+  // Letras de los tornillos (en la orilla de arriba de la bornera, enfrente de los tornillos).
+  const { c: cb, ctx: xb } = lienzoMM(25, 2.8, 24);
+  xb.fillStyle = '#2b6fb8'; xb.fillRect(0, 0, 25, 2.8);
+  ['NO', 'COM', 'NC'].forEach((t, i) => texto(xb, t, 12.5 + (i - 1) * 8.5, 1.5, 2, '#fff'));
+  const letrero = new THREE.Mesh(new THREE.PlaneGeometry(25 * MM, 2.8 * MM), new THREE.MeshBasicMaterial({ map: texturaDe(cb) }));
+  letrero.rotation.x = -Math.PI / 2;
+  letrero.position.set(0, (yArriba + 10.02) * MM, (zB + 2.2) * MM);
+  g.add(letrero);
+  const pines = {};
+  ['NO', 'COM', 'NC'].forEach((n, i) => {
+    const x = (i - 1) * 8.5;
+    g.add(cilindro(1.8, 0.8, MAT.metal, x, yArriba + 10.3, zB - 1, 16));
+    g.add(caja(3, 0.4, 0.6, MAT.metalOscuro, x, yArriba + 10.8, zB - 1));
+    g.add(caja(3.2, 3.2, 0.2, MAT.agujero, x, yArriba + 3.5, zB + 3.76));
+    pines[n] = new THREE.Vector3(x * MM, (yArriba + 3.5) * MM, (zB + 3.8) * MM);
+  });
+
+  // Tira de 3 pines hacia abajo (en la orilla de atrás).
+  g.add(caja(7.62, 2.5, 2.5, MAT.plasticoNegro, 0, Y0 - 1.25, 0));
+  g.add(cajasUnidas([-2.54, 0, 2.54].map((x) => pata(Y0 + 0.5, x, 0, 0.64)), MAT.dorado));
+  pines.S = new THREE.Vector3(-2.54 * MM, 0, 0);
+  pines.VCC = new THREE.Vector3(0, 0, 0);
+  pines.GND = new THREE.Vector3(2.54 * MM, 0, 0);
+
+  g.userData = {
+    nombre: 'Módulo de relevador de 1 canal (5 V)',
+    pines,
+    activo: false,
+    setActivo(si) {
+      g.userData.activo = !!si;
+      ledMat.emissiveIntensity = si ? 1.4 : 0;
+      halo.material.opacity = si ? 0.85 : 0;
+      palanca.rotation.z = si ? -0.35 : 0;
+    },
+  };
+  return g;
+}
+
+// ==========================================================
+// Portapilas de 4 pilas AA (6 V)
+// ==========================================================
+/** Acostado, con las pilas a la vista. Sus cables rojo (+) y negro (−) salen por la orilla de atrás (−Z). */
+export function portapilas4AA() {
+  const g = new THREE.Group();
+  const ANCHO = 62, LARGO = 58, ALTO = 15;
+  g.add(caja(ANCHO, ALTO - 4, LARGO, MAT.plasticoNegro, 0, (ALTO - 4) / 2, 0));
+  const piel = new THREE.MeshStandardMaterial({ color: 0x2c8a3e, roughness: 0.5 });
+  const banda = new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.5 });
+  for (let i = 0; i < 4; i++) {
+    const x = (i - 1.5) * 14.6;
+    const pila = new THREE.Mesh(new THREE.CylinderGeometry(7.2 * MM, 7.2 * MM, 50 * MM, 20), piel);
+    pila.rotation.x = Math.PI / 2;
+    pila.position.set(x * MM, (ALTO - 4) * MM, 0);
+    g.add(pila);
+    const tira = new THREE.Mesh(new THREE.CylinderGeometry(7.25 * MM, 7.25 * MM, 8 * MM, 20), banda);
+    tira.rotation.x = Math.PI / 2;
+    tira.position.set(x * MM, (ALTO - 4) * MM, (i % 2 ? 16 : -16) * MM);
+    g.add(tira);
+    // Polo + de cada pila (alternado, como en el portapilas real).
+    const polo = cilindro(2.5, 1.5, MAT.metal, x, ALTO - 4, i % 2 ? -25.5 : 25.5, 12);
+    polo.rotation.x = Math.PI / 2;
+    g.add(polo);
+  }
+  // Cables con punta pelada.
+  const rojo = new THREE.MeshStandardMaterial({ color: 0xd42a1f, roughness: 0.5 });
+  const negro = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 });
+  const pines = {};
+  [['positivo', -6, rojo], ['negativo', 6, negro]].forEach(([n, x, mat]) => {
+    g.add(caja(1.6, 1.6, 14, mat, x, 2, -LARGO / 2 - 7));
+    g.add(caja(0.8, 0.8, 4, MAT.dorado, x, 2, -LARGO / 2 - 16));
+    pines[n] = new THREE.Vector3(x * MM, 2 * MM, (-LARGO / 2 - 18) * MM);
+  });
+  g.userData = { nombre: 'Portapilas de 4 pilas AA (6 V)', pines };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -2629,5 +2760,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
   sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
-  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir, lcd1602I2c, joystickKy023, receptorIr, controlRemoto, tecladoMatricial,
+  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir, lcd1602I2c, joystickKy023, receptorIr, controlRemoto, tecladoMatricial, moduloRelevador, portapilas4AA,
 };

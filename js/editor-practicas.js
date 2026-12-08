@@ -459,6 +459,24 @@ export const PRACTICAS_EDITOR = {
     keypad: { filas: [9, 8, 7, 6], columnas: [5, 4, 3, 2], mapa: [['1', '2', '3', 'A'], ['4', '5', '6', 'B'], ['7', '8', '9', 'C'], ['*', '0', '#', 'D']] },
   },
 
+  a22: {
+    cargar: () => import('./practicas/a22.js'),
+    corto: 'A22 · Relevador',
+    archivo: 'mi_relevador.ino',
+    circuito: 'Botón entre el pin 2 y GND (presionado = LOW). Módulo de relevador con su señal S en el pin 7: con HIGH se pega y el motor gira con los 6 V de sus 4 pilas AA. Solo bajo voltaje: nunca 127 V.',
+    ideas: [
+      'Reto de la práctica: que al presionar el botón el motor gire 5 segundos y se apague solo.',
+      'Borra `delay(50);` y presiona el botón varias veces. En el simulador funciona; en el Arduino real, ¿por qué a veces cambiaría dos veces?',
+      'Borra la línea `anterior = boton;` y mantén presionado el botón. ¿Qué pasa con el relevador? (En el real, se oirían muchos clics.)',
+      'Parpadeo automático: en lugar del botón, prende el relevador 2 s y apágalo 2 s, como en A1. Cuenta los clics.',
+      'Prende el interruptor "Mi módulo se activa con LOW" y ejecuta sin tocar nada. ¿Por qué el motor arranca solo? Arréglalo cambiando el `LOW` del setup por `HIGH`.',
+      'Agrega `Serial.println(millis() / 1000);` cuando se prenda el motor, para saber a qué segundo arrancó.',
+      'Usa el LED "L" (pin 13) como aviso: que se prenda junto con el relevador.',
+      'Cambia `INPUT_PULLUP` por `INPUT` y no toques nada. ¿Qué hace el motor? (El pin del botón queda "al aire".)',
+    ],
+    leerDigital: botones({ 2: 'boton' }),
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

@@ -1726,6 +1726,47 @@ byte pc[4] = {5, 4, 3, 2};
   });
 }
 
+// ---------- S47: relevador (A22) ----------
+P.a22 = await codigoDe('a22');
+{
+  const RL = await import('../js/practicas/a22.js');
+  /** Corre A22 (C++ si se da `texto`; si no, la traducción) con el botón presionado en los intervalos de `presiones`. */
+  const correr22 = (texto, ms, presiones, modoInput) => {
+    let programa = RL.default.programa; const avisos = [];
+    if (texto) { const r = prepararPrograma(texto, {}); avisos.push(...r.avisos); programa = r.crear({ alAviso: (x) => avisos.push(x) }); }
+    const serie = []; const cambios = [];
+    let reloj = 0; let presionado = false;
+    const ard = crearArduino({
+      programa, alCambiarPin: (pin, v) => cambios.push([reloj, pin, v]), alImprimir: (x) => serie.push(x),
+      leerDigital: (pin) => (pin === 2 ? (presionado ? 0 : 1) : undefined),
+    });
+    for (let t = 0; t < ms; t += 10) { reloj = t; presionado = presiones.some(([a, b]) => t >= a && t < b); ard.avanzar(10); }
+    const rele = cambios.filter((c) => c[1] === 7).map((c) => [c[0], c[2]]);
+    return { serie, rele, avisos };
+  };
+  prueba('A22: relevador pegado o suelto según el módulo (nivel alto o bajo)', () => {
+    igual([RL.relevadorActivo(1, {}), RL.relevadorActivo(0, {}), RL.relevadorActivo(0, { nivelBajo: true })], [true, false, true]);
+  });
+  prueba('A22: el código del editor es el mismo que el .ino', () => {
+    igual(P.a22.texto.trim(), ino('a22_relevador_motor.ino').trim());
+  });
+  for (const [nombre, texto] of [['traducción', null], ['intérprete', P.a22.texto]]) {
+    prueba(`A22 (${nombre}): cada presión cambia el relevador una sola vez, aunque se mantenga`, () => {
+      const r = correr22(texto, 3000, [[200, 900], [1500, 1600]]);
+      igual(r.avisos, []);
+      igual(r.rele.map((c) => c[1]), [0, 1, 0], 'empieza apagado, se prende y se apaga');
+      igual(r.rele[1][0], 200);
+      igual(r.serie, ['Presiona el boton para prender o apagar el motor', 'Relevador cerrado: motor prendido', 'Relevador abierto: motor apagado']);
+    });
+  }
+  prueba('A22 reto: temporizador de 5 s', () => {
+    const t = P.a22.texto.replace(/    encendido = !encendido;[\s\S]*?    delay\(50\);  \/\/ espera a que el botón deje de "rebotar"\n/, '    digitalWrite(RELEVADOR, HIGH);\n    Serial.println("Motor prendido 5 s");\n    delay(5000);\n    digitalWrite(RELEVADOR, LOW);\n    Serial.println("Motor apagado");\n');
+    const r = correr22(t, 7000, [[300, 400]]);
+    igual(r.avisos, []);
+    igual(r.rele, [[0, 0], [300, 1], [5300, 0]]);
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);
