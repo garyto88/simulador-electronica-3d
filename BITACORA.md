@@ -1311,4 +1311,3 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     Regresión de 41 páginas a 390 y 1366 px (82 revisiones): 0 errores y 0 desplazamiento horizontal.
 - **S43 terminado.**
 - Sigue: S44 (A19, joystick).
-
