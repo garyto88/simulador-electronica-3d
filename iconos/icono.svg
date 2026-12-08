@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0b6e4f"/>
+  <!-- LED: domo amarillo y dos patitas (la larga es el +) -->
+  <path d="M186 168a70 70 0 0 1 140 0v122H186z" fill="#f2a900"/>
+  <rect x="172" y="282" width="168" height="26" rx="6" fill="#f2a900"/>
+  <path d="M224 308v120M288 308v88" stroke="#fff" stroke-width="22" stroke-linecap="round"/>
+</svg>

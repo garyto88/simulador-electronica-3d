@@ -246,6 +246,21 @@ a.tarjeta:hover { border-color: var(--color-principal); }
   font-size: 0.85rem;
 }
 
+/* Aviso del pie: "ya funciona sin internet" */
+.estado-sin-internet {
+  display: inline-block;
+  margin: 4px 0 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-weight: 600;
+}
+.estado-sin-internet[hidden] { display: none; }
+.estado-sin-internet[data-estado="listo"] { border-color: var(--color-principal); color: var(--color-principal-oscuro); }
+.estado-sin-internet[data-estado="sin-red"] { border-color: var(--color-acento); background: #fff8e5; color: #6b4a00; }
+
 .solo-lector {
   position: absolute;
   width: 1px; height: 1px;
