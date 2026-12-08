@@ -99,6 +99,7 @@
       'LDR': () => M.ldr(),
       'Servomotor SG90': () => M.servomotor(),
       'Sensor HC-SR04': () => M.sensorUltrasonico(),
+      'Sensor PIR HC-SR501': () => M.sensorPir(),
       'Protoboard': () => M.protoboard(),
       'Arduino UNO': () => M.arduinoUno(),
       'ESP32 DevKit': () => M.esp32DevKit(),
@@ -128,6 +129,7 @@
       if (u.setPresionado) u.setPresionado(estado % 2 === 1);
       if (u.setGiro) u.setGiro((estado % 3) / 2);
       if (u.setSonando) u.setSonando(estado % 2 === 1);
+      if (u.setMovimiento) u.setMovimiento(estado % 2 === 1);
       if (u.setAngulo) u.setAngulo([90, 180, 0][estado % 3]);
       if (u.setLedL) u.setLedL(estado % 2 === 1);
       if (u.setLedAzul) u.setLedAzul(estado % 2 === 1);

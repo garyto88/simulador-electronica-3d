@@ -91,7 +91,7 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
   - [x] **S41c.** Biblioteca DHT (DHT11) en el intérprete y editor para E3 y E4.
 
 ### Más prácticas con Arduino
-- [ ] **S42. A17. Sensor de movimiento PIR:** alarma que enciende LED y buzzer.
+- [x] **S42. A17. Sensor de movimiento PIR:** alarma que enciende LED y buzzer.
 - [ ] **S43. A18. Pantalla LCD 16x2 con módulo I2C:** mostrar texto y la lectura de un sensor.
 - [ ] **S44. A19. Joystick:** leer los ejes y el botón, y mover un punto en la pantalla del monitor serie o en la LCD.
 - [ ] **S45. A20. Control remoto infrarrojo:** encender y apagar LEDs con un control de TV.

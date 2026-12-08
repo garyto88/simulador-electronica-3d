@@ -261,7 +261,8 @@ export default {
     textoPin(pin, estado, arduino) {
       if (pin !== PIN_PIR || !arduino) return null;
       const v = salidaPir(estado, arduino.reloj);
-      return v ? 'HIGH (3.3 V): detectó movimiento' : 'LOW (0 V)';
+      if (!v) return 'LOW (0 V)';
+      return arduino.reloj < CALENTAR_MS ? 'HIGH (3.3 V), ¡pero nadie se movió! (se está calentando)' : 'HIGH (3.3 V): detectó movimiento';
     },
     lineasExtra: (estado) => {
       const p = estado._pir;

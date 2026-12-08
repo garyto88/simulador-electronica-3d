@@ -31,6 +31,11 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   una versión que **interpreta** una parte del lenguaje de Arduino directamente en el navegador (gratis y sin internet).
   ¿Te interesa pagar o montar un servidor de compilación (por ejemplo, arduino-cli en un servidor propio) para que acepte
   cualquier programa y bibliotecas? Si no, se puede seguir ampliando el intérprete práctica por práctica.
+- Fotos reales de las prácticas nuevas (FSR, LM35, motor paso a paso, PIR…): las piezas que no están en el Banco de
+  componentes no muestran foto en la lista de material. En la sesión S42 no pude abrir Wikimedia Commons para comprobar
+  una foto del sensor PIR HC-SR501 (la herramienta de lectura web pidió un permiso que nadie contestó), y CLAUDE.md pide
+  comprobar la URL antes de usarla. ¿Quieres que agregue estas piezas al Banco (con foto, ficha y pestañas)? Sería un
+  pendiente nuevo; si ya tienes fotos tuyas, también se pueden usar.
 
 ## Entradas
 
@@ -1203,3 +1208,40 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   E9 (lector RFID MFRC522: otra biblioteca más). Si Edgar quiere, se pueden agregar como pendientes nuevos.
 - Sigue: S42 (A17, sensor de movimiento PIR).
 
+### 2026-12-08 08:26 (hora de Ciudad de México) — S42. A17. Sensor de movimiento PIR
+
+- Habilidades: `verification-before-completion` (las de diseño no hicieron falta: la página usa la plantilla de práctica).
+- Candado: `EN_CURSO.md` decía 04:12 (sesión anterior que no lo borró); tenía más de 2 horas, así que lo renové.
+- Modelo 3D nuevo `M.sensorPir()` (HC-SR501): placa verde de 32 × 24 mm, cúpula de Fresnel con facetas, y por debajo
+  las perillas T y S, el puente H/L, el chip y los pines VCC, OUT y GND con sus letras. `setMovimiento(si)` muestra una
+  mano que va y viene sobre la cúpula con aros rojizos que bajan (el calor infrarrojo). Agregado a la galería de modelos.
+- `practicas/a17.html` con `js/practicas/a17.js`: LED rojo en el pin 12 y buzzer en el 8 (con 220 Ω cada uno, mitad de
+  arriba) y el PIR en j24 (VCC), j25 (OUT) y j26 (GND) con la placa saliendo por la orilla; 5V → f24, pin 2 → f25,
+  GND → f26. 8 pasos: uno explica ajustar la perilla T al mínimo (a la izquierda), S a la mitad, puente en H y buscar las
+  letras (a veces bajo la cúpula); otro avisa que el HC-SR501 necesita al menos 4.5 V (5V, no 3.3V).
+- Código: cuenta regresiva de 30 s con un `for` que baja (el sensor tarda de 30 s a 1 min en estabilizarse), variable
+  `anterior` para escribir solo cuando cambia, alarma con LED y pitidos de 2000 Hz, y `delay(50)` sin movimiento.
+  Explica por qué el UNO entiende los 3.3 V de la salida (HIGH desde unos 3 V). Preguntas: qué detecta el PIR, para qué
+  la cuenta regresiva, por qué la alarma sigue sonando (perilla T). Reto: contar las personas que pasan.
+- Simulación del sensor con el reloj del Arduino (datos de components101, protosupplies y wolles-elektronikkiste): se
+  calienta 25 s y en ese rato su salida se prende sola de los 9 a los 12 s; con movimiento sube a HIGH el tiempo de la
+  perilla T (deslizador de 3 a 30 s); puente en H alarga mientras haya movimiento y en L (interruptor) da un solo
+  disparo; después descansa 2.5 s sin detectar. La lista de pines dice en qué estado está y cuántas veces detectó.
+  Para esto `leerDigital` de la simulación recibe ahora el reloj como tercer dato (en `practica.js` y en `editor.js`;
+  las demás prácticas no cambian).
+- Editor: A17 programable (22 prácticas) con 8 ideas (cuenta de 3 s y la falsa alarma, sirena de dos tonos, contador,
+  `millis`, borrar `anterior = movimiento;`, puente en L, INPUT_PULLUP). Menú, lista de Arduino, guía (A17 con
+  contenidos 1, 5 y 8 y nota para el maestro: perilla T al mínimo, cúpulas hacia la pared, qué no detecta), README.
+- Modo examen: las 3 preguntas entran solas; nuevo "Encuentra el error": VCC del PIR conectado a 3.3V.
+- Verificación:
+  - `codigos/arduino/a17_sensor_movimiento_pir.ino` y la variante del reto **compilan** (arduino-cli 1.1.1, UNO,
+    `--warnings all`).
+  - `node pruebas/mini-cpp.prueba.mjs`: **124 bien, 0 con falla** (7 nuevas: .ino igual al del editor, cuenta regresiva
+    sin falsa alarma, mano a los 35 s y silencio 5 s después, falsa alarma a los 9 s con cuenta de 3, puente H/L y
+    descanso, traducción JavaScript igual al intérprete, reto del contador).
+  - Navegador a 390 y 1366 px: a los 10.6 s la lista dice "¡su salida se prendió sola!" sin alarma; a los 32 s "vigilando";
+    con la mano, LED en HIGH, tono de 2000 Hz y "¡Movimiento detectado!"; 5 s después "Todo tranquilo" y "descansando".
+    Editor con cuenta de 3 s: suena solo a los 9 s. Revisé las capturas del armado, de la mano y del reto de error.
+    Regresión de 38 páginas a 390 y 1366 px (76 revisiones): 0 errores y 0 desplazamiento horizontal. `sw.js` regenerado.
+- Problema: no pude comprobar una foto de Wikimedia Commons del HC-SR501 (ver "Preguntas para Edgar").
+- Sigue: S43 (A18, pantalla LCD 16x2 con módulo I2C).

@@ -944,14 +944,14 @@ export function sensorPir() {
   // Cara de abajo con las letras (se ven al girar la escena).
   const { c, ctx } = lienzoMM(ANCHO, LARGO, 24);
   ctx.fillStyle = '#1f7a3e'; ctx.fillRect(0, 0, ANCHO, LARGO);
-  // El lienzo se dibuja como se ve desde abajo (por eso x va al revés).
-  const xa = (x) => ANCHO / 2 - x;
-  const za = (z) => z - (ZC - LARGO / 2);
-  ['VCC', 'OUT', 'GND'].forEach((t, i) => texto(ctx, t, xa((i - 1) * 2.54), za(3.2), 0.95, '#fff'));
+  // En la cara de abajo de BoxGeometry, la orilla izquierda del lienzo es x = −ANCHO/2 y la de arriba es la
+  // orilla de enfrente (+Z): así las letras se leen bien al voltear la placa sobre el eje X.
+  const xa = (x) => ANCHO / 2 + x;
+  const za = (z) => ZC + LARGO / 2 - z;
+  ['VCC', 'OUT', 'GND'].forEach((t, i) => texto(ctx, t, xa((i - 1) * 2.54), za(3.4), 1.05, '#fff'));
   texto(ctx, 'T', xa(-8), za(20.5), 1.5, '#fff');
   texto(ctx, 'S', xa(3), za(20.5), 1.5, '#fff');
   texto(ctx, 'H  L', xa(12), za(20.8), 1.1, '#fff');
-  texto(ctx, 'HC-SR501', xa(0), za(9), 1.4, '#e8f5e9');
   const canto = new THREE.MeshStandardMaterial({ color: 0x1b6b36, roughness: 0.7 });
   const verde = new THREE.MeshStandardMaterial({ color: 0x1f7a3e, roughness: 0.65 });
   const abajo = new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.65 });
