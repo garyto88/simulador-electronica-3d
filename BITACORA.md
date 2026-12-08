@@ -938,7 +938,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   los pasé tal cual a `js/comun/sim-ui.js` para que el editor use exactamente los mismos. La regresión (abajo) da lo mismo
   que antes del cambio.
 - **Pruebas guardadas en el repositorio:** `node pruebas/mini-cpp.prueba.mjs` (49 pruebas: A1–A5 con sus tiempos,
-  arreglos, 24 mensajes de error con su línea, soluciones de las ideas y 3000 programas con cambios al azar sin ningún
+  arreglos, 25 mensajes de error con su línea, soluciones de las ideas y 3000 programas con cambios al azar sin ningún
   error de JavaScript). Resultado: 49 bien, 0 con falla.
 - Verificación:
   - Compilé con arduino-cli (arduino:avr 1.8.8) los programas de arreglos que el intérprete acepta (7) y las 5
