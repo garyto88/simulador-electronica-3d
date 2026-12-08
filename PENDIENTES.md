@@ -71,3 +71,39 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
     if/for/while y funciones propias), con mensajes de error en español, monitor serie y el LED 3D.
   - [x] **S38b.** Llevar el editor a más prácticas (A2 semáforo, A3 botón con digitalRead, A4 potenciómetro con
     analogRead/analogWrite, A5 buzzer con tone) y agregar arreglos.
+
+## Fase 2 (agregada el 7 de diciembre de 2026)
+
+Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, código explicado línea por línea, simulación, preguntas y reto) y su `.ino` en `codigos/`. Agregar cada práctica nueva al menú, al contador de avance y al modo examen.
+
+### Editor de código en más prácticas
+- [ ] **S40. Editor de código en A6–A16** (las que el intérprete pueda simular; documentar en la bitácora las que no y por qué).
+- [ ] **S41. Editor de código en las prácticas de ESP32** que se puedan simular sin WiFi ni Bluetooth (E1–E4, E8).
+
+### Más prácticas con Arduino
+- [ ] **S42. A17. Sensor de movimiento PIR:** alarma que enciende LED y buzzer.
+- [ ] **S43. A18. Pantalla LCD 16x2 con módulo I2C:** mostrar texto y la lectura de un sensor.
+- [ ] **S44. A19. Joystick:** leer los ejes y el botón, y mover un punto en la pantalla del monitor serie o en la LCD.
+- [ ] **S45. A20. Control remoto infrarrojo:** encender y apagar LEDs con un control de TV.
+- [ ] **S46. A21. Teclado matricial 4x4:** cerradura con contraseña (LED verde/rojo y buzzer).
+- [ ] **S47. A22. Módulo de relevador:** encender un foco o motor **de bajo voltaje** (pila o eliminador de 5–12 V). Explicar qué es un relevador y por qué **nunca** se usa con 127 V en el salón.
+
+### Robótica
+- [ ] **S48. R1. Puente H (L298N o L9110):** controlar dirección y velocidad de un motor de CD.
+- [ ] **S49. R2. Carrito con dos motores:** avanzar, retroceder y girar, con modelo 3D del carrito.
+- [ ] **S50. R3. Carrito que evita obstáculos** con sensor ultrasónico.
+- [ ] **S51. R4. Robot seguidor de línea** con sensores infrarrojos (simulación en 3D de la pista).
+
+### ESP32 avanzado (Internet de las cosas)
+- [ ] **S52. E10. Qué es el Internet de las cosas:** explicación sencilla con diagrama (sensor → ESP32 → internet → celular).
+- [ ] **S53. E11. Enviar datos a internet:** temperatura a un servicio gratuito para ver gráficas (elegir uno que no pida tarjeta de crédito y explicar en la bitácora por qué se eligió).
+- [ ] **S54. E12. Controlar un LED desde el celular por internet** (fuera de la red de la casa), con un servicio gratuito o app sencilla.
+
+### Simulador de soldadura (Laboratorio Virtual)
+- [ ] **S55. Soldadura 1: seguridad y herramientas:** cautín, soldadura, base, esponja, extractor de humo, lentes; reglas de seguridad.
+- [ ] **S56. Soldadura 2: simulador paso a paso:** calentar la pista y la patita, aplicar soldadura, retirar; el alumno practica con el dedo o el ratón y el simulador evalúa (tiempo de calentamiento y cantidad de soldadura).
+- [ ] **S57. Soldadura 3: buenas y malas soldaduras:** galería 3D (soldadura fría, puente, exceso, poca) con cómo corregir cada una.
+
+### Cierre de la fase 2
+- [ ] **S58. Revisión final de la fase 2:** guía para el maestro, modo examen y contador de avance actualizados con todo lo nuevo; funciona sin internet; recorrido completo en el link en vivo sin errores.
+
