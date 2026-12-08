@@ -247,6 +247,7 @@ export default {
     pines: [[PIN_X, 'VRx del joystick (eje X)'], [PIN_Y, 'VRy del joystick (eje Y)'], [PIN_BOTON, 'SW del joystick (botón)'], [18, 'SDA de la pantalla'], [19, 'SCL de la pantalla']],
     enfoque: ['joy', 'lcd'],
     lcd: { pieza: 'lcd' },
+    pantallaArriba: true,
     controles: [
       {
         tipo: 'palanca', id: 'palanca', etiqueta: 'Palanca del joystick',

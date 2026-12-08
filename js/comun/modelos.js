@@ -1206,7 +1206,7 @@ export function joystickKy023() {
     estrias.push([1.2, 0.5, 1.2, Math.cos(a) * 6.5, 2.4, Math.sin(a) * 6.5]);
   }
   capuchon.add(cajasUnidas(estrias, new THREE.MeshStandardMaterial({ color: 0x2e3238, roughness: 0.7 })));
-  capuchon.position.y = 13 * MM;
+  capuchon.position.y = 10.5 * MM;
   pivote.add(palo, capuchon);
 
   const INCLINA = (24 * Math.PI) / 180;

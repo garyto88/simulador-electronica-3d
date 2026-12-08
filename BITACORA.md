@@ -1311,3 +1311,48 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     Regresión de 41 páginas a 390 y 1366 px (82 revisiones): 0 errores y 0 desplazamiento horizontal.
 - **S43 terminado.**
 - Sigue: S44 (A19, joystick).
+
+### 2026-12-08 13:22 (hora de Ciudad de México) — S44. A19. Joystick
+
+- Candado: `EN_CURSO.md` decía 08:56 (una sesión que empezó y no hizo commits ni lo borró); tenía más de 2 horas, así
+  que lo tomé. Nota técnica: el clon local tenía la rama `main` vieja; trabajé en una rama local que sigue a
+  `origin/main` y subí con `git push origin HEAD:main` (no se creó ninguna rama en GitHub).
+- Habilidades: `verification-before-completion` (las de diseño no hicieron falta: la página usa la plantilla de práctica).
+- **Decisión:** el punto se mueve en la **pantalla LCD** de A18 (un cuadro lleno, `(char)255`) y los números del
+  joystick se ven a la vez en el **monitor serie**. Así se aprovecha lo que ya aprendieron en A18 (setCursor, tapar con
+  espacios) y el monitor serie sirve para descubrir la zona muerta.
+- Modelo 3D nuevo `M.joystickKy023()`: placa negra de 34 × 26 mm, pines en escuadra hacia la izquierda (GND, +5V, VRx,
+  VRy, SW) con sus letras, base con dos potenciómetros, domo metálico y capuchón con estrías. `setPalanca(x, y)` inclina
+  la palanca hasta 24° y `setPresionado` la hunde. Agregado a la galería de modelos.
+- `practicas/a19.html` con `js/practicas/a19.js`: la protoboard solo reparte 5V y GND (líneas de abajo); pantalla como en
+  A18 (SDA → A4, SCL → A5); joystick a la derecha: VRx → A0, VRy → A1, SW → pin 2 con INPUT_PULLUP. 7 pasos; el último
+  pide ver primero el monitor serie y explica qué hacer si el cuadro se mueve al revés (joystick girado).
+- Código (compila con arduino:avr 1.8.8 y `--warnings all`, sin advertencias del programa): variables `columna` y `fila`,
+  borrar → calcular → dibujar, zona muerta (< 300 y > 700), `&&` para no salirse de la pantalla y el botón que regresa el
+  cuadro al centro. Preguntas: cuánto da en reposo (~512), por qué la zona muerta, por qué apretado da LOW.
+  Reto: juego con una meta `*` en la columna 15 de abajo y "GANASTE" (la variante también compila).
+- Simulación: control nuevo **palanca** en `sim-ui.js` (tipo `'palanca'`): se arrastra con el dedo o el ratón, o con las
+  flechas del teclado, y regresa sola al centro al soltarla, como la real. En reposo da X = 503 y Y = 518 (los reales
+  nunca dan 512 exacto); a la derecha X sube hasta 1023 y hacia arriba Y baja hasta 0. La lista de pines dice hacia
+  dónde apunta. Nueva opción `simulacion.pantallaArriba` en `practica.js`: la pantalla LCD se ve antes de los controles,
+  para que en el celular se vea la pantalla mientras el pulgar mueve la palanca.
+- `lcd-sim.js`: el byte 255 ahora es el cuadro lleno █ (como la tabla A00 del HD44780 real); antes salía como letra rara.
+- Editor: A19 programable (24 prácticas) con 8 ideas (velocidad, zona muerta de 510 que hace caminar solo al cuadro,
+  rastro sin borrar, otra figura, salirse por la orilla, columna en el monitor, el reto y INPUT sin PULLUP).
+- Menú, lista de Arduino, guía para el maestro (A19 con contenidos 1, 7 y 6 y nota), `GUIA_MAESTRO.md`, README y
+  textos de "24 prácticas" actualizados. Modo examen: las 3 preguntas entran solas. Nuevo "Encuentra el error":
+  cables de VRx y VRy cambiados (el cuadro cambia de fila al empujar a la derecha).
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **149 bien, 0 con falla** (11 nuevas: lecturas del joystick, `(char)255`,
+    .ino igual al del editor, reposo / topes / botón / movimiento chiquito con la traducción y con el intérprete,
+    ideas de zona muerta, rastro y orilla, y el reto). Comprobé que las pruebas nuevas sí fallan si cambio lo esperado.
+  - Navegador a 390 y 1366 px: arrastrar a la derecha → X = 1023 y el cuadro avanza; abajo → fila 2; al soltar vuelve a
+    503 / 518; con la flecha izquierda del teclado retrocede; con el botón SW → "LOW (0): palanca apretada" y el cuadro
+    vuelve a la columna 7. Editor con `x < 510`: el cuadro se va solo a la columna 0. Reto de error de A19 revisado en
+    retos.html. Capturas revisadas (armado, modelo de cerca, palanca y pantalla en el celular).
+  - Regresión de 41 páginas a 390 y 1366 px (82 revisiones): 0 errores de JavaScript y 0 desplazamiento horizontal.
+    Solo fallaron, a veces, las descargas de 2 fotos de Wikimedia (A6 y A10) desde este servidor (Wikimedia limita las
+    descargas automáticas); las páginas siguen bien con su texto alternativo.
+  - `sw.js` regenerado; `generar-ino.mjs --revisar` sin diferencias.
+- Sin foto real: en Wikimedia Commons solo encontré un dibujo (SVG) del KY-023 con el Arduino, no una foto.
+- Sigue: S45 (A20, control remoto infrarrojo).

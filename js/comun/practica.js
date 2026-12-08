@@ -13,7 +13,7 @@
 //     simulacion: {
 //       pines: { 13: 'LED rojo' } o [[13, 'LED rojo'], ...], // pines que se muestran en la lista de estado
 //       alPin(pin, valor, tipo, piezas),             // actualizar el 3D cuando cambia un pin
-//       controles: [{ tipo: 'boton' | 'interruptor' | 'deslizador', id, etiqueta, min, max, valor, formato(v), alCambiar(v, piezas, visor) }],
+//       controles: [{ tipo: 'boton' | 'interruptor' | 'deslizador' | 'palanca', id, etiqueta, min, max, valor, formato(v), alCambiar(v, piezas, visor) }],
 //       leerDigital(pin, estado, reloj), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),  // reloj = ms del Arduino
 //       (ESP32) leerTactil(pin, estado), analogicos: [34, ...], tactiles: [4, ...]  // cómo mostrar esos pines
 //       leerSensor(nombre, estado)                   // sensores con biblioteca (A.sensor('temperatura'))
@@ -23,6 +23,7 @@
 //       lineasExtra(estado) → [[título, texto], ...] // (opcional) renglones extra en la lista de pines
 //       oled: { pieza: 'oled' }                      // (opcional) pantalla OLED: A.oled en el programa
 //       lcd: { pieza, contraste: id del control, direccion(estado) → 0x27 } // (opcional) LCD 16x2 I2C: A.lcd
+//       pantallaArriba: true                         // (opcional) la pantalla OLED o LCD se ve antes de los controles
 //       celular: true o { redes: [{ nombre, clave }] } // (opcional, ESP32) celular simulado para las prácticas de WiFi;
 //                                                    // redes = el módem de la casa (para WiFi.begin)
 //       celularBT: { botones: [['M1', 'P'], ...] }   // (opcional, ESP32) celular con Bluetooth y app de terminal
@@ -294,11 +295,14 @@ export function iniciarPractica(def, op = {}) {
   paneles.simular.append(...[
     sim.explicacion ? el('p', { class: 'instruccion' }, sim.explicacion) : null,
     btnAccionesSim,
-    controles,
+    // Con sim.pantallaArriba (A19, joystick) la pantalla va antes de los controles: en el celular se ve
+    // la pantalla arriba mientras el pulgar mueve la palanca abajo.
+    sim.pantallaArriba ? null : controles,
     lienzoOled ? el('h3', {}, 'Pantalla OLED') : null,
     lienzoOled,
     lienzoLcd ? el('h3', {}, 'Pantalla LCD') : null,
     lienzoLcd,
+    sim.pantallaArriba ? controles : null,
     celular ? el('h3', {}, 'Celular') : null,
     celular ? celular.elemento : null,
     celularBT ? el('h3', {}, 'Celular') : null,
