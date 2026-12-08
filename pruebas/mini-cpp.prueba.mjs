@@ -24,7 +24,7 @@ function correr(texto, ms = 1000, op = {}) {
   const serie = [];
   const avisos = [...r.avisos];
   const ard = crearArduino({
-    programa: r.crear({ alAviso: (a) => avisos.push(a) }),
+    programa: r.crear({ alAviso: (a) => avisos.push(a), pulseIn: op.pulseIn && ((...x) => op.pulseIn(...x)) }),
     alCambiarPin: (pin, valor, tipo) => cambios.push([ard ? ard.reloj : 0, pin, valor, tipo]),
     alImprimir: (t) => serie.push(t),
     leerDigital: op.leerDigital,
@@ -609,6 +609,124 @@ prueba('idea A15: analogWrite en el pin 7 avisa que no tiene ~', () => {
   const t = P.a15.texto.replace('digitalWrite(ROJO, HIGH);', 'analogWrite(ROJO, map(fuerza, 0, 1023, 0, 255));');
   const { avisos } = correrSim('a15', t, 300, { fuerza: 100 });
   if (!avisos.some((a) => a.mensaje.includes('no tiene ~'))) throw new Error(JSON.stringify(avisos));
+});
+
+// ---------- S40b: pulseIn y el sensor ultrasónico (A8 y A16) ----------
+const { crearUltrasonico } = await import('../js/comun/ultrasonico.js');
+const { tiempoEco } = await import('../js/practicas/a8.js');
+for (const id of ['a8', 'a16']) P[id] = await codigoDe(id);
+/** Corre con un HC-SR04 (TRIG 9, ECHO 10) y una caja a `cm` (puede cambiar con `cada`). */
+const conSensor = (texto, ms, estado, cada) => {
+  const sensor = crearUltrasonico({ trig: 9, echo: 10, duracion: () => tiempoEco(estado.cm) });
+  return { ...correr(texto, ms, { pulseIn: sensor.medir, cada: cada && ((t) => cada(t, estado)) }), sensor };
+};
+/** «Distancia: 5.01 cm» está a menos de 0.05 cm de `cm` (el eco se redondea a µs enteros). */
+const cercaDe = (linea, cm) => {
+  const m = /^Distancia: (\d+\.\d+) cm$/.exec(linea);
+  if (!m || Math.abs(Number(m[1]) - cm) > 0.05) throw new Error(`esperaba unos ${cm} cm y salió «${linea}»`);
+};
+const claves = (avisos) => avisos.map((a) => a.mensaje);
+const tiene = (avisos, parte) => { if (!avisos.some((a) => a.mensaje.includes(parte))) throw new Error(`falta el aviso «${parte}»: ${JSON.stringify(claves(avisos))}`); };
+
+prueba('A8 y A16: el código del editor es el mismo que el .ino', () => {
+  igual(P.a8.texto.trim(), ino('a8_distancia_ultrasonico.ino').trim());
+  igual(P.a16.texto.trim(), ino('a16_alarma_estacionamiento.ino').trim());
+});
+prueba('A8 original: mide 20 cm y 5 cm; LED solo cerca', () => {
+  const lejos = conSensor(P.a8.texto, 1000, { cm: 20 });
+  igual(lejos.serie[0], 'Distancia: 20.00 cm');
+  igual(valorEn(lejos.cambios, 13, 900), 0);
+  igual(lejos.avisos, [], 'sin avisos');
+  // 5 medidas por segundo (cada vuelta: 200 ms + unos 1.6 ms del eco)
+  igual(lejos.serie.length, 5);
+  const cerca = conSensor(P.a8.texto, 500, { cm: 5 });
+  cercaDe(cerca.serie[0], 5);
+  igual(valorEn(cerca.cambios, 13, 400), 1);
+});
+prueba('A8: sin la orden en TRIG, pulseIn espera 1 s y da 0 (y el LED se prende)', () => {
+  const t = P.a8.texto.replace('  digitalWrite(TRIG, HIGH);\n', '');
+  const r = conSensor(t, 2500, { cm: 30 });
+  tiene(r.avisos, 'no recibió la orden');
+  igual(r.serie[0], 'Distancia: 0.00 cm');
+  igual(r.serie.length, 2, 'una medida cada 1.2 s');
+  igual(valorEn(r.cambios, 13, 2400), 1);
+});
+prueba('A8: orden de 3 µs no mide; orden que se queda en HIGH tampoco', () => {
+  const corta = conSensor(P.a8.texto.replace('delayMicroseconds(10);', 'delayMicroseconds(3);'), 1300, { cm: 20 });
+  tiene(corta.avisos, 'duró 3 microsegundos');
+  igual(corta.serie[0], 'Distancia: 0.00 cm');
+  const alto = conSensor(P.a8.texto.replace('  delayMicroseconds(10);\n  digitalWrite(TRIG, LOW);', '  delayMicroseconds(10);'), 1300, { cm: 20 });
+  tiene(alto.avisos, 'se quedó en HIGH');
+});
+prueba('A8: pulseIn(ECHO, LOW), pulseIn en TRIG y en otro pin explican el error', () => {
+  tiene(conSensor(P.a8.texto.replace('pulseIn(ECHO, HIGH)', 'pulseIn(ECHO, LOW)'), 1300, { cm: 20 }).avisos, 'pulso HIGH');
+  tiene(conSensor(P.a8.texto.replace('pulseIn(ECHO, HIGH)', 'pulseIn(TRIG, HIGH)'), 1300, { cm: 20 }).avisos, 'que es TRIG');
+  tiene(conSensor(P.a8.texto.replace('pulseIn(ECHO, HIGH)', 'pulseIn(4, HIGH)'), 1300, { cm: 20 }).avisos, 'no llega ningún pulso');
+});
+prueba('A8: dos pulseIn con una sola orden: el segundo da 0', () => {
+  const t = P.a8.texto.replace('  long tiempo = pulseIn(ECHO, HIGH);', '  long tiempo = pulseIn(ECHO, HIGH);\n  tiempo = pulseIn(ECHO, HIGH);');
+  const r = conSensor(t, 1500, { cm: 20 });
+  tiene(r.avisos, 'ya se midió');
+  igual(r.serie[0], 'Distancia: 0.00 cm');
+});
+prueba('A8 idea: promedio de 3 medidas', () => {
+  const t = P.a8.texto.replace(/  digitalWrite\(TRIG, LOW\);\n  delayMicroseconds\(2\);[\s\S]*?long tiempo = pulseIn\(ECHO, HIGH\);[^\n]*\n/, `  long suma = 0;
+  for (int i = 0; i < 3; i++) {
+    digitalWrite(TRIG, LOW);
+    delayMicroseconds(2);
+    digitalWrite(TRIG, HIGH);
+    delayMicroseconds(10);
+    digitalWrite(TRIG, LOW);
+    suma += pulseIn(ECHO, HIGH);
+  }
+  long tiempo = suma / 3;
+`);
+  if (!t.includes('suma / 3')) throw new Error('no se aplicó el cambio');
+  const r = conSensor(t, 500, { cm: 12 });
+  igual(r.avisos, []);
+  cercaDe(r.serie[0], 12);
+});
+prueba('A16 original: zonas verde, amarilla, roja y alto', () => {
+  const zona = (cm) => {
+    const r = conSensor(P.a16.texto, 700, { cm });
+    return [[5, 6, 7].map((p) => valorEn(r.cambios, p, 650)), valorEn(r.cambios, 8, 650) > 0 || r.cambios.some((c) => c[1] === 8 && c[2] > 0), r.serie[0]];
+  };
+  igual(zona(40), [[1, 0, 0], false, 'Distancia: 40.0 cm']);
+  igual(zona(20).slice(0, 2), [[0, 1, 0], true]);
+  igual(zona(10).slice(0, 2), [[0, 0, 1], true]);
+  igual(zona(3)[0], [0, 0, 1]);
+});
+prueba('A16: pulseIn en TRIG da 400 cm (verde aunque la pared esté cerca)', () => {
+  const r = conSensor(P.a16.texto.replace('pulseIn(ECHO, HIGH, 30000)', 'pulseIn(TRIG, HIGH, 30000)'), 300, { cm: 8 });
+  igual(r.serie[0], 'Distancia: 400.0 cm');
+  igual(valorEn(r.cambios, 5, 250), 1);
+  tiene(r.avisos, 'que es TRIG');
+});
+prueba('A16: con espera entre la orden y pulseIn, el eco ya pasó', () => {
+  const r = conSensor(P.a16.texto.replace('  long tiempo = pulseIn', '  delay(50);\n  long tiempo = pulseIn'), 400, { cm: 20 });
+  tiene(r.avisos, 'el eco ya había empezado');
+  igual(r.serie[0], 'Distancia: 400.0 cm');
+});
+prueba('A16: tiempo máximo de 1000 µs solo alcanza de cerca', () => {
+  const t = P.a16.texto.replace('pulseIn(ECHO, HIGH, 30000)', 'pulseIn(ECHO, HIGH, 1000)');
+  igual(conSensor(t, 300, { cm: 20 }).serie[0], 'Distancia: 400.0 cm');
+  cercaDe(conSensor(t, 300, { cm: 6 }).serie[0], 6);
+  const r = conSensor(t, 300, { cm: 20 });
+  igual(r.avisos, [], 'un tiempo máximo corto no es un error');
+});
+prueba('micros y delayMicroseconds avanzan el reloj', () => {
+  const { serie } = correr(prog('Serial.begin(9600);', 'unsigned long t0 = micros();\ndelayMicroseconds(500);\ndelayMicroseconds(250);\nSerial.println(micros() - t0);\ndelay(100);'), 150);
+  igual(serie[0], '750');
+});
+prueba('pulseIn: errores de escritura', () => {
+  error(prog('', 'long t = pulseIn(10);'), 'pulseIn necesita 2 o 3 datos', 6);
+  error(prog('', 'delayMicroseconds(-5);'), 'negativos', 6);
+  error(prog('', 'long t = pulseIn(10, HIGH, -1);'), 'no puede ser negativo', 6);
+});
+prueba('pulseIn sin sensor: espera el tiempo máximo y da 0', () => {
+  const { serie, ard } = correr(prog('Serial.begin(9600);', 'Serial.println(pulseIn(7, HIGH, 20000));\ndelay(80);'), 205);
+  igual(serie, ['0', '0']);
+  if (ard.reloj < 200) throw new Error(String(ard.reloj));
 });
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);

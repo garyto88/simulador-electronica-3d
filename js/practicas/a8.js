@@ -110,6 +110,7 @@ export function escenaDistancia({ THREE, MM, sensor, largoCm = 45 }) {
 
 export default {
   id: 'a8',
+  editable: true, // se puede programar en editor.html?p=a8
   placa: 'arduino',
   numero: 'A8',
   titulo: 'Medir distancia con sensor ultrasónico',

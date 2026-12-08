@@ -29,6 +29,7 @@ export function zona(cm) {
 
 export default {
   id: 'a16',
+  editable: true, // se puede programar en editor.html?p=a16
   placa: 'arduino',
   numero: 'A16',
   titulo: 'Proyecto integrador: alarma de estacionamiento',

@@ -14,7 +14,10 @@
 // do-while, break/continue, operadores + - * / % == != < > <= >= && || ! ?: ++ --
 // += -= *= /= %=, y las funciones de Arduino: pinMode, digitalWrite, digitalRead,
 // analogWrite, analogRead, delay, delayMicroseconds, millis, micros, map, constrain,
-// min, max, abs, random, randomSeed, tone, noTone y Serial.begin/print/println.
+// min, max, abs, random, randomSeed, tone, noTone, pulseIn y Serial.begin/print/println.
+//
+// pulseIn: el sensor que contesta lo da quien ejecuta (op.pulseIn, ver crear abajo); sin él,
+// se usa A.pulseIn del simulador. delayMicroseconds sí avanza el reloj (en fracciones de ms).
 //
 // Los números se comportan como en el Arduino UNO: int es de 16 bits
 // (de −32768 a 32767), long de 32 bits, la división entre enteros
@@ -109,6 +112,7 @@ const FUNCIONES = {
   randomSeed: [1, 1, 'void', 'randomSeed necesita 1 dato.'],
   tone: [2, 3, 'void', 'tone necesita 2 o 3 datos: el pin, la frecuencia en Hz y (si quieres) la duración en ms.'],
   noTone: [1, 1, 'void', 'noTone necesita 1 dato: el pin.'],
+  pulseIn: [2, 3, 'ulong', 'pulseIn necesita 2 o 3 datos: el pin, HIGH o LOW y (si quieres) cuántos microsegundos esperar como máximo. Ejemplo: pulseIn(ECHO, HIGH)'],
 };
 const SERIAL = {
   begin: [1, 1, 'void', 'Serial.begin necesita 1 dato: la velocidad. Ejemplo: Serial.begin(9600);'],
@@ -961,6 +965,11 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
   let serialListo = false;
   const modos = {};
   const globales = new Map();
+  // Último nivel escrito en cada pin y cuándo subió o bajó (en µs): el sensor ultrasónico
+  // necesita saber si TRIG dio un pulso de 10 µs antes de pulseIn.
+  const niveles = {};
+  const flancos = {};
+  const ahoraUs = () => (A.micros ? A.micros() : A.millis() * 1000);
 
   function* contar() {
     if (++pasos >= PASOS_POR_MS) { pasos = 0; yield 1; }
@@ -1003,7 +1012,12 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         if (modos[pin] !== 'OUTPUT') {
           avisarUnaVez(`dw${pin}`, L, `usaste digitalWrite(${pin}, …) sin pinMode(${pin}, OUTPUT) en setup. En el Arduino real el pin no da toda la corriente: un LED apenas brillaría.`);
         }
-        A.digitalWrite(pin, args[1] ? 1 : 0);
+        const nivel = args[1] ? 1 : 0;
+        if (nivel !== (niveles[pin] || 0)) {
+          flancos[pin] = { ...flancos[pin], [nivel ? 'subida' : 'bajada']: ahoraUs() };
+        }
+        niveles[pin] = nivel;
+        A.digitalWrite(pin, nivel);
         if (modos[pin] !== 'OUTPUT' && opciones.alPinDebil) opciones.alPinDebil(pin, args[1] ? 1 : 0);
         return 0;
       }
@@ -1032,9 +1046,34 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         if (args[0] > 0) yield A.delay(args[0]);
         return 0;
       }
-      case 'delayMicroseconds': return 0;
+      case 'delayMicroseconds': {
+        if (args[0] < 0) throw new ErrorPrograma('delayMicroseconds no acepta números negativos.', L);
+        pasos = 0;
+        if (args[0] > 0) yield A.delay(args[0] / 1000);
+        return 0;
+      }
+      case 'pulseIn': {
+        const pin = pinValido(args[0], L);
+        const nivel = args[1] ? 1 : 0;
+        // Sin tercer dato, el Arduino espera hasta 1 segundo (1 000 000 µs).
+        const limite = args.length > 2 ? args[2] : 1000000;
+        if (limite < 0) throw new ErrorPrograma('el tiempo máximo de pulseIn no puede ser negativo.', L);
+        let r = opciones.pulseIn ? opciones.pulseIn(pin, nivel, limite, { ahora: ahoraUs(), flancos }) : null;
+        if (!r) {
+          const us = A.pulseIn(pin, nivel);
+          r = { us, espera: us > 0 ? us : limite };
+        }
+        let { us } = r;
+        let espera = r.espera ?? us;
+        // Si el pulso termina después del tiempo máximo, pulseIn se rinde y da 0 (como el real).
+        if (us > 0 && espera > limite) { us = 0; espera = limite; }
+        if (us === 0 && r.motivo) avisarUnaVez(`pulseIn${pin}-${r.clave || r.motivo}`, L, r.motivo);
+        pasos = 0;
+        if (espera > 0) yield A.delay(espera / 1000);
+        return ajustar(Math.round(us), 'ulong');
+      }
       case 'millis': return ajustar(A.millis(), 'ulong');
-      case 'micros': return ajustar(A.millis() * 1000, 'ulong');
+      case 'micros': return ajustar(ahoraUs(), 'ulong');
       case 'map': {
         if (args[2] === args[1]) throw new ErrorPrograma('en map, el segundo y el tercer dato no pueden ser iguales (sería dividir entre cero).', L);
         return ajustar(Math.trunc(((args[0] - args[1]) * (args[4] - args[3])) / (args[2] - args[1]) + args[3]), 'long');
@@ -1275,7 +1314,12 @@ export function prepararPrograma(texto) {
   const { funciones, avisos } = revisar(elementos);
   return {
     avisos,
-    /** @param {{ alAviso?: Function, alPinDebil?: Function }} [op] */
+    /**
+     * @param {{ alAviso?: Function, alPinDebil?: Function, pulseIn?: Function }} [op]
+     *   pulseIn(pin, nivel, limiteUs, { ahora, flancos }) → { us, espera, motivo?, clave? } | null
+     *   us: lo que regresa pulseIn (0 = no hubo pulso); espera: µs que tarda en regresar;
+     *   motivo: por qué no hubo pulso (sale como aviso); flancos[pin] = { subida, bajada } en µs.
+     */
     crear: (op) => crearEjecutor(elementos, funciones, op),
   };
 }

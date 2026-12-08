@@ -139,6 +139,8 @@ export function crearArduino(op) {
     /** Úsalo con yield: `yield A.delay(500)` */
     delay(ms) { return Math.max(0, ms); },
     millis() { return Math.floor(reloj); },
+    /** Microsegundos desde que arrancó (el reloj virtual puede avanzar en fracciones de ms). */
+    micros() { return Math.floor(reloj * 1000 + 1e-6); },
     map(x, inMin, inMax, outMin, outMax) {
       return Math.trunc(((x - inMin) * (outMax - outMin)) / (inMax - inMin) + outMin);
     },

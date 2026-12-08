@@ -6,6 +6,7 @@
 import { iniciarModoProyector } from './comun/ui.js';
 import { prepararPrograma, ErrorPrograma } from './comun/mini-cpp.js';
 import { crearArduino } from './comun/arduino-sim.js';
+import { crearUltrasonico } from './comun/ultrasonico.js';
 import { PRACTICAS_EDITOR } from './editor-practicas.js';
 import { crearControles, crearSonido, crearGraficaPwm, tonoActual } from './comun/sim-ui.js';
 
@@ -113,7 +114,7 @@ export async function iniciarEditor(main) {
     el('details', { class: 'detalle-guia' },
       el('summary', {}, '¿Qué instrucciones entiende este editor?'),
       el('ul', {},
-        el('li', {}, el('code', {}, 'pinMode, digitalWrite, digitalRead, analogWrite, analogRead, delay, millis, map, constrain, min, max, abs, random, tone, noTone')),
+        el('li', {}, el('code', {}, 'pinMode, digitalWrite, digitalRead, analogWrite, analogRead, delay, delayMicroseconds, millis, micros, map, constrain, min, max, abs, random, tone, noTone, pulseIn')),
         el('li', {}, el('code', {}, 'Serial.begin, Serial.print, Serial.println')),
         el('li', {}, 'Variables ', el('code', {}, 'int, long, unsigned long, byte, bool, float'), ' (también ', el('code', {}, 'const'), ' y ', el('code', {}, '#define'), ').'),
         el('li', {}, 'Arreglos de una dimensión: ', el('code', {}, 'int luces[] = {12, 11, 10};'), ', ', el('code', {}, 'luces[i]'), ' y ',
@@ -186,6 +187,7 @@ export async function iniciarEditor(main) {
   let lineasMonitor = [];
   let avisosEjecucion = [];
   let avisosFijos = [];
+  let ultrasonico = null; // sensor HC-SR04 simulado (si la práctica lo tiene)
   const nombres = Object.fromEntries(Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {}));
   const practicaUsa13 = (Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {})).some(([p]) => Number(p) === 13);
 
@@ -219,6 +221,14 @@ export async function iniciarEditor(main) {
       listaPines.append(el('li', { class: p && p.valor ? 'activo' : '' },
         el('strong', {}, `Pin ${nombrePin}`), nombres[pin] ? ` · ${nombres[pin]}` : (pin === 13 ? ' · LED "L" de la placa' : ' · (no hay nada conectado)'), `: ${texto}`));
     });
+    // Sensor ultrasónico: lo que midió el último pulseIn.
+    if (conf.ultrasonico && arduino) {
+      const u = ultrasonico && ultrasonico.ultimo;
+      const t = !u ? 'todavía no se usa pulseIn'
+        : u.us ? `el último pulseIn dio ${u.us} µs (lo que tardó el sonido en ir y regresar)`
+          : `el último pulseIn dio 0: no hubo eco${u.motivo ? ' (mira el aviso de arriba)' : ''}`;
+      listaPines.append(el('li', { class: u && u.us ? 'activo' : '' }, el('strong', {}, 'Sensor ultrasónico'), ` · ${t}`));
+    }
     // Renglones extra que la práctica quiera mostrar.
     (sim.lineasExtra ? sim.lineasExtra(estadoControles) : []).forEach(([titulo, t]) => {
       listaPines.append(el('li', {}, el('strong', {}, titulo), ` · ${t}`));
@@ -234,6 +244,7 @@ export async function iniciarEditor(main) {
   function limpiar() {
     detener();
     arduino = null;
+    ultrasonico = null;
     pinesSim = {};
     lineasMonitor = [];
     monitor.textContent = '(Aquí aparece lo que el programa manda con Serial.print y Serial.println)';
@@ -277,6 +288,10 @@ export async function iniciarEditor(main) {
       limpiar();
       avisosFijos = preparado.avisos;
       avisosEjecucion = [];
+      ultrasonico = conf.ultrasonico ? crearUltrasonico({
+        ...conf.ultrasonico,
+        duracion: () => sim.pulseIn(conf.ultrasonico.echo, 1, estadoControles),
+      }) : null;
       arduino = crearArduino({
         programa: preparado.crear({
           alAviso: (a) => {
@@ -287,6 +302,7 @@ export async function iniciarEditor(main) {
             if (pinesSim[pin]) pinesSim[pin].debil = true;
             if (vista3d && conf.pinDebil) conf.pinDebil(pin, valor, vista3d.piezas);
           },
+          pulseIn: ultrasonico ? ultrasonico.medir : undefined,
         }),
         alCambiarPin(pin, valor, tipo) {
           pinesSim[pin] = { valor, tipo };

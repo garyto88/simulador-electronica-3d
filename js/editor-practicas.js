@@ -12,6 +12,9 @@
 //                el LED apenas brilla)
 //   leerDigital(pin, estado, modo)  (opcional) lectura de un pin que depende de su pinMode;
 //                regresa undefined para usar la de la práctica
+//   ultrasonico  (opcional) { trig, echo }: hay un sensor HC-SR04 que contesta a pulseIn solo si
+//                TRIG le da la orden (ver js/comun/ultrasonico.js); el tiempo del eco sale de
+//                simulacion.pulseIn de la práctica
 // ==========================================================
 
 /** Un LED apenas encendido (pin sin pinMode OUTPUT). */
@@ -170,6 +173,25 @@ export const PRACTICAS_EDITOR = {
     pinDebil: ledDebil({ 13: 'led' }),
   },
 
+  a8: {
+    cargar: () => import('./practicas/a8.js'),
+    corto: 'A8 · Distancia',
+    archivo: 'mi_medidor_distancia.ino',
+    circuito: 'Sensor ultrasónico HC-SR04: TRIG en el pin 9 (por ahí el Arduino da la orden de medir) y ECHO en el pin 10 (por ahí regresa el eco). El LED "L" de la placa está en el pin 13. Mueve la caja con "Distancia de la caja".',
+    ideas: [
+      'Más precavido: que el LED se prenda a menos de 20 cm (cambia el `10` del `if`).',
+      'Muestra también el tiempo del eco: `Serial.print("Tiempo: ");` y `Serial.println(tiempo);`. Pon la caja en 20 cm: ¿cuántos microsegundos tarda el sonido en ir y regresar?',
+      'Distancia en pulgadas: `float pulgadas = distancia / 2.54;` y muéstrala en el monitor serie.',
+      'Cambia `float distancia` por `int distancia`. ¿Qué les pasa a los decimales?',
+      'Alarma que parpadea: si la caja está a menos de 5 cm, que el LED prenda y apague cada 100 ms.',
+      'Medida más estable: dentro de un `for` repite 3 veces la orden en TRIG y el `pulseIn`, suma los tiempos en un `long` y divide entre 3.',
+      'Borra la línea `digitalWrite(TRIG, HIGH);`. ¿Qué distancia sale? ¿Por qué cada medida tarda 1 segundo y por qué se prende el LED aunque la caja esté lejos?',
+      'Cambia `delayMicroseconds(10);` por `delayMicroseconds(3);`. ¿Sigue midiendo? Lee el aviso: el sensor pide una orden de al menos 10 microsegundos.',
+    ],
+    ultrasonico: { trig: 9, echo: 10 },
+    // Sin pinMode en el pin 13: el LED "L" del UNO R3 tiene su propio amplificador y prende igual.
+  },
+
   a9: {
     cargar: () => import('./practicas/a9.js'),
     corto: 'A9 · RGB',
@@ -268,6 +290,25 @@ export const PRACTICAS_EDITOR = {
       'Golpe fuerte: si la fuerza pasa de 900, que los tres LEDs parpadeen 3 veces.',
       'Borra el `pinMode` del rojo y aprieta muy fuerte. ¿Cómo brilla el rojo comparado con los otros?',
     ],
+    pinDebil: ledDebil({ 5: 'led_verde', 6: 'led_amarillo', 7: 'led_rojo' }),
+  },
+
+  a16: {
+    cargar: () => import('./practicas/a16.js'),
+    corto: 'A16 · Estacionamiento',
+    archivo: 'mi_alarma_estacionamiento.ino',
+    circuito: 'Sensor HC-SR04 con TRIG en el pin 9 y ECHO en el 10. LEDs con 220 Ω: verde en el pin 5, amarillo en el 6 y rojo en el 7. Buzzer pasivo en el pin 8 (sube el volumen). Mueve la pared con "Distancia de la pared".',
+    ideas: [
+      'Zona verde más grande: cambia `distancia > 30` por `distancia > 40`. ¿Desde dónde se pone amarillo ahora?',
+      'Pitido más agudo: cambia los `1000` de `tone` por `2000`.',
+      'Escribe la zona en el monitor serie: `Serial.println("Lejos");` en la parte verde, y así "Cuidado", "Muy cerca" y "Alto" en las demás.',
+      'Tu propia función: `void pitido(int pausa) { tone(BUZZER, 1000, 100); delay(pausa); }` y úsala en las zonas amarilla y roja.',
+      'Reto de la práctica: junta las zonas amarilla y roja y usa `delay(map(distancia, 5, 30, 80, 600));` para que los pitidos se aceleren poco a poco.',
+      'Cambia el `30000` de `pulseIn` por `1000` y acerca la pared poco a poco. ¿Desde qué distancia dice 400 cm? (pulseIn deja de esperar antes de que regrese el eco).',
+      'Error peligroso: cambia `pulseIn(ECHO, HIGH, 30000)` por `pulseIn(TRIG, HIGH, 30000)` y acerca la pared. ¿Qué color sale? ¿Por qué un error así sería grave en un coche de verdad?',
+      'Pon `delay(50);` entre `digitalWrite(TRIG, LOW);` y `pulseIn`. ¿Qué pasa con la distancia? Lee el aviso.',
+    ],
+    ultrasonico: { trig: 9, echo: 10 },
     pinDebil: ledDebil({ 5: 'led_verde', 6: 'led_amarillo', 7: 'led_rojo' }),
   },
 };
