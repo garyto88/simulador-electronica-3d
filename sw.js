@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = '3acb58cc54d9';
+const VERSION = 'f821d670eb90';
 const ARCHIVOS = [
   './',
   'arduino.html',

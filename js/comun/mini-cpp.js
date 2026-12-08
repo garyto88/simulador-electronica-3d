@@ -23,7 +23,9 @@
 // begin, clearDisplay, setTextSize, setTextColor, setCursor, print, println, figuras y display (A.oled).
 // F("texto") se acepta (en el Arduino guarda el texto en la memoria del programa).
 // Pantalla LCD 16x2 con módulo I2C (LiquidCrystal_I2C.h de Frank de Brabander): LiquidCrystal_I2C lcd(0x27, 16, 2);
-// init, backlight, setCursor, print, write, clear… (A.lcd, ver lcd-sim.js). char solo como (char)223 para escribir una letra.
+// init, backlight, setCursor, print, write, clear… (A.lcd, ver lcd-sim.js).
+// char: una letra entre comillas sencillas ('A', '#', '\0'), variables char y arreglos char con texto (char clave[] = "2580";),
+// que se pueden mostrar con Serial.print(clave). Por dentro una letra es su número de la tabla ASCII ('A' = 65).
 // Sensor DHT (biblioteca DHT.h de Adafruit): DHT dht(4, DHT11); begin, readTemperature, readHumidity,
 // computeHeatIndex; isnan(x). El sensor de la práctica lo da quien ejecuta (op.dht = { pin, tipo }).
 // Control remoto infrarrojo (IRremote 4): #include <IRremote.hpp>; IrReceiver.begin(2, ENABLE_LED_FEEDBACK),
@@ -62,19 +64,18 @@ const TIPOS = {
   long: { bits: 32 },
   ulong: { bits: 32, sinSigno: true },
   float: { flotante: true },
-  char: { bits: 8 }, // solo para (char)n: una letra de la tabla de la pantalla o del monitor serie
+  char: { bits: 8 }, // una letra (su número de la tabla ASCII), de −128 a 127 como en el UNO
 };
 /** Palabras con que se escribe cada tipo. */
 const PALABRAS_TIPO = {
   void: 'void', int: 'int', short: 'int', long: 'long', float: 'float', double: 'float',
   bool: 'bool', boolean: 'bool', byte: 'byte', word: 'uint',
-  uint8_t: 'byte', int16_t: 'int', uint16_t: 'uint', int32_t: 'long', uint32_t: 'ulong',
+  uint8_t: 'byte', int16_t: 'int', uint16_t: 'uint', int32_t: 'long', uint32_t: 'ulong', char: 'char',
 };
 const NOMBRE_TIPO = { char: 'char', int: 'int', uint: 'unsigned int', long: 'long', ulong: 'unsigned long', float: 'float', bool: 'bool', byte: 'byte', void: 'void' };
 const MODIFICADORES = new Set(['const', 'static', 'volatile', 'unsigned', 'signed']);
 const NO_SOPORTADO = {
   String: 'String (texto) todavía no se puede usar en este editor. Para mostrar texto usa Serial.print("...").',
-  char: 'char todavía no se puede usar en este editor (solo (char)223, dentro de print, para escribir una letra).',
   switch: 'switch todavía no se puede usar en este editor: usa if y else if.',
   goto: 'goto no se puede usar.',
   class: 'class no se puede usar en este editor.',
@@ -300,7 +301,7 @@ const SERIAL = {
 const SIMBOLOS = ['<<=', '>>=', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '%=', '::', '->',
   '+', '-', '*', '/', '%', '=', '<', '>', '!', '(', ')', '{', '}', '[', ']', ';', ',', '.', '?', ':', '&', '|', '^', '~'];
 const SIMBOLOS_NO = { '&': '&', '|': '|', '^': '^', '~': '~', '::': '::', '->': '->', '<<=': '<<=', '>>=': '>>=' };
-const BYTES_UNO = { bool: 1, byte: 1, int: 2, uint: 2, long: 4, ulong: 4, float: 4 };
+const BYTES_UNO = { bool: 1, byte: 1, char: 1, int: 2, uint: 2, long: 4, ulong: 4, float: 4 };
 const BYTES_ESP32 = { ...BYTES_UNO, int: 4, uint: 4 };
 const BYTES = new Proxy({}, { get: (_, k) => (esESP32() ? BYTES_ESP32 : BYTES_UNO)[k] });
 /** El Arduino UNO tiene 2048 bytes de memoria para variables; un arreglo más grande que esto no cabría junto con lo demás. */
@@ -377,7 +378,21 @@ function separar(texto) {
       piezas.push({ t: 'texto', v: s, linea });
       i = j + 1; continue;
     }
-    if (c === '\'') throw new ErrorPrograma('las comillas sencillas \' \' (char) todavía no se pueden usar: usa comillas dobles " ".', linea);
+    if (c === '\'') {
+      // Una letra (char) entre comillas sencillas: 'A' vale 65, '#' vale 35… (su número de la tabla ASCII).
+      let j = i + 1; let letra = '';
+      while (j < n && texto[j] !== '\'' && texto[j] !== '\n') {
+        if (texto[j] === '\\') { const e = texto[j + 1]; letra += ({ n: '\n', t: '\t', r: '\r', 0: '\0' })[e] ?? e; j += 2; continue; }
+        letra += texto[j++];
+      }
+      if (texto[j] !== '\'') throw new ErrorPrograma('la letra entre comillas sencillas no se cerró: falta la comilla \' del final. Ejemplo: \'A\'', linea);
+      if (letra === '') throw new ErrorPrograma('entre las comillas sencillas va una letra. Ejemplo: \'A\'', linea);
+      const bytes = new TextEncoder().encode(letra);
+      if ([...letra].length > 1) throw new ErrorPrograma(`entre comillas sencillas va UNA sola letra ('${[...letra][0]}'). Para un texto usa comillas dobles: "${letra}"`, linea);
+      if (bytes.length > 1) throw new ErrorPrograma(`'${letra}' no cabe en un char: los acentos, la ñ y los símbolos especiales ocupan 2 o más bytes. Usa letras sin acento.`, linea);
+      piezas.push({ t: 'num', v: bytes[0], flot: false, sufijo: '', letra: true, linea, texto: texto.slice(i, j + 1) });
+      i = j + 1; continue;
+    }
     if (c === '“' || c === '”') throw new ErrorPrograma('esas comillas “ ” son de procesador de texto: usa comillas normales " ".', linea);
     const s = SIMBOLOS.find((x) => texto.startsWith(x, i));
     if (!s) throw new ErrorPrograma(`no entiendo el símbolo «${c}».`, linea);
@@ -481,6 +496,7 @@ function crearParser(piezas) {
     if (sinSigno) {
       if (base === 'int') base = 'uint';
       else if (base === 'long') base = 'ulong';
+      else if (base === 'char') base = 'byte';
       else if (base !== 'byte') throw new ErrorPrograma(`unsigned no se puede usar con ${base}.`, linea);
     }
     return { tipo: base, constante };
@@ -663,6 +679,15 @@ function crearParser(piezas) {
     esperar(']', `después del tamaño del arreglo va el corchete ]. Ejemplo: int ${nom}[3];`);
     if (es('[')) throw new ErrorPrograma('los arreglos de dos dimensiones [ ][ ] todavía no se pueden usar en este editor.', ver().linea);
     let valores = null;
+    if (es('=') && ver(1).t === 'texto') {
+      // char clave[] = "2580";  → las letras y un 0 al final (así sabe el Arduino dónde termina el texto).
+      tomar();
+      const t = tomar();
+      if (tipo.tipo !== 'char') throw new ErrorPrograma(`un texto entre comillas solo se puede guardar en un arreglo char. Ejemplo: char ${nom}[] = "${t.v}";`, t.linea);
+      const bytes = [...new TextEncoder().encode(t.v), 0];
+      valores = bytes.map((b) => ({ clase: 'num', valor: ajustar(b, 'char'), tipo: 'char', linea: t.linea }));
+      return { nombre: nom, arreglo: { tamano, valores, texto: t.v }, linea };
+    }
     if (es('=')) {
       tomar();
       if (!es('{')) throw new ErrorPrograma(`los valores de un arreglo van entre llaves. Ejemplo: int ${nom}[] = {12, 11, 10};`, ver().linea);
@@ -872,6 +897,7 @@ function crearParser(piezas) {
     if (p.t === 'num') {
       tomar();
       let tipo;
+      if (p.letra) return { clase: 'num', valor: p.v, tipo: 'char', linea: p.linea };
       if (p.flot) tipo = 'float';
       else if (p.sufijo.includes('U') && p.sufijo.includes('L')) tipo = 'ulong';
       else if (p.sufijo.includes('L')) tipo = p.v <= 2147483647 ? 'long' : 'ulong';
@@ -882,7 +908,7 @@ function crearParser(piezas) {
     if (p.t === 'texto') { tomar(); return { clase: 'texto', valor: p.v, tipo: 'texto', linea: p.linea }; }
     if (p.t === 'op' && p.v === '(') {
       tomar();
-      // (char)223: la única forma de char que entiende el editor (una letra para print).
+      // (char)223: convierte un número en la letra de ese número.
       if (ver().t === 'id' && ver().v === 'char' && ver(1).t === 'op' && ver(1).v === ')') {
         tomar(); tomar();
         return { clase: 'convertir', tipo: 'char', valor: unario(), linea: p.linea };
@@ -1075,6 +1101,10 @@ function revisar(elementos, bibliotecas = new Set()) {
         if (tipoDe(x, ambitos) === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede guardar en un arreglo.', x.linea);
       });
       if (!valores.length && !tamano) throw new ErrorPrograma(`el arreglo ${v.nombre} necesita por lo menos un valor entre las llaves.`, v.linea);
+      if (tamano && valores.length > n && v.arreglo.texto !== undefined) {
+        const largo = valores.length - 1;
+        throw new ErrorPrograma(`el texto "${v.arreglo.texto}" tiene ${largo} letra${largo === 1 ? '' : 's'} y necesita ${largo + 1} casillas (una más para el 0 del final): ${v.nombre}[${n}] es muy chico. Escribe ${v.nombre}[] y el Arduino calcula el tamaño solo.`, v.linea);
+      }
       if (tamano && valores.length > n) {
         throw new ErrorPrograma(`el arreglo ${v.nombre} tiene ${n} casilla${n === 1 ? '' : 's'}, pero le pusiste ${valores.length} valores.`, v.linea);
       }
@@ -1095,6 +1125,16 @@ function revisar(elementos, bibliotecas = new Set()) {
     ambitos[ambitos.length - 1].set(v.nombre, info);
   }
 
+  /**
+   * Serial.print(clave) o lcd.print(clave) con un arreglo char: se muestra como texto (hasta el 0 del final).
+   * Cambia el nodo a { clase: 'textoArreglo' } para que evaluar lo lea así.
+   */
+  function textoDeArreglo(a, ambitos) {
+    if (a.clase !== 'var') return;
+    const v = buscar(a.nombre, ambitos);
+    if (v && v.arreglo && v.tipo === 'char') { a.clase = 'textoArreglo'; a.tipo = 'texto'; }
+  }
+
   function revisarTexto(e) {
     if (e.tipo === 'texto') {
       throw new ErrorPrograma('el texto entre comillas solo se puede usar dentro de Serial.print o Serial.println (por ahora).', e.linea);
@@ -1103,7 +1143,7 @@ function revisar(elementos, bibliotecas = new Set()) {
 
   function tipoDe(e, ambitos) {
     switch (e.clase) {
-      case 'num': case 'texto': return e.tipo;
+      case 'num': case 'texto': case 'textoArreglo': return e.tipo;
       case 'var': {
         if (constante(e.nombre)) { e.constante = constante(e.nombre); e.tipo = e.constante[0]; return e.tipo; }
         if (esESP32() && e.nombre in CONSTANTES_ESP32 && !buscar(e.nombre, ambitos)) {
@@ -1203,6 +1243,14 @@ function revisar(elementos, bibliotecas = new Set()) {
         return e.tipo;
       }
       case 'binario': {
+        if (['==', '!='].includes(e.op)) {
+          const txt = [e.izq, e.der].find((x) => x.clase === 'texto');
+          if (txt) {
+            throw new ErrorPrograma([...txt.valor].length === 1
+              ? `para comparar una letra usa comillas sencillas: '${txt.valor}'. Con comillas dobles "${txt.valor}" es un texto y no se puede comparar así.`
+              : 'un texto entre comillas no se puede comparar con == en este editor (en el Arduino compararía la memoria, no las letras): compara letra por letra con un arreglo char.', e.linea);
+          }
+        }
         revisarTexto(e.izq); revisarTexto(e.der);
         const a = tipoDe(e.izq, ambitos); const b = tipoDe(e.der, ambitos);
         if (a === 'void' || b === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar en una cuenta.', e.linea);
@@ -1226,6 +1274,7 @@ function revisar(elementos, bibliotecas = new Set()) {
           const [mn, mx, , ayuda] = SERIAL[e.serial];
           if (e.args.length < mn || e.args.length > mx) throw new ErrorPrograma(ayuda, e.linea);
           e.args.forEach((a, i) => {
+            if (i === 0) textoDeArreglo(a, ambitos);
             const t = tipoDe(a, ambitos);
             if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no hay nada que mostrar.', a.linea);
             if (i > 0) revisarTexto(a);
@@ -1264,6 +1313,7 @@ function revisar(elementos, bibliotecas = new Set()) {
             throw new ErrorPrograma(`${que} no entiende ${e.metodo}. Entiende ${Object.keys(tabla).join(', ').replace(/, ([^,]*)$/, ' y $1')}.${sugerir(e.metodo, Object.keys(tabla))}`, e.linea);
           }
           const conTexto = (o.oled || o.lcd) && (e.metodo === 'print' || e.metodo === 'println');
+          if (conTexto && e.args.length) textoDeArreglo(e.args[0], ambitos);
           e.args.forEach((a, i) => { const t = tipoDe(a, ambitos); if (!(conTexto && i === 0)) revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
           if (e.args.length < m[0] || e.args.length > m[1]) throw new ErrorPrograma(`${e.objeto}.${m[3]}`, e.linea);
           if (e.metodo === 'attach' && e.args.length === 2) throw new ErrorPrograma(`attach lleva 1 dato (el pin) o 3 (pin, pulso mínimo y pulso máximo en µs). Ejemplo: ${e.objeto}.attach(9);`, e.linea);
@@ -1998,6 +2048,13 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
   function* evaluar(e, ambitos) {
     switch (e.clase) {
       case 'num': case 'texto': return e.valor;
+      case 'textoArreglo': {
+        // Las letras del arreglo hasta el 0 (como hace Serial.print con un char[]).
+        const v = buscar(e.nombre, ambitos);
+        let t = '';
+        for (const b of v.valores) { if (b === 0) break; const c = b & 0xff; t += c >= 32 && c < 127 ? String.fromCharCode(c) : '\ufffd'; }
+        return t;
+      }
       case 'var': {
         if (e.constante) return e.constante[1];
         return buscar(e.nombre, ambitos).valor;

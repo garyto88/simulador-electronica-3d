@@ -1283,7 +1283,6 @@ prueba('LCD en el intérprete: errores con explicación', () => {
   error('#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nvoid setup() { lcd.prin("x"); }\nvoid loop() {}\n', 'no entiende prin', 3);
   error('#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nvoid setup() { lcd.setcursor(0, 1); }\nvoid loop() {}\n', 'lcd.setCursor', 3);
   error('#include <LiquidCrystal_I2C.h>\nvoid setup() { LiquidCrystal_I2C lcd(0x27, 16, 2); }\nvoid loop() {}\n', 'arriba de setup', 2);
-  error(prog('  char c = 65;', ''), 'char todavía no', 3);
 });
 prueba('A18 reto: temperatura máxima en la fila de arriba', () => {
   const t = P.a18.texto.replace('const int SENSOR = A0;', 'const int SENSOR = A0;\nfloat maxima = 0;')
@@ -1570,6 +1569,56 @@ prueba('IRremote: errores con explicación', () => {
     igual(tonos[0][2], 2000, 'clic de la tecla');
   });
 }
+
+// ---------- S46b1: char en el intérprete ----------
+prueba('char: letras entre comillas sencillas, variables char, arreglos con texto y Serial.print', () => {
+  const t = prog(`  Serial.begin(9600);
+  char letra = 'A';
+  Serial.println(letra);
+  Serial.println(letra + 1);
+  letra = letra + 2;
+  Serial.println(letra);
+  Serial.print('*');
+  Serial.println('#' == 35);
+  char clave[] = "2580";
+  Serial.println(clave);
+  Serial.println(clave[1]);
+  Serial.println(sizeof(clave));
+  char nombre[8] = "Ana";
+  nombre[0] = 'E';
+  Serial.println(nombre);
+  unsigned char u = 200;
+  Serial.println(u);
+  char c = 200;
+  Serial.println((int)c);
+  char vacia = '\\0';
+  if (!vacia) { Serial.println("cero"); }`, '');
+  const r = correr(t, 50);
+  igual(r.avisos, []);
+  igual(r.serie, ['A', '66', 'C', '*1', '2580', '5', '5', 'Ena', '200', '-56', 'cero']);
+});
+prueba('char: comparar letra por letra (como la cerradura de A21)', () => {
+  const t = prog(`  Serial.begin(9600);
+  char clave[] = "2580";
+  char escrito[] = "2581";
+  bool correcta = true;
+  for (int i = 0; i < 4; i++) {
+    if (escrito[i] != clave[i]) {
+      correcta = false;
+    }
+  }
+  Serial.println(correcta);`, '');
+  igual(correr(t, 50).serie, ['0']);
+});
+prueba('char: errores con explicación', () => {
+  error(prog("  char c = 'AB';", ''), 'UNA sola letra', 3);
+  error(prog("  char c = 'ñ';", ''), 'no cabe en un char', 3);
+  error(prog("  char c = '';", ''), 'va una letra', 3);
+  error(prog("  char c = 'A;", ''), 'no se cerró', 3);
+  error(prog('  char c = \'#\';\n  if (c == "#") {}', ''), "usa comillas sencillas: '#'", 4);
+  error(prog('  char clave[4] = "2580";', ''), 'necesita 5 casillas', 3);
+  error(prog('  int numeros[] = "123";', ''), 'solo se puede guardar en un arreglo char', 3);
+});
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));

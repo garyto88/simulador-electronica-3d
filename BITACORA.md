@@ -1456,3 +1456,18 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     reto de error). Regresión de 45 páginas a 390 y 1366 px (90 revisiones): 0 errores de JavaScript y 0 desplazamiento
     horizontal (solo fallaron a ratos fotos de Wikimedia de A10 desde este servidor).
 - Sigue: S46b (Keypad en el intérprete y editor para A21).
+
+### 2026-12-08 14:00 (hora de Ciudad de México) — S46b1. char en el intérprete
+
+- S46b dividido en S46b1 (char) y S46b2 (arreglos de dos dimensiones, Keypad y editor para A21).
+- `mini-cpp.js` ahora entiende **char**: letras entre comillas sencillas (`'A'` = 65, también `'\0'`, `'\n'`), variables
+  `char` (de −128 a 127 como en el UNO; `unsigned char` es byte), arreglos char con texto (`char clave[] = "2580";` guarda
+  las 4 letras y el 0 del final; `sizeof` da 5) y `Serial.print(clave)` / `lcd.print(clave)` los muestran como texto.
+  Con una variable char, `Serial.print` escribe la letra; con una cuenta (`letra + 1`), el número (como el compilador).
+- Errores con explicación: más de una letra entre comillas sencillas, acentos o ñ (ocupan 2 bytes), comillas vacías o
+  sin cerrar, `c == "#"` (sugiere `'#'`), texto más largo que el arreglo (`char clave[4] = "2580";` necesita 5 casillas,
+  como marca el compilador de C++) y texto en un arreglo que no es char.
+- Lista de lo que entiende el editor y guía actualizadas (ya no dicen que char no se puede).
+- Verificación: `node pruebas/mini-cpp.prueba.mjs`: **163 bien, 0 con falla** (3 nuevas: letras, variables y arreglos char
+  con Serial; comparar letra por letra como la cerradura; 7 errores). La prueba vieja que esperaba "char todavía no" se quitó.
+- Sigue: S46b2.

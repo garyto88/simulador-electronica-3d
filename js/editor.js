@@ -162,9 +162,11 @@ export async function iniciarEditor(main) {
           ', figuras (', el('code', {}, 'drawPixel, drawLine, drawRect, fillRect, drawCircle, fillCircle, drawTriangle…'), '), ', el('code', {}, 'invertDisplay'), ' y ', el('code', {}, 'F("texto")'), '.'),
         el('li', {}, 'La pantalla LCD (', el('code', {}, 'LiquidCrystal_I2C.h'), '): ', el('code', {}, 'LiquidCrystal_I2C lcd(0x27, 16, 2); init, backlight, noBacklight, clear, home, setCursor, print, write, cursor, blink, noDisplay, scrollDisplayLeft'),
           ' y ', el('code', {}, '(char)223'), ' para escribir una letra de la tabla de la pantalla.'),
+        el('li', {}, 'Letras: ', el('code', {}, "char letra = 'A';"), ' (comillas sencillas), arreglos con texto como ', el('code', {}, 'char clave[] = "2580";'),
+          ' (se leen letra por letra: ', el('code', {}, 'clave[0]'), ') y ', el('code', {}, 'Serial.print(clave)'), '.'),
         el('li', {}, 'El control remoto (', el('code', {}, '#include <IRremote.hpp>'), ', versión 4): ', el('code', {}, 'IrReceiver.begin(2, ENABLE_LED_FEEDBACK); IrReceiver.decode(); IrReceiver.resume();'),
           ' y ', el('code', {}, 'IrReceiver.decodedIRData.command'), ' (también address, flags y protocol), ', el('code', {}, 'Serial.println(n, HEX)'), ' y los operadores de bits ', el('code', {}, '& | ^'), '.')),
-      el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, variables char, switch, arreglos de dos dimensiones ni girar la pantalla (setRotation). '
+      el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, switch, arreglos de dos dimensiones ni girar la pantalla (setRotation). '
         + 'Este editor interpreta el programa en el navegador para que funcione en cualquier celular y sin internet; '
         + 'el Arduino de verdad lo compila con el IDE de Arduino, que es más estricto y entiende todo el lenguaje C++.')));
 
