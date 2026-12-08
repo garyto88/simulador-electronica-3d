@@ -1056,3 +1056,28 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     revisiones): 0 errores y 0 desplazamiento horizontal. `sw.js` regenerado.
 - Sigue: S40d (A13 Stepper y A14 OLED: decidir si el intérprete las puede imitar).
 
+### 2026-12-08 03:35 (hora de Ciudad de México) — S40d1. Biblioteca Stepper en el editor; A13
+
+- Habilidades: `verification-before-completion`.
+- **Decisión:** S40d se dividió en S40d1 (Stepper, A13) y S40d2 (OLED, A14), porque la pantalla OLED usa tres
+  bibliotecas y muchas instrucciones nuevas (y texto en `print`).
+- **Intérprete:** `#include <Stepper.h>`, `Stepper motor(2048, 8, 10, 9, 11);` arriba de setup (los datos pueden ser
+  constantes declaradas antes), `motor.setSpeed(rpm)` y `motor.step(n)`. Usa el mismo motor del simulador que la práctica
+  (`crearStepper`, que copia la secuencia 1010, 0110, 0101, 1001 de la biblioteca y espera 60 000 000 / (pasos × rpm) µs
+  entre pasos), así que la simulación de A13 (bobinas, LEDs del driver, "el motor vibra" con el orden 8, 9, 10, 11)
+  funciona igual en el editor. `step` recibe un `int`, como en la biblioteca (step(40000) da la vuelta a negativo).
+  - Avisos: `step` sin `setSpeed` (el motor real no alcanza los pasos y vibra) y `setSpeed` mayor que 15 con el
+    28BYJ-48. Errores con su línea: falta el include, sin paréntesis, 2 o 3 cables, pines repetidos, dentro de una
+    función, métodos mal escritos, usar el motor como número y `setSpeed(0)` (dividiría entre cero).
+- **Editor para A13** con 8 ideas (media vuelta, más rápido, al revés, segundero —2048 ÷ 60 da 34 con enteros y no
+  regresa exacto—, contar vueltas, función `girar(grados)` donde `90 * 2048` no cabe en un int y hay que usar
+  `(long)`, orden de pines equivocado y borrar `setSpeed`). Menú ("15 prácticas"), lista de instrucciones, README y
+  Guía para el maestro actualizados.
+- Verificación: `node pruebas/mini-cpp.prueba.mjs` **93 bien, 0 con falla** (7 pruebas nuevas: A13 original —vuelta
+  completa a los 6 s y de regreso al inicio a los 15.5 s—, orden 8, 9, 10, 11 que vibra, avisos, `step(40000)`,
+  `girar(90)` sin y con `(long)` (−34 y 512 pasos), segundero y 10 errores). arduino-cli con Stepper 1.1.3: compilan las
+  soluciones de las ideas (girar con `(long)`, contar vueltas, segundero). Navegador a 390 y 1366 px: LEDs del driver y
+  "Motor · 894 pasos → 157.1°" a los 2.5 s; regresión de 39 páginas a 390 y 1366 px (78 revisiones): 0 errores y 0
+  desplazamiento horizontal. `sw.js` regenerado.
+- Sigue: S40d2 (pantalla OLED para A14).
+

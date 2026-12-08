@@ -83,6 +83,8 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
   - [x] **S40b.** Agregar `pulseIn` al intérprete y llevar el editor a A8 (ultrasónico) y A16 (alarma de estacionamiento).
   - [x] **S40c.** Agregar la biblioteca Servo al intérprete (`#include <Servo.h>`, `Servo s; s.attach(9); s.write(90);`) y llevar el editor a A7.
   - [ ] **S40d.** A13 (Stepper) y A14 (OLED): decidir si el intérprete puede imitar esas bibliotecas; hacerlo o documentar por qué no.
+    - [x] **S40d1.** Biblioteca Stepper en el intérprete y editor para A13.
+    - [ ] **S40d2.** Pantalla OLED (Wire, Adafruit_GFX y Adafruit_SSD1306) en el intérprete y editor para A14, o documentar por qué no.
 - [ ] **S41. Editor de código en las prácticas de ESP32** que se puedan simular sin WiFi ni Bluetooth (E1–E4, E8).
 
 ### Más prácticas con Arduino
