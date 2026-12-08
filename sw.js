@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = '87e9b0da0c0b';
+const VERSION = '328712a5764c';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -50,6 +50,7 @@ const ARCHIVOS = [
   'codigos/esp32/e8_servo_pwm.ino',
   'codigos/esp32/e9_lector_rfid.ino',
   'css/estilos.css',
+  'editor.html',
   'esp32.html',
   'guia.html',
   'iconos/icono-192.png',
@@ -68,12 +69,15 @@ const ARCHIVOS = [
   'js/comun/fichas.js',
   'js/comun/letreros.js',
   'js/comun/lista-practicas.js',
+  'js/comun/mini-cpp.js',
   'js/comun/modelos.js',
   'js/comun/modulos.js',
   'js/comun/oled-sim.js',
   'js/comun/practica.js',
   'js/comun/practica3d.js',
   'js/comun/ui.js',
+  'js/editor-practicas.js',
+  'js/editor.js',
   'js/esp32-3d.js',
   'js/esp32-datos.js',
   'js/esp32.js',

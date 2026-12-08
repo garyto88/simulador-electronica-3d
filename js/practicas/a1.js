@@ -6,6 +6,7 @@
 export default {
   id: 'a1',
   placa: 'arduino',
+  editable: true, // se puede programar en editor.html?p=a1
   numero: 'A1',
   titulo: 'Encender y apagar un LED',
   objetivo: 'Programar el Arduino para que un LED se encienda y se apague cada segundo.',

@@ -868,3 +868,8 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 ### 2026-12-07 21:47 (hora de Ciudad de México) — Candado liberado
 
 - La sesión anterior se cortó por el límite de uso semanal (Edgar ya usó el comodín). Se borró EN_CURSO.md para que la siguiente sesión continúe; revisa el último avance guardado y sigue desde ahí.
+
+### 2026-12-07 21:48 (hora de Ciudad de México) — Aclaración sobre el candado
+
+- La sesión que empezó a las 20:57 **no se había cortado**: siguió trabajando en S38a. Su EN_CURSO.md decía por error
+  "22:10" (una hora adelantada), por eso parecía vieja. Volví a crear EN_CURSO.md con la hora correcta y sigo con S38a.

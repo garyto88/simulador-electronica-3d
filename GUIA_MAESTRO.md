@@ -43,6 +43,7 @@ Fuentes:
 | La protoboard por dentro | 30 min | 1, 6 |
 | Código de colores | 30–50 min | 2, 6 |
 | Ley de Ohm y multímetro | 50 min | 1, 3, 8 |
+| Programa tú mismo (editor de código) | 20–40 min | 5, 6, 7 |
 | Conoce el ESP32 | 50 min | 1, 5, 6 |
 | Retos (modo examen) | 20–30 min | 7, 8 |
 | A1. Encender y apagar un LED | 50 min | 1, 5, 6 |
@@ -100,6 +101,13 @@ Fuentes:
 - **Contenidos:** Herramientas e instrumentos · Energía · Evaluación
 - **Para el maestro:** Antes de las prácticas de Arduino. El LED virtual se "quema" sin resistencia: sirve para discutir seguridad sin dañar material.
 - Página: `ohm.html`
+
+### Programa tú mismo (editor de código) (20–40 min)
+
+- **Qué se ve:** Escribir y cambiar código de Arduino, leer mensajes de error (línea y causa) y probar ideas sin material: parpadeo rápido, "latido", variables, for y Serial.println.
+- **Contenidos:** Procesos técnicos · Comunicación y representación · Resolución de problemas
+- **Para el maestro:** Úselo después de A1, o como tarea en el celular. Interpreta el código en el navegador (no compila): entiende lo básico del lenguaje (sin bibliotecas ni arreglos). Pida que cada alumno resuelva las "Ideas para probar" y explique el aviso que sale al borrar pinMode.
+- Página: `editor.html?p=a1`
 
 ### Conoce el ESP32 (50 min)
 

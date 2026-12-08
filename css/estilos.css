@@ -920,3 +920,77 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
   .tabla-envoltura { overflow: visible !important; }
   a { color: inherit; }
 }
+
+/* ==========================================================
+   Editor de código (editor.html)
+   ========================================================== */
+.editor-rejilla { display: grid; gap: 20px; margin-top: 8px; }
+@media (min-width: 960px) { .editor-rejilla { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } }
+.editor-columna { min-width: 0; }
+.editor-columna h2 { font-size: 1.25rem; margin: 8px 0 10px; }
+.editor-columna h3 { font-size: 1.05rem; margin: 16px 0 6px; }
+.editor-caja {
+  display: flex;
+  border: 2px solid var(--color-borde);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0f1720;
+}
+.editor-caja:focus-within { border-color: var(--color-principal); }
+.editor-numeros, .editor-texto {
+  margin: 0;
+  padding: 12px 0;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 16px; /* 16 px: el iPhone no hace zoom al escribir */
+  line-height: 1.5;
+  tab-size: 2;
+}
+.editor-numeros {
+  flex: 0 0 auto;
+  min-width: 2.6em;
+  padding-left: 6px;
+  padding-right: 8px;
+  text-align: right;
+  color: #6b7a8c;
+  background: #16212c;
+  overflow: hidden;
+  user-select: none;
+  height: 22.5em;
+  padding-bottom: 40px; /* para que alcance al texto cuando tiene barra de desplazamiento */
+}
+.editor-numeros .con-error { color: #fff; background: var(--color-peligro); border-radius: 4px; padding: 0 3px; }
+.editor-texto {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22.5em;
+  padding-left: 10px;
+  padding-right: 10px;
+  border: 0;
+  outline: none;
+  resize: none;
+  color: #e6edf3;
+  background: transparent;
+  caret-color: #ffd54f;
+  white-space: pre;
+  overflow: auto;
+}
+@media (min-width: 960px) { .editor-numeros, .editor-texto { height: 26em; } }
+:root[data-proyector="si"] .editor-numeros, :root[data-proyector="si"] .editor-texto { font-size: 20px; }
+.estado-programa {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--color-borde);
+  background: var(--color-superficie);
+}
+.estado-programa .estado-titulo { margin: 0 0 6px; font-weight: 700; }
+.estado-programa.error { border-color: var(--color-peligro); background: #fdecea; }
+.estado-programa.error .estado-titulo { color: #8c1d18; }
+.estado-programa.bien { border-color: #1f9a3a; background: #e6f4ea; }
+.estado-programa.bien .estado-titulo { color: #14672a; }
+.lista-avisos { margin: 8px 0 0; padding-left: 20px; }
+.lista-avisos li { margin: 4px 0; color: #6b4a00; }
+.seccion-ideas { margin-top: 24px; }
+.seccion-ideas ol { padding-left: 22px; }
+.seccion-ideas li { margin: 6px 0; }
+.editor-pagina .detalle-guia { margin-top: 16px; }

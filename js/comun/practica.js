@@ -220,6 +220,8 @@ export function iniciarPractica(def, op = {}) {
         },
       }, 'Copiar código'),
       avisoCopia),
+    def.editable ? el('p', {},
+      el('a', { class: 'boton', href: `${raiz}editor.html?p=${def.id}` }, '✎ Cambiar este código y ejecutarlo')) : null,
     el('p', { class: 'nota' }, 'Cada línea tiene su explicación debajo. Los textos después de // son comentarios: el Arduino no los lee.'),
     ...bloques);
 
