@@ -1010,6 +1010,9 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
       case 'digitalRead': return A.digitalRead(pinValido(args[0], L));
       case 'analogWrite': {
         const pin = pinValido(args[0], L);
+        if (args[1] < 0 || args[1] > 255) {
+          avisarUnaVez(`awr${pin}`, L, `analogWrite acepta de 0 a 255 y aquí le diste ${args[1]}. Este editor lo recorta (a ${args[1] < 0 ? 0 : 255}), pero el Arduino real no: daría un brillo o una velocidad que no esperas. Usa map o constrain para no pasarte.`);
+        }
         if (!PINES_PWM.has(pin)) {
           avisarUnaVez(`aw${pin}`, L, `el pin ${pin} no tiene ~ (PWM): analogWrite solo lo prende (128 o más) o lo apaga. Los pines con ~ son 3, 5, 6, 9, 10 y 11.`);
           A.digitalWrite(pin, args[1] >= 128 ? 1 : 0);

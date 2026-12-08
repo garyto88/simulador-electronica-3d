@@ -14,6 +14,7 @@ const ARRANQUE = 50; // con menos PWM que esto, un motor pequeño casi no vence 
 
 export default {
   id: 'a11',
+  editable: true, // se puede programar en editor.html?p=a11
   placa: 'arduino',
   numero: 'A11',
   titulo: 'Motor de CD con transistor',
@@ -147,12 +148,15 @@ export default {
       const pwm = tipo === 'pwm' ? valor : (valor ? 255 : 0);
       p.motor.userData.setVelocidad(pwm < ARRANQUE ? 0 : (pwm - ARRANQUE) / (255 - ARRANQUE) * 0.85 + 0.15);
     },
-    textoPin: (pin, estado, arduino) => {
+    // info (solo en el editor) dice si el pin se usó con digitalWrite o con analogWrite.
+    textoPin: (pin, estado, arduino, info) => {
       if (pin !== MOTOR || !arduino) return null;
       const v = arduino.pines[MOTOR];
       if (!v || v.valor === undefined) return null;
-      const pwm = v.valor;
+      const digital = info && info.tipo === 'digital';
+      const pwm = digital ? (v.valor ? 255 : 0) : v.valor;
       const como = pwm === 0 ? 'motor detenido' : pwm < ARRANQUE ? 'muy poco: el motor no alcanza a arrancar' : pwm < 200 ? 'el motor gira lento' : 'el motor gira rápido';
+      if (digital) return `digitalWrite ${v.valor ? 'HIGH' : 'LOW'} → ${como}`;
       return `analogWrite ${pwm} (${Math.round((pwm / 255) * 100)} %) → ${como}`;
     },
     reiniciar(p) { p.motor.userData.setVelocidad(0); },

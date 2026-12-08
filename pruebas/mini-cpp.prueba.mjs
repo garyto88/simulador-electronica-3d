@@ -354,6 +354,263 @@ prueba('reto A5: la alarma sigue sonando al soltar', () => {
   if (!tonos.some((c) => c[0] > 2500 && c[2] > 0)) throw new Error('se calló al soltar');
 });
 
+// ---------- S40a: editor en A6, A9, A10, A11, A12 y A15 ----------
+// El código original de cada práctica (el mismo que carga el editor) con la simulación de su práctica.
+const codigoDe = async (id) => {
+  const def = (await import(`../js/practicas/${id}.js`)).default;
+  return { def, texto: `${def.codigo.bloques.flatMap((b) => b.lineas.map((l) => l[0])).join('\n')}\n` };
+};
+const P = {};
+for (const id of ['a6', 'a9', 'a10', 'a11', 'a12', 'a15']) P[id] = await codigoDe(id);
+/** Corre con las entradas de la simulación de la práctica (estado = controles). */
+const correrSim = (id, texto, ms, estado = {}, cada) => {
+  const sim = P[id].def.simulacion;
+  return correr(texto, ms, {
+    leerDigital: (pin) => (sim.leerDigital ? sim.leerDigital(pin, estado) : undefined),
+    leerAnalogico: (pin) => (sim.leerAnalogico ? sim.leerAnalogico(pin, estado) : 0),
+    cada: cada && ((t) => cada(t, estado)),
+  });
+};
+const valorEn = (cambios, pin, t) => { let v; cambios.forEach((c) => { if (c[1] === pin && c[0] <= t) v = c[2]; }); return v; };
+
+prueba('A6 original: con luz apagado, tapada prendido', () => {
+  const claro = correrSim('a6', P.a6.texto, 500, { luz: 75 });
+  igual(valorEn(claro.cambios, 13, 400), 0, 'con luz');
+  if (!claro.serie[0].startsWith('Luz: ')) throw new Error(claro.serie[0]);
+  const tapada = correrSim('a6', P.a6.texto, 500, { luz: 75, tapar: true });
+  igual(valorEn(tapada.cambios, 13, 400), 1, 'tapada');
+  igual(claro.avisos, [], 'sin avisos');
+});
+prueba('A9 original: rojo, verde, azul… cada segundo', () => {
+  const { cambios } = correrSim('a9', P.a9.texto, 8100);
+  const rgb = (t) => [11, 10, 9].map((pin) => valorEn(cambios, pin, t));
+  igual([rgb(500), rgb(1500), rgb(2500), rgb(3500), rgb(7500)], [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [255, 60, 0]]);
+});
+prueba('A10 original: cada tecla su nota y silencio al soltar', () => {
+  const { cambios } = correrSim('a10', P.a10.texto, 1000, {}, (t, e) => {
+    e.tecla0 = t >= 100 && t < 300; e.tecla2 = t >= 400 && t < 600;
+  });
+  igual([valorEn(cambios, 8, 200), valorEn(cambios, 8, 350), valorEn(cambios, 8, 500), valorEn(cambios, 8, 900)], [262, 0, 330, 0]);
+});
+prueba('A11 original: 120, 255 y 0 cada 2 s', () => {
+  const { cambios, serie } = correrSim('a11', P.a11.texto, 6100);
+  igual([valorEn(cambios, 9, 1000), valorEn(cambios, 9, 3000), valorEn(cambios, 9, 5000)], [120, 255, 0]);
+  igual(serie.slice(0, 3), ['Lento', 'Rapido', 'Apagado']);
+});
+prueba('A12 original: a 24 °C, lectura, grados y LED apagado', () => {
+  const frio = correrSim('a12', P.a12.texto, 600, { cuarto: 24 });
+  igual(valorEn(frio.cambios, 13, 500), 0);
+  if (!/^Lectura: \d+  Temperatura: 2\d\.\d C$/.test(frio.serie[0])) throw new Error(frio.serie[0]);
+});
+prueba('A15 original: niveles de fuerza', () => {
+  const leds = (fuerza) => { const { cambios } = correrSim('a15', P.a15.texto, 300, { fuerza }); return [5, 6, 7].map((p) => valorEn(cambios, p, 250)); };
+  const niveles = [0, 30, 60, 100].map(leds);
+  igual(niveles[0], [0, 0, 0], 'sin tocar');
+  igual(niveles[3], [1, 1, 1], 'muy fuerte');
+});
+
+Object.assign(SOLUCIONES, {
+  a6_histeresis: `const int LDR = A0;
+const int LED = 13;
+bool prendido = false;
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+}
+void loop() {
+  int luz = analogRead(LDR);
+  int porcentaje = map(luz, 0, 1023, 0, 100);
+  Serial.print(porcentaje);
+  Serial.println(" %");
+  if (luz < 350) {
+    prendido = true;
+  } else if (luz > 450) {
+    prendido = false;
+  }
+  digitalWrite(LED, prendido ? HIGH : LOW);
+  delay(200);
+}
+`,
+  a9_arcoiris: `const int ROJO = 11;
+const int VERDE = 10;
+const int AZUL = 9;
+void color(int r, int g, int b) {
+  analogWrite(ROJO, r);
+  analogWrite(VERDE, g);
+  analogWrite(AZUL, b);
+}
+void setup() {
+  pinMode(ROJO, OUTPUT);
+  pinMode(VERDE, OUTPUT);
+  pinMode(AZUL, OUTPUT);
+}
+void loop() {
+  for (int i = 0; i <= 255; i++) {
+    color(255 - i, i, 0);
+    delay(5);
+  }
+  color(random(256), random(256), random(256));
+  delay(500);
+}
+`,
+  a10_arreglos: `const int BUZZER = 8;
+const int DO = 262;
+const int RE = 294;
+const int MI = 330;
+const int FA = 349;
+int botones[] = {2, 3, 4, 5};
+int notas[] = {DO, RE, MI, FA};
+int notaAnterior = 0;
+void setup() {
+  for (int i = 0; i < 4; i++) {
+    pinMode(botones[i], INPUT_PULLUP);
+  }
+  pinMode(13, OUTPUT);
+}
+void loop() {
+  int nota = 0;
+  for (int i = 0; i < 4; i++) {
+    if (digitalRead(botones[i]) == LOW) {
+      nota = notas[i];
+    }
+  }
+  if (nota != notaAnterior) {
+    if (nota > 0) {
+      tone(BUZZER, nota);
+      digitalWrite(13, HIGH);
+    } else {
+      noTone(BUZZER);
+      digitalWrite(13, LOW);
+    }
+    notaAnterior = nota;
+  }
+  delay(10);
+}
+`,
+  a11_rampa: `const int MOTOR = 9;
+void setup() {
+  pinMode(MOTOR, OUTPUT);
+  Serial.begin(9600);
+}
+void loop() {
+  for (int v = 0; v <= 255; v += 5) {
+    analogWrite(MOTOR, v);
+    Serial.println(v);
+    delay(50);
+  }
+  for (int v = 255; v >= 0; v -= 5) {
+    analogWrite(MOTOR, v);
+    delay(50);
+  }
+}
+`,
+  a12_promedio: `const int SENSOR = A0;
+const int LED = 13;
+float maxima = 0;
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+}
+void loop() {
+  long suma = 0;
+  for (int i = 0; i < 10; i++) {
+    suma += analogRead(SENSOR);
+    delay(10);
+  }
+  float lectura = suma / 10.0;
+  float temperatura = lectura * 5.0 / 1024.0 * 100.0;
+  float fahrenheit = temperatura * 9.0 / 5.0 + 32.0;
+  if (temperatura > maxima) {
+    maxima = temperatura;
+  }
+  if (temperatura < 20) {
+    Serial.println("Frio");
+  } else if (temperatura <= 30) {
+    Serial.println("Agradable");
+  } else {
+    Serial.println("Calor");
+  }
+  Serial.println(fahrenheit, 1);
+  Serial.println(maxima, 1);
+  delay(400);
+}
+`,
+  a15_arreglos: `const int FSR = A0;
+int leds[] = {5, 6, 7};
+int limites[] = {100, 400, 700};
+void setup() {
+  for (int i = 0; i < 3; i++) {
+    pinMode(leds[i], OUTPUT);
+  }
+}
+void loop() {
+  int fuerza = analogRead(FSR);
+  for (int i = 0; i < 3; i++) {
+    if (fuerza > limites[i]) {
+      digitalWrite(leds[i], HIGH);
+    } else {
+      digitalWrite(leds[i], LOW);
+    }
+  }
+  delay(100);
+}
+`,
+});
+
+prueba('idea A6: porcentaje y sin parpadeos (histéresis)', () => {
+  // Lectura que oscila entre 380 y 420: ya prendido, no se apaga.
+  let lect = 300;
+  const { cambios, serie } = correr(SOLUCIONES.a6_histeresis, 2000, { leerAnalogico: () => lect, cada: (t) => { lect = t < 500 ? 300 : (Math.floor(t / 200) % 2 ? 380 : 420); } });
+  igual(valorEn(cambios, 13, 1900), 1);
+  igual(serie[0], '29 %');
+});
+prueba('idea A9: arcoíris y color al azar', () => {
+  const { cambios, avisos } = correr(SOLUCIONES.a9_arcoiris, 1500);
+  igual([valorEn(cambios, 11, 5), valorEn(cambios, 10, 5)], [254, 1]);
+  igual(avisos, []);
+});
+prueba('aviso A9: analogWrite fuera de 0 a 255', () => {
+  const { avisos, cambios } = correr(prog('', 'analogWrite(11, 300);\ndelay(100);'), 300);
+  igual(avisos.length, 1);
+  if (!avisos[0].mensaje.includes('de 0 a 255')) throw new Error(avisos[0].mensaje);
+  igual(avisos[0].linea, 6);
+  igual(valorEn(cambios, 11, 50), 255);
+});
+prueba('idea A10: arreglos con constantes y LED "L"', () => {
+  const estado = {};
+  const sim = P.a10.def.simulacion;
+  const { cambios } = correr(SOLUCIONES.a10_arreglos, 600, {
+    leerDigital: (pin) => sim.leerDigital(pin, estado),
+    cada: (t) => { estado.tecla3 = t >= 100 && t < 300; },
+  });
+  igual([valorEn(cambios, 8, 200), valorEn(cambios, 13, 200), valorEn(cambios, 8, 500), valorEn(cambios, 13, 500)], [349, 1, 0, 0]);
+});
+prueba('idea A11: rampa de subida y bajada', () => {
+  const { cambios, serie } = correr(SOLUCIONES.a11_rampa, 5300);
+  igual([valorEn(cambios, 9, 0), valorEn(cambios, 9, 2550), valorEn(cambios, 9, 5150)], [0, 255, 0]);
+  igual(serie.slice(0, 3), ['0', '5', '10']);
+});
+prueba('idea A12: error clásico 5 / 1024 da 0 grados', () => {
+  const t = P.a12.texto.replace('lectura * 5.0 / 1024.0', 'lectura * 5 / 1024');
+  const { serie } = correrSim('a12', t, 100, { cuarto: 24 });
+  if (!serie[0].endsWith('Temperatura: 0.0 C')) throw new Error(serie[0]);
+});
+prueba('idea A12: promedio, Fahrenheit, máxima y zonas', () => {
+  const { serie } = correrSim('a12', SOLUCIONES.a12_promedio, 300, { cuarto: 24 });
+  igual(serie[0], 'Agradable');
+  const f = Number(serie[1]);
+  if (!(f > 72 && f < 78)) throw new Error(serie[1]);
+});
+prueba('idea A15: arreglos con for', () => {
+  const { cambios } = correr(SOLUCIONES.a15_arreglos, 300, { leerAnalogico: () => 500 });
+  igual([5, 6, 7].map((p) => valorEn(cambios, p, 250)), [1, 1, 0]);
+});
+prueba('idea A15: analogWrite en el pin 7 avisa que no tiene ~', () => {
+  const t = P.a15.texto.replace('digitalWrite(ROJO, HIGH);', 'analogWrite(ROJO, map(fuerza, 0, 1023, 0, 255));');
+  const { avisos } = correrSim('a15', t, 300, { fuerza: 100 });
+  if (!avisos.some((a) => a.mensaje.includes('no tiene ~'))) throw new Error(JSON.stringify(avisos));
+});
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

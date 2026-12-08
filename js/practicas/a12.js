@@ -54,6 +54,7 @@ export const aGrados = (lectura) => ((lectura * 5.0) / 1024.0) * 100.0;
 
 export default {
   id: 'a12',
+  editable: true, // se puede programar en editor.html?p=a12
   placa: 'arduino',
   numero: 'A12',
   titulo: 'Sensor de temperatura',

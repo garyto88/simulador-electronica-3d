@@ -35,6 +35,7 @@ function describir(p) {
 
 export default {
   id: 'a15',
+  editable: true, // se puede programar en editor.html?p=a15
   placa: 'arduino',
   numero: 'A15',
   titulo: 'Sensor de fuerza (FSR)',
@@ -200,7 +201,8 @@ export default {
     leerAnalogico: (pin, estado) => (pin === 14 ? lecturaFsr(gramos(estado.fuerza ?? 0)) : 0),
     alPin(pin, valor, tipo, p) {
       const luz = LUCES.find((l) => l.pin === pin);
-      if (luz) p[`led_${luz.nombre}`].userData.setEncendido(valor ? 0.9 : 0);
+      // Con analogWrite (en el editor) el brillo sigue al PWM; el ojo no es lineal (como en A4).
+      if (luz) p[`led_${luz.nombre}`].userData.setEncendido(tipo === 'pwm' ? 0.9 * Math.sqrt(valor / 255) : (valor ? 0.9 : 0));
     },
     reiniciar(p) { LUCES.forEach((l) => p[`led_${l.nombre}`].userData.setEncendido(0)); },
   },

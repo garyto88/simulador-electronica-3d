@@ -14,6 +14,7 @@ const COLORES = [
 
 export default {
   id: 'a9',
+  editable: true, // se puede programar en editor.html?p=a9
   placa: 'arduino',
   numero: 'A9',
   titulo: 'LED RGB',

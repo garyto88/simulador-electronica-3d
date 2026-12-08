@@ -28,6 +28,7 @@ const UMBRAL = 400;
 
 export default {
   id: 'a6',
+  editable: true, // se puede programar en editor.html?p=a6
   placa: 'arduino',
   numero: 'A6',
   titulo: 'Luz automática con LDR',

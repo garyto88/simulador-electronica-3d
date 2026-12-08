@@ -104,9 +104,9 @@ Fuentes:
 
 ### Programa tú mismo (editor de código) (20–40 min)
 
-- **Qué se ve:** Escribir y cambiar el código de A1 a A5 (LED, semáforo, botón, potenciómetro y buzzer), leer mensajes de error (línea y causa) y probar ideas sin material: tiempos, variables, for, if, map, tone, Serial.println y arreglos (int luces[] = {12, 11, 10};).
+- **Qué se ve:** Escribir y cambiar el código de 11 prácticas: A1 a A5 (LED, semáforo, botón, potenciómetro y buzzer), A6 (LDR), A9 (LED RGB), A10 (mini piano), A11 (motor), A12 (LM35) y A15 (sensor de fuerza), leer mensajes de error (línea y causa) y probar ideas sin material: tiempos, variables, for, if, map, tone, Serial.println y arreglos (int luces[] = {12, 11, 10};).
 - **Contenidos:** Procesos técnicos · Comunicación y representación · Resolución de problemas
-- **Para el maestro:** Úselo después de cada práctica de A1 a A5, o como tarea en el celular; el botón, la perilla y el buzzer se manejan en pantalla. Interpreta el código en el navegador (no compila): entiende lo básico del lenguaje y arreglos de una dimensión (sin bibliotecas, String ni char). Pida que cada alumno resuelva las "Ideas para probar"; buenas para discutir: el aviso al borrar pinMode (A1), salirse del arreglo con i <= 3 (A2) y el pin "al aire" con INPUT (A3).
+- **Para el maestro:** Úselo después de cada una de esas prácticas (en la práctica, botón "✎ Cambiar este código y ejecutarlo"), o como tarea en el celular; botones, perillas, luz, temperatura y fuerza se manejan en pantalla. Interpreta el código en el navegador (no compila): entiende lo básico del lenguaje y arreglos de una dimensión (sin bibliotecas, String ni char). Pida que cada alumno resuelva las "Ideas para probar"; buenas para discutir: el aviso al borrar pinMode (A1), salirse del arreglo con i <= 3 (A2), el pin "al aire" con INPUT (A3 y A10), analogWrite fuera de 0 a 255 (A9) y el error de 5 / 1024 con enteros (A12).
 - Página: `editor.html?p=a1`
 
 ### Conoce el ESP32 (50 min)

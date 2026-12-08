@@ -178,6 +178,7 @@ export async function iniciarEditor(main) {
   let avisosEjecucion = [];
   let avisosFijos = [];
   const nombres = Object.fromEntries(Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {}));
+  const practicaUsa13 = (Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {})).some(([p]) => Number(p) === 13);
 
   const leerDigitalSim = (pin) => {
     const propia = conf.leerDigital ? conf.leerDigital(pin, estadoControles, arduino?.pines[pin]?.modo) : undefined;
@@ -195,7 +196,10 @@ export async function iniciarEditor(main) {
       const p = pinesSim[pin];
       const modo = arduino?.pines[pin]?.modo;
       let texto;
-      if (!p && !arduino) texto = 'esperando ▶ Ejecutar';
+      // La práctica puede describir un pin a su manera (motor, sensor de temperatura…).
+      const propio = arduino && !(p && p.debil) && sim.textoPin ? sim.textoPin(pin, estadoControles, arduino, p) : null;
+      if (propio) texto = propio;
+      else if (!p && !arduino) texto = 'esperando ▶ Ejecutar';
       else if (!p && pin >= 14 && nombres[pin]) texto = `analogRead = ${arduino.A.analogRead(pin)}`;
       else if (!p && modo && modo.startsWith('INPUT')) texto = `modo ${modo}, lee ${arduino.A.digitalRead(pin) ? 'HIGH' : 'LOW'}`;
       else if (!p) texto = modo ? `modo ${modo}` : 'el programa no lo usa';
@@ -204,7 +208,11 @@ export async function iniciarEditor(main) {
       else texto = p.valor ? (p.debil ? 'HIGH débil (falta pinMode OUTPUT)' : 'HIGH (5 V)') : 'LOW (0 V)';
       const nombrePin = pin >= 14 ? `A${pin - 14}` : String(pin);
       listaPines.append(el('li', { class: p && p.valor ? 'activo' : '' },
-        el('strong', {}, `Pin ${nombrePin}`), nombres[pin] ? ` · ${nombres[pin]}` : ' · (no hay nada conectado)', `: ${texto}`));
+        el('strong', {}, `Pin ${nombrePin}`), nombres[pin] ? ` · ${nombres[pin]}` : (pin === 13 ? ' · LED "L" de la placa' : ' · (no hay nada conectado)'), `: ${texto}`));
+    });
+    // Renglones extra que la práctica quiera mostrar.
+    (sim.lineasExtra ? sim.lineasExtra(estadoControles) : []).forEach(([titulo, t]) => {
+      listaPines.append(el('li', {}, el('strong', {}, titulo), ` · ${t}`));
     });
   }
 
@@ -221,7 +229,9 @@ export async function iniciarEditor(main) {
     lineasMonitor = [];
     monitor.textContent = '(Aquí aparece lo que el programa manda con Serial.print y Serial.println)';
     reloj.textContent = 'Tiempo: 0.0 s';
+    if (sim.reiniciarEstado) sim.reiniciarEstado(estadoControles);
     if (vista3d && sim.reiniciar) sim.reiniciar(vista3d.piezas);
+    if (vista3d && !practicaUsa13) vista3d.piezas.uno?.userData?.setLedL?.(false);
     aplicarControles();
     pintarPines();
   }
@@ -271,7 +281,10 @@ export async function iniciarEditor(main) {
         }),
         alCambiarPin(pin, valor, tipo) {
           pinesSim[pin] = { valor, tipo };
+          if (sim.seguirPin) sim.seguirPin(pin, valor, tipo, estadoControles);
           if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estadoControles);
+          // LED "L" de la placa (pin 13) cuando la práctica no lo maneja.
+          if (vista3d && pin === 13 && !practicaUsa13) vista3d.piezas.uno?.userData?.setLedL?.(tipo === 'pwm' ? valor >= 128 : !!valor);
         },
         leerDigital: leerDigitalSim,
         leerAnalogico: leerAnalogicoSim,

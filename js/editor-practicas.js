@@ -23,11 +23,28 @@ const DEBIL = 0.07;
  * al azar (capta ruido, hasta de la mano), así que aquí también cambia solo.
  */
 function botonEnPin2(pin, estado, modo) {
-  if (pin !== 2) return undefined;
-  if (estado.boton) return 0;
-  if (modo === 'INPUT') return Math.random() < 0.5 ? 1 : 0;
-  return 1;
+  return botones({ 2: 'boton' })(pin, estado, modo);
 }
+
+/**
+ * Varios botones entre un pin y GND. `mapa` es { pin: id del control }.
+ * Sin pinMode el pin también es INPUT (así arranca el Arduino real): queda "al aire".
+ */
+function botones(mapa) {
+  return (pin, estado, modo) => {
+    const id = mapa[pin];
+    if (!id) return undefined;
+    if (estado[id]) return 0;
+    if (modo !== 'INPUT_PULLUP') return Math.random() < 0.5 ? 1 : 0;
+    return 1;
+  };
+}
+
+/** LED de un pin que solo brilla poquito si falta pinMode(OUTPUT). */
+const ledDebil = (mapa) => (pin, valor, piezas) => {
+  const nombre = mapa[pin];
+  if (nombre) piezas[nombre].userData.setEncendido(valor ? DEBIL : 0);
+};
 
 export const PRACTICAS_EDITOR = {
   a1: {
@@ -133,5 +150,124 @@ export const PRACTICAS_EDITOR = {
     leerDigital: botonEnPin2,
     // Sin pinDebil: en el UNO R3 el LED "L" tiene su propio amplificador (LM358), así que
     // prende igual aunque falte pinMode. El aviso de la línea sí aparece.
+  },
+
+  a6: {
+    cargar: () => import('./practicas/a6.js'),
+    corto: 'A6 · Luz',
+    archivo: 'mi_luz_automatica.ino',
+    circuito: 'La LDR y la resistencia de 10 kΩ forman un divisor de voltaje en A0 (más luz = número más alto). El LED rojo y el LED "L" están en el pin 13. Mueve "Luz del cuarto" o tapa la LDR.',
+    ideas: [
+      'Cambia el `UMBRAL` a 600 y baja poco a poco la luz del cuarto. ¿Ahora con cuánta luz se prende el LED?',
+      'Al revés: que el LED se prenda cuando hay luz y se apague a oscuras (cambia `<` por `>`).',
+      'Escribe `Serial.println("Oscuro");` dentro del `if` y `Serial.println("Hay luz");` dentro del `else`. Mira el monitor serie.',
+      'Aviso que parpadea: cuando esté oscuro, que el LED prenda 200 ms y se apague 200 ms en lugar de quedarse prendido.',
+      'Porcentaje de luz: `int porcentaje = map(luz, 0, 1023, 0, 100);` y muéstralo con `Serial.print(porcentaje);` y `Serial.println(" %");`.',
+      'Sin parpadeos: con `bool prendido = false;` arriba, que se prenda con menos de 350 y se apague hasta que pase de 450. Así no "tiembla" cuando la luz está justo en el límite.',
+      'Cambia `analogRead(LDR)` por `analogRead(13)`. ¿Qué dice el mensaje? ¿Por qué el pin 13 no puede medir voltajes?',
+      'Borra la línea `pinMode(LED, OUTPUT);` y tapa la LDR. ¿Cómo brilla el LED? ¿Qué aviso aparece?',
+    ],
+    pinDebil: ledDebil({ 13: 'led' }),
+  },
+
+  a9: {
+    cargar: () => import('./practicas/a9.js'),
+    corto: 'A9 · RGB',
+    archivo: 'mi_led_rgb.ino',
+    circuito: 'LED RGB de cátodo común: rojo en el pin ~11, verde en el ~10 y azul en el ~9, cada uno con 220 Ω. Los tres pines pueden hacer PWM.',
+    ideas: [
+      'Inventa un color: agrega al final de loop `color(128, 0, 255);` (morado) y su `delay(1000);`.',
+      'Haz que cambie más rápido: cambia todos los `delay(1000)` por `delay(300)`.',
+      'Apagón entre colores: después de cada color escribe `color(0, 0, 0);` y `delay(200);`. Mejor: ponlo dentro de la función `color` (antes de prender el nuevo).',
+      'Prender poco a poco: borra lo de loop y escribe `for (int i = 0; i <= 255; i++) { color(i, 0, 0); delay(5); }`.',
+      'Arcoíris suave: en el mismo `for`, usa `color(255 - i, i, 0);`. El rojo baja mientras el verde sube.',
+      'Semáforo de un solo LED: verde 3 segundos, amarillo (`color(255, 255, 0)`) 1 segundo y rojo 3 segundos.',
+      'Color al azar: `color(random(256), random(256), random(256));` y `delay(500);`. ¿Por qué se escribe 256 y no 255?',
+      'Escribe `color(300, 0, 0);` ¿Qué aviso aparece? analogWrite solo entiende de 0 a 255.',
+    ],
+    pinDebil(pin, valor, piezas) {
+      const canal = { 11: 'r', 10: 'g', 9: 'b' }[pin];
+      if (!canal) return;
+      const u = piezas.rgb.userData;
+      u.valores = u.valores || { r: 0, g: 0, b: 0 };
+      u.valores[canal] = valor ? DEBIL : 0;
+      u.setColor(u.valores.r, u.valores.g, u.valores.b);
+    },
+  },
+
+  a10: {
+    cargar: () => import('./practicas/a10.js'),
+    corto: 'A10 · Piano',
+    archivo: 'mi_piano.ino',
+    circuito: 'Cuatro botones entre los pines 2, 3, 4 y 5 y GND (presionado = LOW) y el buzzer pasivo en el pin 8. El LED "L" de la placa está en el pin 13. Sube el volumen.',
+    ideas: [
+      'Piano agudo: sube una octava multiplicando cada nota por 2 (`const int DO = 524;` y así las demás).',
+      'Cambia la tecla Fa por Sol: `const int FA = 392;` (y si quieres, cambia también el nombre a `SOL`).',
+      'Notas cortas: cambia `tone(BUZZER, nota);` por `tone(BUZZER, nota, 100);`. Deja la tecla presionada: ¿cuánto dura el sonido? ¿Por qué no se repite?',
+      'Agrega `Serial.begin(9600);` en setup y `Serial.println(nota);` justo después de `notaAnterior = nota;`. Toca y mira el monitor serie.',
+      'Luz de nota: agrega `pinMode(13, OUTPUT);` y prende el LED "L" mientras suena una nota (`digitalWrite(13, HIGH);`) y apágalo con `noTone`.',
+      'Melodía automática: si presionas Fa, que toque sola Do, Re, Mi, Fa con `tone(BUZZER, DO, 200); delay(250);` y así cada una.',
+      'Arreglos: `int botones[] = {2, 3, 4, 5};` y `int notas[] = {DO, RE, MI, FA};`. Cambia los cuatro `if` por un `for` que revise `digitalRead(botones[i])`.',
+      'Cambia `INPUT_PULLUP` por `INPUT` en la tecla Do y no toques nada. ¿Qué pasa? Sin la resistencia interna, el pin queda "al aire".',
+    ],
+    leerDigital: botones({ 2: 'tecla0', 3: 'tecla1', 4: 'tecla2', 5: 'tecla3' }),
+  },
+
+  a11: {
+    cargar: () => import('./practicas/a11.js'),
+    corto: 'A11 · Motor',
+    archivo: 'mi_motor.ino',
+    circuito: 'El pin ~9 va a la base del transistor TIP120 (con 1 kΩ); el transistor prende y apaga el motor. Con menos de 50 de analogWrite el motor no alcanza a arrancar.',
+    ideas: [
+      'Cambia la velocidad lenta de 120 a 180. ¿Se nota la diferencia en el motor y en la gráfica?',
+      'Busca el arranque: prueba `analogWrite(MOTOR, 40);` y `analogWrite(MOTOR, 60);`. ¿Desde qué número empieza a girar?',
+      'Acelerar poco a poco: `for (int v = 0; v <= 255; v += 5) { analogWrite(MOTOR, v); delay(50); }`.',
+      'Frenar poco a poco: otro `for` que vaya de 255 a 0 con `v -= 5`.',
+      'Escribe la velocidad en el monitor serie dentro del `for`: `Serial.println(v);`.',
+      'Velocidad en porcentaje: `int porcentaje = 75;` y `analogWrite(MOTOR, map(porcentaje, 0, 100, 0, 255));`.',
+      'Cambia `analogWrite(MOTOR, 255);` por `digitalWrite(MOTOR, HIGH);`. ¿Cambia algo? (255 es "siempre prendido".)',
+      'Cambia `const int MOTOR = 9;` por `const int MOTOR = 8;` ¿Qué aviso aparece? El pin 8 no tiene ~.',
+    ],
+    // Sin pinMode, el pin solo da la corriente de su resistencia interna (unos 0.1 mA en la base):
+    // muy poco para mover el motor.
+    pinDebil(pin, valor, piezas) {
+      if (pin === 9) piezas.motor.userData.setVelocidad(0);
+    },
+  },
+
+  a12: {
+    cargar: () => import('./practicas/a12.js'),
+    corto: 'A12 · Temperatura',
+    archivo: 'mi_termometro.ino',
+    circuito: 'La salida del LM35 va a A0 (10 mV por cada grado). El LED rojo y el LED "L" están en el pin 13. Cambia la temperatura del cuarto o aprieta el sensor con los dedos.',
+    ideas: [
+      'Cambia el `LIMITE` a 26.0. ¿Ahora con qué temperatura del cuarto se prende el LED?',
+      'Grados Fahrenheit: `float fahrenheit = temperatura * 9.0 / 5.0 + 32.0;` y muéstralo en el monitor serie.',
+      'Quita el `, 1` de `Serial.print(temperatura, 1);` ¿Cuántos decimales salen ahora?',
+      'Error clásico: cambia `lectura * 5.0 / 1024.0` por `lectura * 5 / 1024`. ¿Por qué da 0 grados? (Con puros enteros se pierden los decimales.)',
+      'Alarma: arriba de 32 grados, que el LED parpadee rápido (100 ms) en vez de quedarse prendido.',
+      'Récord: crea arriba `float maxima = 0;` y en loop `if (temperatura > maxima) { maxima = temperatura; }`. Muestra la máxima en el monitor serie.',
+      'Tres zonas con `else if`: menos de 20 "Frio", de 20 a 30 "Agradable" y más de 30 "Calor".',
+      'Reto de la práctica: promedio de 10 lecturas con un `for` (suma en un `long` y divide entre 10) para que el número no brinque.',
+    ],
+    pinDebil: ledDebil({ 13: 'led' }),
+  },
+
+  a15: {
+    cargar: () => import('./practicas/a15.js'),
+    corto: 'A15 · Fuerza',
+    archivo: 'mi_sensor_fuerza.ino',
+    circuito: 'El FSR y la resistencia de 10 kΩ forman un divisor de voltaje en A0 (más fuerza = número más alto). LEDs con 220 Ω: verde en el pin ~5, amarillo en el ~6 y rojo en el 7.',
+    ideas: [
+      'Más sensible: cambia `TOQUE` a 50. ¿Ahora con qué fuerza se prende el verde?',
+      'Uno a la vez: con `if`, `else if` y `else`, que solo se prenda el LED del nivel más alto (los otros apagados).',
+      'Muestra la fuerza en porcentaje: `map(fuerza, 0, 1023, 0, 100)` y `Serial.println(" %");`.',
+      'Brillo que crece: el pin del verde tiene ~. Cambia lo del verde por `analogWrite(VERDE, map(fuerza, 0, 1023, 0, 255));`.',
+      'Haz lo mismo con el rojo (`analogWrite(ROJO, …)`). ¿Qué aviso aparece? El pin 7 no tiene ~.',
+      'Arreglos: `int leds[] = {5, 6, 7};` y `int limites[] = {100, 400, 700};`. Cambia los tres `if` por un `for`.',
+      'Golpe fuerte: si la fuerza pasa de 900, que los tres LEDs parpadeen 3 veces.',
+      'Borra el `pinMode` del rojo y aprieta muy fuerte. ¿Cómo brilla el rojo comparado con los otros?',
+    ],
+    pinDebil: ledDebil({ 5: 'led_verde', 6: 'led_amarillo', 7: 'led_rojo' }),
   },
 };

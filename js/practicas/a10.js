@@ -17,6 +17,7 @@ const TECLAS = [
 
 export default {
   id: 'a10',
+  editable: true, // se puede programar en editor.html?p=a10
   placa: 'arduino',
   numero: 'A10',
   titulo: 'Mini piano',
