@@ -31,6 +31,9 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   una versión que **interpreta** una parte del lenguaje de Arduino directamente en el navegador (gratis y sin internet).
   ¿Te interesa pagar o montar un servidor de compilación (por ejemplo, arduino-cli en un servidor propio) para que acepte
   cualquier programa y bibliotecas? Si no, se puede seguir ampliando el intérprete práctica por práctica.
+- Editor de código (S38b): ya funciona con A1 a A5. ¿Quieres que lo lleve también a otras prácticas? Las que el
+  intérprete ya entiende sin cambios son A6 (LDR), A9 (LED RGB), A10 (mini piano), A11 (motor), A12 (LM35) y A15 (FSR);
+  A7, A8, A13, A14 y las del ESP32 necesitan bibliotecas (Servo, Stepper, OLED, WiFi…) y costarían más trabajo.
 
 ## Entradas
 
@@ -909,3 +912,48 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - Regresión: 35 páginas a 390 y 1366 px en línea y **sin red** (70 + 70 revisiones, 0 errores) y recorrido completo de
     las 25 prácticas sin red (0 fallas). `sw.js` regenerado (133 archivos).
 - Sigue: S38b (llevar el editor a A2–A5 y agregar arreglos).
+
+### 2026-12-07 21:57 (hora de Ciudad de México) — S38b. Editor para A1–A5 y arreglos
+
+- Habilidades: `verification-before-completion` (cada "ya funciona" se comprobó con pruebas; dos fallas de la prueba en
+  navegador eran del guion de prueba —el texto "▶ Ejecutar" también está en el párrafo de arriba y el botón quedaba fuera
+  de la pantalla a 390 px—, no del editor).
+- Candado: no había `EN_CURSO.md`; lo creé a las 21:56.
+- **Arreglos en el intérprete** (`js/comun/mini-cpp.js`): `int luces[3] = {12, 11, 10};`, `int luces[] = {…};`,
+  `int lecturas[10];` (empiezan en 0), globales y locales, `const`, tamaño con número, `const int` o `#define`,
+  `luces[i]` para leer y guardar (también `+=` y `++`) y `sizeof(luces) / sizeof(luces[0])`.
+  Mensajes en español con su línea: casilla que no existe (antes de ejecutar si el número es fijo, o al ejecutar:
+  "el arreglo luces tiene 3 casillas (de la 0 a la 2) y pediste la casilla 3. En el Arduino real no saldría ningún
+  error…"), demasiados valores, tamaño que no es fijo, valores sin llaves, usar el arreglo sin casilla, corchetes en una
+  variable normal, casilla con float, cambiar un arreglo constante, arreglo que no cabe en los 2 KB del UNO. No entiende
+  (y lo dice): dos dimensiones y pasar arreglos a funciones.
+- **Editor para A2, A3, A4 y A5** (`editor.html?p=a2` …): fila de prácticas arriba (A1 · LED … A5 · Alarma), los mismos
+  controles de la práctica (botón que se mantiene presionado, perilla), sonido de `tone()` (el botón 🔊 aparece si el
+  programa usa tone), onda PWM en A4, y la lista de pines muestra lo que está conectado y lo que lee el programa
+  (`analogRead = 512`, `modo INPUT_PULLUP, lee LOW`). 8 "Ideas para probar" por práctica (arreglos en A2, A4 y A5).
+  En A3, si el alumno cambia `INPUT_PULLUP` por `INPUT`, el pin queda "al aire" y lee al azar, como el real.
+  Botón "✎ Cambiar este código y ejecutarlo" en la pestaña Código de A2–A5; tarjeta del menú, Guía para el maestro
+  (`GUIA_MAESTRO.md` regenerado) y README actualizados.
+- **Cambio en código anterior (con razón):** los controles, el sonido y la gráfica PWM estaban dentro de `practica.js`;
+  los pasé tal cual a `js/comun/sim-ui.js` para que el editor use exactamente los mismos. La regresión (abajo) da lo mismo
+  que antes del cambio.
+- **Pruebas guardadas en el repositorio:** `node pruebas/mini-cpp.prueba.mjs` (49 pruebas: A1–A5 con sus tiempos,
+  arreglos, 24 mensajes de error con su línea, soluciones de las ideas y 3000 programas con cambios al azar sin ningún
+  error de JavaScript). Resultado: 49 bien, 0 con falla.
+- Verificación:
+  - Compilé con arduino-cli (arduino:avr 1.8.8) los programas de arreglos que el intérprete acepta (7) y las 5
+    soluciones de las ideas: todos compilan. De los 13 que el intérprete rechaza, 9 también los rechaza el compilador;
+    los otros 4 (`int a[0]`, `const int a[3];` sin valores, `long a[1000]` sin usarse y `digitalWrite(luces, HIGH)`) el
+    IDE los deja pasar por ser permisivo, pero son errores reales o no sirven, así que el editor los marca.
+  - Navegador (Chromium) a 390 y 1366 px, las 5 prácticas del editor: 3D dibujado, sin desplazamiento horizontal, sin
+    errores en consola; A2 verde al inicio; A3 presionar → LED HIGH y "Presionado", soltar → LOW; A4 perilla al máximo →
+    "Lectura: 1023   Brillo: 255" y onda al 100 %, al mínimo → 0 %; A5 presionar → sirena 1000/500 Hz, soltar →
+    silencio. Carrusel con arreglo, error de casilla 3 con "Ir a la línea 4" y número rojo, melodía con dos arreglos.
+  - Regresión de las 35 páginas a 390 y 1366 px contra la versión anterior (misma prueba en las dos): 0 diferencias en
+    escenas 3D, controles, gráficas, botón de sonido, simulación corriendo y pines con el botón presionado (solo cambia
+    el número al azar del sensor táctil de E2). Los únicos mensajes de consola son las fotos de Wikimedia que la prueba
+    bloquea a propósito (iguales antes y después).
+  - `sw.js` regenerado (134 archivos).
+- Con esto queda terminado S38 y **todos los pendientes de PENDIENTES.md**.
+- Sigue: lo que Edgar decida (ver la pregunta nueva sobre llevar el editor a más prácticas).
+

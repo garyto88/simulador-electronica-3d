@@ -232,6 +232,128 @@ prueba('3000 programas con cambios al azar no rompen el intérprete', () => {
   }
 });
 
+// ---------- Soluciones de las "Ideas para probar" del editor (también compilan en el IDE) ----------
+export const SOLUCIONES = {
+  a2_carrusel: `int luces[] = {12, 11, 10};
+void setup() {
+  for (int i = 0; i < 3; i++) {
+    pinMode(luces[i], OUTPUT);
+  }
+}
+void loop() {
+  for (int i = 0; i < 3; i++) {
+    digitalWrite(luces[i], HIGH);
+    delay(300);
+    digitalWrite(luces[i], LOW);
+  }
+}
+`,
+  a3_interruptor: `const int BOTON = 2;
+const int LED = 13;
+bool encendido = false;
+int anterior = HIGH;
+void setup() {
+  pinMode(BOTON, INPUT_PULLUP);
+  pinMode(LED, OUTPUT);
+}
+void loop() {
+  int actual = digitalRead(BOTON);
+  if (anterior == HIGH && actual == LOW) {
+    encendido = !encendido;
+    delay(50);
+  }
+  anterior = actual;
+  digitalWrite(LED, encendido ? HIGH : LOW);
+}
+`,
+  a4_promedio: `const int POT = A0;
+const int LED = 9;
+int ultimas[5];
+void setup() {
+  pinMode(LED, OUTPUT);
+  Serial.begin(9600);
+}
+void loop() {
+  long suma = 0;
+  for (int i = 0; i < 5; i++) {
+    ultimas[i] = analogRead(POT);
+    suma += ultimas[i];
+    delay(20);
+  }
+  int promedio = suma / 5;
+  analogWrite(LED, map(promedio, 0, 1023, 0, 255));
+  Serial.println(promedio);
+}
+`,
+  a5_melodia: `const int BOTON = 2;
+const int BUZZER = 8;
+int notas[] = {262, 294, 330, 349, 392};
+int duraciones[] = {200, 200, 400, 200, 600};
+void setup() {
+  pinMode(BOTON, INPUT_PULLUP);
+}
+void loop() {
+  if (digitalRead(BOTON) == LOW) {
+    for (int i = 0; i < sizeof(notas) / sizeof(notas[0]); i++) {
+      tone(BUZZER, notas[i], duraciones[i]);
+      delay(duraciones[i] + 50);
+    }
+  }
+}
+`,
+  a5_alarma_fija: `const int BOTON = 2;
+const int BUZZER = 8;
+bool alarma = false;
+void setup() {
+  pinMode(BOTON, INPUT_PULLUP);
+}
+void loop() {
+  if (digitalRead(BOTON) == LOW) {
+    alarma = true;
+  }
+  if (alarma) {
+    for (int f = 500; f < 1500; f += 50) {
+      tone(BUZZER, f);
+      delay(20);
+    }
+  } else {
+    noTone(BUZZER);
+  }
+}
+`,
+};
+
+prueba('idea A2: carrusel con arreglo', () => {
+  const { cambios } = correr(SOLUCIONES.a2_carrusel, 950);
+  igual(cambios.filter((c) => c[2] === 1).map((c) => [c[0], c[1]]), [[0, 12], [300, 11], [600, 10], [900, 12]]);
+});
+prueba('idea A3: interruptor (cambia con cada presión y se queda)', () => {
+  let presionado = false;
+  const { cambios } = correr(SOLUCIONES.a3_interruptor, 2000, {
+    leerDigital: (pin) => (pin === 2 ? (presionado ? 0 : 1) : undefined),
+    cada: (t) => { presionado = (t >= 200 && t < 400) || (t >= 1000 && t < 1200); },
+  });
+  const led = cambios.filter((c) => c[1] === 13);
+  const en = (t) => { let v = 0; led.forEach((c) => { if (c[0] <= t) v = c[2]; }); return v; };
+  igual([en(150), en(700), en(1500)], [0, 1, 0]);
+});
+prueba('idea A4: promedio de 5 lecturas en un arreglo', () => {
+  const { serie, cambios } = correr(SOLUCIONES.a4_promedio, 150, { leerAnalogico: () => 1023 });
+  igual(serie[0], '1023');
+  igual(cambios.find((c) => c[1] === 9).slice(2), [255, 'pwm']);
+});
+prueba('idea A5: melodía con dos arreglos y sizeof', () => {
+  let presionado = true;
+  const { cambios } = correr(SOLUCIONES.a5_melodia, 2000, { leerDigital: (pin) => (pin === 2 ? (presionado ? 0 : 1) : undefined), cada: (t) => { presionado = t < 100; } });
+  igual(cambios.filter((c) => c[2] > 0).map((c) => c[2]), [262, 294, 330, 349, 392]);
+});
+prueba('reto A5: la alarma sigue sonando al soltar', () => {
+  let presionado = false;
+  const { cambios } = correr(SOLUCIONES.a5_alarma_fija, 3000, { leerDigital: (pin) => (pin === 2 ? (presionado ? 0 : 1) : undefined), cada: (t) => { presionado = t >= 500 && t < 600; } });
+  const tonos = cambios.filter((c) => c[1] === 8);
+  if (!tonos.some((c) => c[0] > 2500 && c[2] > 0)) throw new Error('se calló al soltar');
+});
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);
