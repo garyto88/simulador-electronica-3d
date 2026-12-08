@@ -441,6 +441,24 @@ export const PRACTICAS_EDITOR = {
     ir: { pin: 2 },
   },
 
+  a21: {
+    cargar: () => import('./practicas/a21.js'),
+    corto: 'A21 · Teclado',
+    archivo: 'mi_cerradura.ino',
+    circuito: 'Teclado 4x4: filas F1 a F4 en los pines 9, 8, 7 y 6 y columnas C1 a C4 en los pines 5, 4, 3 y 2. LED verde en el pin 11, LED rojo en el 12 y buzzer pasivo en el 10 (cada uno con 220 Ω). Sube el volumen.',
+    ideas: [
+      'Pon tu propia clave: cambia `"2580"` por otra de 4 teclas (puedes usar A, B, C y D). ¿Qué pasa si escribes una de 3 teclas en lugar de 4?',
+      'Clave de 6 teclas: cambia la clave y los dos `4` del loop (`posicion == 4` y `posicion >= 4`) por `6`. Mejor aún: usa `sizeof(clave) - 1`. ¿Por qué el − 1?',
+      'Muestra la tecla de verdad: cambia `Serial.print(\'*\');` por `Serial.print(tecla);`. ¿Por qué un cajero no lo hace?',
+      'Cambia `delay(3000)` por `delay(10000)` y, mientras está abierta, escribe otra clave. ¿Qué pasa con esas teclas?',
+      'Intercambia `{9, 8, 7, 6}` por `{6, 7, 8, 9}` en `pinesFilas` y aprieta el 2. ¿Qué tecla escribe el Arduino? Así se porta un teclado con los cables al revés.',
+      'Cambia la tabla de teclas: pon `{\'1\', \'2\', \'3\', \'+\'}` en la primera fila. Ahora la tecla A escribe +.',
+      'Reto de la práctica: `int errores = 0;` arriba; súmale 1 en `negar()` y, con 3 errores, bloquea 10 s haciendo parpadear el rojo.',
+      'Borra `posicion >= 4 ||` y escribe 2580123#. ¿Qué mensaje sale y por qué? (Pista: ¿cuántas casillas tiene `clave`?)',
+    ],
+    keypad: { filas: [9, 8, 7, 6], columnas: [5, 4, 3, 2], mapa: [['1', '2', '3', 'A'], ['4', '5', '6', 'B'], ['7', '8', '9', 'C'], ['*', '0', '#', 'D']] },
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

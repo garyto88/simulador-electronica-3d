@@ -28,6 +28,10 @@
 // que se pueden mostrar con Serial.print(clave). Por dentro una letra es su número de la tabla ASCII ('A' = 65).
 // Sensor DHT (biblioteca DHT.h de Adafruit): DHT dht(4, DHT11); begin, readTemperature, readHumidity,
 // computeHeatIndex; isnan(x). El sensor de la práctica lo da quien ejecuta (op.dht = { pin, tipo }).
+// Teclado matricial (Keypad.h): Keypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);
+// getKey() y waitForKey(). La tecla que se aprieta la da quien ejecuta con A.sensor('teclado') (su letra en el teclado
+// de la práctica) y op.keypad = { filas: [pines], columnas: [pines], mapa: [[letras]] } dice cómo está conectado.
+// Arreglos de dos dimensiones (tablas): char teclas[4][4] = { {…}, … }; y teclas[fila][columna].
 // Control remoto infrarrojo (IRremote 4): #include <IRremote.hpp>; IrReceiver.begin(2, ENABLE_LED_FEEDBACK),
 // decode(), resume() y IrReceiver.decodedIRData.command / address / flags / protocol / decodedRawData.
 // Las señales las da quien ejecuta con A.sensor('ir') → { command, address, protocolo, repetida } o null
@@ -248,6 +252,13 @@ const CONSTANTES_OLED = {
   WHITE: ['int', 1], BLACK: ['int', 0], INVERSE: ['int', 2],
 };
 // Métodos del sensor DHT (biblioteca DHT.h de Adafruit)
+/** Métodos del teclado (biblioteca Keypad): [mínimo, máximo, tipo que regresa, ayuda]. */
+const KEYPAD = {
+  getKey: [0, 0, 'char', 'getKey() va sin datos: char tecla = teclado.getKey();'],
+  waitForKey: [0, 0, 'char', 'waitForKey() va sin datos: espera hasta que aprieten una tecla.'],
+  setDebounceTime: [1, 1, 'void', 'setDebounceTime lleva 1 dato: los milisegundos (por ejemplo, 10).'],
+  setHoldTime: [1, 1, 'void', 'setHoldTime lleva 1 dato: los milisegundos (por ejemplo, 500).'],
+};
 const DHT_METODOS = {
   begin: [0, 1, 'void', 'begin() prepara el sensor. Ejemplo: dht.begin();'],
   readTemperature: [0, 2, 'float', 'readTemperature() da los grados Celsius; con true da Fahrenheit.'],
@@ -284,7 +295,7 @@ const BIBLIOTECAS = {
   'DHT.h': 'DHT',
   'Servo.h': 'Servo', 'Stepper.h': 'Stepper', 'Adafruit_SSD1306.h': 'Adafruit_SSD1306',
   'Adafruit_GFX.h': 'Adafruit_GFX', 'LiquidCrystal_I2C.h': 'LiquidCrystal_I2C', 'Wire.h': 'Wire', 'SPI.h': 'SPI', 'Arduino.h': 'Arduino',
-  'IRremote.hpp': 'IRremote', 'IRremote.h': 'IRremote',
+  'IRremote.hpp': 'IRremote', 'IRremote.h': 'IRremote', 'Keypad.h': 'Keypad',
 };
 
 /** Pulsos de la biblioteca Servo del UNO: 544 µs = 0° y 2400 µs = 180°. */
@@ -335,7 +346,7 @@ function separar(texto) {
         const lib = /^[<"]\s*([\w.]+)\s*[>"]$/.exec(m[2].trim());
         if (lib && BIBLIOTECAS[lib[1]]) bibliotecas.add(BIBLIOTECAS[lib[1]]);
         else {
-          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h, Stepper.h, DHT.h, la de la pantalla OLED (Wire.h, Adafruit_GFX.h y Adafruit_SSD1306.h) la de la pantalla LCD (LiquidCrystal_I2C.h) y la del control remoto (IRremote.hpp); todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
+          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h, Stepper.h, DHT.h, la de la pantalla OLED (Wire.h, Adafruit_GFX.h y Adafruit_SSD1306.h) la de la pantalla LCD (LiquidCrystal_I2C.h), la del control remoto (IRremote.hpp) y la del teclado (Keypad.h); todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
         }
       } else if (m && m[1] === 'define') {
         const d = /^([A-Za-z_]\w*)\s+(.+)$/.exec(m[2]);
@@ -526,9 +537,10 @@ function crearParser(piezas) {
       if (p.t === 'id' && p.v === 'Adafruit_SSD1306') { elementos.push(declaracionOled()); continue; }
       if (p.t === 'id' && p.v === 'LiquidCrystal_I2C') { elementos.push(declaracionLcd()); continue; }
       if (p.t === 'id' && p.v === 'DHT' && ver(1).t === 'id') { elementos.push(declaracionDht()); continue; }
+      if (p.t === 'id' && p.v === 'Keypad' && ver(1).t === 'id') { elementos.push(declaracionKeypad()); continue; }
       if (!empiezaTipo()) {
         if (p.t === 'id' && ver(1).t === 'id') {
-          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo', 'Stepper', 'Adafruit_SSD1306', 'LiquidCrystal_I2C', 'DHT']);
+          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo', 'Stepper', 'Adafruit_SSD1306', 'LiquidCrystal_I2C', 'DHT', 'Keypad']);
           throw new ErrorPrograma(`no conozco el tipo «${p.v}».${s}`, p.linea);
         }
         if (p.t === 'id') {
@@ -598,6 +610,37 @@ function crearParser(piezas) {
   }
 
   /** DHT dht(4, DHT11);  (pin de datos y tipo de sensor; arriba de setup) */
+  /** Keypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);  (arriba de setup) */
+  function declaracionKeypad() {
+    const linea = tomar().linea; // Keypad
+    const nom = nombre('el nombre del teclado (por ejemplo: Keypad teclado = Keypad(…);)');
+    const ejemplo = `Keypad ${nom} = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);`;
+    if (es('=')) {
+      tomar();
+      if (!(ver().t === 'id' && ver().v === 'Keypad')) throw new ErrorPrograma(`después del = va Keypad( … ). Ejemplo: ${ejemplo}`, ver().linea);
+      tomar();
+    }
+    if (!es('(')) throw new ErrorPrograma(`faltan los datos del teclado entre paréntesis. Ejemplo: ${ejemplo}`, linea);
+    tomar();
+    if (!(ver().t === 'id' && ver().v === 'makeKeymap')) throw new ErrorPrograma(`el primer dato es el mapa de teclas con makeKeymap. Ejemplo: ${ejemplo}`, ver().linea);
+    tomar();
+    esperar('(', `después de makeKeymap va entre paréntesis el nombre de la tabla de teclas. Ejemplo: ${ejemplo}`);
+    const mapa = nombre('el nombre de la tabla de teclas');
+    esperar(')');
+    const coma = `Keypad( ) lleva 5 datos separados por comas. Ejemplo: ${ejemplo}`;
+    esperar(',', coma);
+    const pf = nombre('el arreglo con los pines de las filas');
+    esperar(',', coma);
+    const pc = nombre('el arreglo con los pines de las columnas');
+    esperar(',', coma);
+    const nf = expresion();
+    esperar(',', coma);
+    const nc = expresion();
+    esperar(')');
+    esperar(';');
+    return { clase: 'keypad', nombre: nom, mapa, pf, pc, nf, nc, linea };
+  }
+
   function declaracionDht() {
     const linea = tomar().linea; // DHT
     const nom = nombre('el nombre del sensor (por ejemplo: DHT dht(4, DHT11);)');
@@ -677,7 +720,7 @@ function crearParser(piezas) {
     tomar(); // [
     const tamano = es(']') ? null : expresion();
     esperar(']', `después del tamaño del arreglo va el corchete ]. Ejemplo: int ${nom}[3];`);
-    if (es('[')) throw new ErrorPrograma('los arreglos de dos dimensiones [ ][ ] todavía no se pueden usar en este editor.', ver().linea);
+    if (es('[')) return tablaDespuesDeNombre(tipo, nom, linea, tamano);
     let valores = null;
     if (es('=') && ver(1).t === 'texto') {
       // char clave[] = "2580";  → las letras y un 0 al final (así sabe el Arduino dónde termina el texto).
@@ -709,6 +752,50 @@ function crearParser(piezas) {
       throw new ErrorPrograma(`el arreglo constante ${nom} necesita sus valores. Ejemplo: const int ${nom}[] = {1, 2, 3};`, linea);
     }
     return { nombre: nom, arreglo: { tamano, valores }, linea };
+  }
+
+  /** Arreglo de dos dimensiones (una tabla): char teclas[4][4] = { {'1', '2', '3', 'A'}, … }; */
+  function tablaDespuesDeNombre(tipo, nom, linea, filas) {
+    tomar(); // [
+    if (es(']')) throw new ErrorPrograma(`en una tabla el segundo tamaño (el número de columnas) siempre se escribe. Ejemplo: ${nom}[4][4]`, ver().linea);
+    const columnas = expresion();
+    esperar(']', `después del número de columnas va el corchete ]. Ejemplo: ${nom}[4][4]`);
+    if (es('[')) throw new ErrorPrograma('los arreglos de tres dimensiones no se pueden usar en este editor.', ver().linea);
+    let renglones = null;
+    if (es('=')) {
+      tomar();
+      if (!es('{')) throw new ErrorPrograma(`los valores de una tabla van entre llaves, una llave por fila. Ejemplo: ${nom}[2][3] = { {1, 2, 3}, {4, 5, 6} };`, ver().linea);
+      const abre = tomar();
+      renglones = [];
+      const lista = (cierre) => {
+        const vals = [];
+        while (!es('}')) {
+          if (ver().t === 'fin' || es(';')) throw new ErrorPrograma(`falta cerrar una llave } de los valores de ${nom}.`, cierre.linea);
+          if (es('{')) throw new ErrorPrograma(`las llaves de ${nom} solo pueden tener dos niveles: { {…}, {…} }.`, ver().linea);
+          vals.push(expresion());
+          if (es(',')) { tomar(); continue; }
+          if (!es('}')) {
+            if (es(';') || ver().t === 'fin') throw new ErrorPrograma(`falta cerrar una llave } de los valores de ${nom}.`, cierre.linea);
+            throw new ErrorPrograma(`entre los valores de ${nom} va una coma.`, ver().linea);
+          }
+        }
+        tomar();
+        return vals;
+      };
+      while (!es('}')) {
+        if (ver().t === 'fin' || es(';')) throw new ErrorPrograma(`falta cerrar la llave } de los valores de ${nom}.`, abre.linea);
+        if (!es('{')) throw new ErrorPrograma(`cada fila de la tabla ${nom} va entre sus propias llaves: { {1, 2, 3}, {4, 5, 6} }`, ver().linea);
+        renglones.push(lista(tomar()));
+        if (es(',')) { tomar(); continue; }
+        if (!es('}')) throw new ErrorPrograma(es(';') || ver().t === 'fin' ? `falta cerrar la llave } de los valores de ${nom}.` : `entre las filas de ${nom} va una coma: {…}, {…}`, ver().linea);
+      }
+      tomar();
+    } else if (filas === null) {
+      throw new ErrorPrograma(`la tabla ${nom} necesita su número de filas o sus valores. Ejemplo: int ${nom}[2][3];`, linea);
+    } else if (tipo.constante) {
+      throw new ErrorPrograma(`la tabla constante ${nom} necesita sus valores.`, linea);
+    }
+    return { nombre: nom, arreglo: { tamano: filas, columnas, renglones, valores: null }, linea };
   }
 
   // ---- Instrucciones ----
@@ -987,7 +1074,15 @@ function crearParser(piezas) {
         if (es(']')) throw new ErrorPrograma(`entre los corchetes va el número de casilla. Ejemplo: ${p.v}[0]`, p.linea);
         const indice = ternario(); // (sin "=" adentro: así a[1 = 2] avisa que falta el ])
         esperar(']', `falta cerrar el corchete ] después de ${p.v}[…`);
-        if (es('[')) throw new ErrorPrograma('los arreglos de dos dimensiones [ ][ ] todavía no se pueden usar en este editor.', ver().linea);
+        if (es('[')) {
+          // Tabla de dos dimensiones: nombre[fila][columna]
+          tomar();
+          if (es(']')) throw new ErrorPrograma(`entre los corchetes va el número de columna. Ejemplo: ${p.v}[0][1]`, p.linea);
+          const indice2 = ternario();
+          esperar(']', `falta cerrar el corchete ] después de ${p.v}[…][…`);
+          if (es('[')) throw new ErrorPrograma('los arreglos de tres dimensiones no se pueden usar en este editor.', ver().linea);
+          return { clase: 'indice', nombre: p.v, indice, indice2, linea: p.linea };
+        }
         return { clase: 'indice', nombre: p.v, indice, linea: p.linea };
       }
       if (es('.')) {
@@ -1083,24 +1178,61 @@ function revisar(elementos, bibliotecas = new Set()) {
     });
   }
 
+  /** Un tamaño de arreglo: número entero fijo mayor que 0 (o una constante). */
+  function tamanoFijo(expr, v, que, ambitos) {
+    const t = tipoDe(expr, ambitos);
+    revisarTexto(expr);
+    const n = valorFijo(expr);
+    const simple = que === 'tamaño del arreglo';
+    if (n === null || t === 'float') {
+      throw new ErrorPrograma(simple
+        ? `el tamaño del arreglo ${v.nombre} debe ser un número entero fijo, o una constante (const int). Ejemplo: int ${v.nombre}[5];`
+        : `el ${que} de ${v.nombre} debe ser un número entero fijo, o una constante (const int). Ejemplo: int ${v.nombre}[4][4];`, v.linea);
+    }
+    if (n <= 0) {
+      throw new ErrorPrograma(simple
+        ? `el arreglo ${v.nombre} necesita por lo menos 1 casilla (escribiste ${n}).`
+        : `el ${que} de ${v.nombre} debe ser por lo menos 1 (escribiste ${n}).`, v.linea);
+    }
+    return n;
+  }
+
+  /** Tabla de dos dimensiones: revisa filas y columnas y la guarda "aplanada" (fila tras fila), como en la memoria. */
+  function declararTabla(d, v, ambitos) {
+    const a = v.arreglo;
+    const nc = tamanoFijo(a.columnas, v, 'número de columnas', ambitos);
+    let nf = a.tamano ? tamanoFijo(a.tamano, v, 'número de filas', ambitos) : null;
+    if (a.renglones) {
+      if (!a.renglones.length) throw new ErrorPrograma(`la tabla ${v.nombre} necesita por lo menos una fila de valores.`, v.linea);
+      if (nf === null) nf = a.renglones.length;
+      if (a.renglones.length > nf) throw new ErrorPrograma(`la tabla ${v.nombre} tiene ${nf} fila${nf === 1 ? '' : 's'}, pero le pusiste ${a.renglones.length}.`, v.linea);
+      a.renglones.forEach((r, k) => {
+        if (r.length > nc) throw new ErrorPrograma(`la fila ${k} de ${v.nombre} tiene ${r.length} valores y la tabla solo tiene ${nc} columna${nc === 1 ? '' : 's'}.`, r[0].linea);
+      });
+      // Lo que falta se llena con 0 (como en C++).
+      const cero = { clase: 'num', valor: 0, tipo: 'int', linea: v.linea };
+      a.valores = [];
+      for (let f = 0; f < nf; f++) for (let c = 0; c < nc; c++) a.valores.push(a.renglones[f]?.[c] ?? cero);
+    }
+    a.filas = nf;
+    a.numColumnas = nc;
+    return { n: nf * nc, filas: nf, columnas: nc };
+  }
+
   function declararArreglo(d, v, ambitos) {
+    const tabla = v.arreglo.columnas ? declararTabla(d, v, ambitos) : null;
     const { tamano, valores } = v.arreglo;
     let n;
-    if (tamano) {
-      const t = tipoDe(tamano, ambitos);
-      revisarTexto(tamano);
-      n = valorFijo(tamano);
-      if (n === null || t === 'float') {
-        throw new ErrorPrograma(`el tamaño del arreglo ${v.nombre} debe ser un número entero fijo, o una constante (const int). Ejemplo: int ${v.nombre}[5];`, v.linea);
-      }
-      if (n <= 0) throw new ErrorPrograma(`el arreglo ${v.nombre} necesita por lo menos 1 casilla (escribiste ${n}).`, v.linea);
+    if (tabla) n = tabla.n;
+    else if (tamano) {
+      n = tamanoFijo(tamano, v, 'tamaño del arreglo', ambitos);
     }
     if (valores) {
       valores.forEach((x) => {
         revisarTexto(x);
         if (tipoDe(x, ambitos) === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede guardar en un arreglo.', x.linea);
       });
-      if (!valores.length && !tamano) throw new ErrorPrograma(`el arreglo ${v.nombre} necesita por lo menos un valor entre las llaves.`, v.linea);
+      if (!valores.length && !tamano && !tabla) throw new ErrorPrograma(`el arreglo ${v.nombre} necesita por lo menos un valor entre las llaves.`, v.linea);
       if (tamano && valores.length > n && v.arreglo.texto !== undefined) {
         const largo = valores.length - 1;
         throw new ErrorPrograma(`el texto "${v.arreglo.texto}" tiene ${largo} letra${largo === 1 ? '' : 's'} y necesita ${largo + 1} casillas (una más para el 0 del final): ${v.nombre}[${n}] es muy chico. Escribe ${v.nombre}[] y el Arduino calcula el tamaño solo.`, v.linea);
@@ -1108,7 +1240,7 @@ function revisar(elementos, bibliotecas = new Set()) {
       if (tamano && valores.length > n) {
         throw new ErrorPrograma(`el arreglo ${v.nombre} tiene ${n} casilla${n === 1 ? '' : 's'}, pero le pusiste ${valores.length} valores.`, v.linea);
       }
-      if (!tamano) n = valores.length;
+      if (!tamano && !tabla) n = valores.length;
     }
     const bytes = n * BYTES[d.tipo];
     if (bytes > (esESP32() ? MAX_BYTES_ARREGLO_ESP32 : MAX_BYTES_ARREGLO)) {
@@ -1118,6 +1250,7 @@ function revisar(elementos, bibliotecas = new Set()) {
     }
     v.arreglo.n = n;
     const info = { tipo: d.tipo, constante: d.constante, arreglo: true, tamano: n };
+    if (tabla) { info.filas = tabla.filas; info.columnas = tabla.columnas; }
     if (d.constante && valores && d.tipo !== 'float') {
       const fijos = valores.map(valorFijo);
       if (fijos.every((f) => f !== null)) info.valoresFijos = fijos.map((f) => ajustar(f, d.tipo));
@@ -1190,13 +1323,19 @@ function revisar(elementos, bibliotecas = new Set()) {
           throw new ErrorPrograma(`no conozco el arreglo «${e.nombre}».${sugerir(e.nombre, conocidos(ambitos))}`, e.linea);
         }
         if (!v.arreglo) throw new ErrorPrograma(`${e.nombre} no es un arreglo: no lleva corchetes [ ].`, e.linea);
-        revisarTexto(e.indice);
-        const ti = tipoDe(e.indice, ambitos);
-        if (ti === 'float') throw new ErrorPrograma('el número de casilla de un arreglo debe ser entero (int), no float.', e.linea);
-        if (ti === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no sirve como número de casilla.', e.linea);
-        const f = valorFijo(e.indice);
-        if (f !== null && (f < 0 || f >= v.tamano)) {
-          throw new ErrorPrograma(`el arreglo ${e.nombre} tiene ${v.tamano} casilla${v.tamano === 1 ? '' : 's'} (de la 0 a la ${v.tamano - 1}): la casilla ${f} no existe.`, e.linea);
+        if (v.columnas && !e.indice2) throw new ErrorPrograma(`${e.nombre} es una tabla de dos dimensiones: escribe la fila y la columna, por ejemplo ${e.nombre}[0][1].`, e.linea);
+        if (!v.columnas && e.indice2) throw new ErrorPrograma(`${e.nombre} es un arreglo de una sola dimensión: lleva un solo número entre corchetes, por ejemplo ${e.nombre}[0].`, e.linea);
+        for (const [ix, lim, que] of (v.columnas ? [[e.indice, v.filas, 'fila'], [e.indice2, v.columnas, 'columna']] : [[e.indice, v.tamano, 'casilla']])) {
+          revisarTexto(ix);
+          const ti = tipoDe(ix, ambitos);
+          if (ti === 'float') throw new ErrorPrograma('el número de casilla de un arreglo debe ser entero (int), no float.', e.linea);
+          if (ti === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no sirve como número de casilla.', e.linea);
+          const f = valorFijo(ix);
+          if (f !== null && (f < 0 || f >= lim)) {
+            throw new ErrorPrograma(que === 'casilla'
+              ? `el arreglo ${e.nombre} tiene ${lim} casilla${lim === 1 ? '' : 's'} (de la 0 a la ${lim - 1}): la casilla ${f} no existe.`
+              : `la tabla ${e.nombre} tiene ${lim} ${que}s (de la 0 a la ${lim - 1}): la ${que} ${f} no existe.`, e.linea);
+          }
         }
         e.tipo = v.tipo; e.info = v;
         return e.tipo;
@@ -1301,13 +1440,13 @@ function revisar(elementos, bibliotecas = new Set()) {
             if (e.objeto.toLowerCase() === 'serial') throw new ErrorPrograma(`se escribe Serial, con S mayúscula (escribiste ${e.objeto}).`, e.linea);
             throw new ErrorPrograma(`no conozco «${e.objeto}».${sugerir(e.objeto, conocidos(ambitos))} Si es un servo, escribe arriba de setup: Servo ${e.objeto};`, e.linea);
           }
-          if (!o.servo && !o.stepper && !o.oled && !o.lcd && !o.dht) throw new ErrorPrograma(`${e.objeto} es una variable, no un objeto: solo los servos, los motores paso a paso, las pantallas, el sensor DHT y Serial llevan punto.`, e.linea);
-          const tabla = o.servo ? SERVO : o.stepper ? STEPPER : o.oled ? OLED : o.lcd ? LCD : DHT_METODOS;
+          if (!o.servo && !o.stepper && !o.oled && !o.lcd && !o.dht && !o.keypad) throw new ErrorPrograma(`${e.objeto} es una variable, no un objeto: solo los servos, los motores paso a paso, las pantallas, el sensor DHT, el teclado y Serial llevan punto.`, e.linea);
+          const tabla = o.servo ? SERVO : o.stepper ? STEPPER : o.oled ? OLED : o.lcd ? LCD : o.keypad ? KEYPAD : DHT_METODOS;
           const m = tabla[e.metodo];
           if (!m) {
             const parecido = Object.keys(tabla).find((k) => k.toLowerCase() === e.metodo.toLowerCase());
             if (parecido) throw new ErrorPrograma(`se escribe ${e.objeto}.${parecido}: las mayúsculas y minúsculas cuentan.`, e.linea);
-            const que = o.servo ? 'un servo' : o.stepper ? 'un motor paso a paso' : o.oled ? 'la pantalla' : 'el sensor DHT';
+            const que = o.servo ? 'un servo' : o.stepper ? 'un motor paso a paso' : o.oled ? 'la pantalla' : o.keypad ? 'el teclado' : 'el sensor DHT';
             if (o.lcd) throw new ErrorPrograma(`la pantalla LCD no entiende ${e.metodo} en este editor.${sugerir(e.metodo, Object.keys(tabla))} Entiende init, backlight, noBacklight, clear, home, setCursor, print, write, cursor, blink, display, noDisplay y scrollDisplayLeft/Right.`, e.linea);
             if (o.oled) throw new ErrorPrograma(`la pantalla no entiende ${e.metodo} en este editor.${sugerir(e.metodo, Object.keys(tabla))} Entiende begin, clearDisplay, display, setTextSize, setTextColor, setCursor, print, println y figuras (drawPixel, drawLine, drawRect, fillRect, drawCircle, fillCircle…).`, e.linea);
             throw new ErrorPrograma(`${que} no entiende ${e.metodo}. Entiende ${Object.keys(tabla).join(', ').replace(/, ([^,]*)$/, ' y $1')}.${sugerir(e.metodo, Object.keys(tabla))}`, e.linea);
@@ -1416,6 +1555,33 @@ function revisar(elementos, bibliotecas = new Set()) {
       e.args.forEach((a) => { const t = tipoDe(a, [globales]); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
       globales.set(e.nombre, { dht: true });
     }
+    if (e.clase === 'keypad') {
+      if (!bibliotecas.has('Keypad')) throw new ErrorPrograma('Keypad es de la biblioteca del teclado: escribe #include <Keypad.h> en la primera línea del programa.', e.linea);
+      if (globales.has(e.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${e.nombre}: usa otro nombre para el teclado.`, e.linea);
+      if (constante(e.nombre) || FUNCIONES[e.nombre] || funciones[e.nombre] || e.nombre === 'Serial') {
+        throw new ErrorPrograma(`${e.nombre} ya es un nombre de Arduino o de una función: ponle otro nombre al teclado.`, e.linea);
+      }
+      const m = globales.get(e.mapa);
+      if (!m) throw new ErrorPrograma(`no conozco la tabla «${e.mapa}»: escríbela arriba del teclado. Ejemplo: char ${e.mapa}[4][4] = { {'1', '2', '3', 'A'}, … };`, e.linea);
+      if (!m.arreglo || !m.columnas || m.tipo !== 'char') throw new ErrorPrograma(`${e.mapa} debe ser una tabla de letras de dos dimensiones: char ${e.mapa}[4][4] = { {'1', '2', '3', 'A'}, … };`, e.linea);
+      const pines = [[e.pf, 'filas'], [e.pc, 'columnas']].map(([n, que]) => {
+        const a = globales.get(n);
+        if (!a || !a.arreglo || a.columnas) throw new ErrorPrograma(`«${n}» debe ser el arreglo con los pines de las ${que}, escrito arriba. Ejemplo: byte ${n}[4] = {9, 8, 7, 6};`, e.linea);
+        return a;
+      });
+      const nums = [e.nf, e.nc].map((x) => {
+        const t = tipoDe(x, [globales]); revisarTexto(x);
+        const v = valorFijo(x);
+        if (v === null || t === 'float' || v <= 0) throw new ErrorPrograma('el número de filas y de columnas del teclado deben ser números fijos (o constantes), por ejemplo FILAS y COLUMNAS.', e.linea);
+        return v;
+      });
+      if (nums[0] !== m.filas || nums[1] !== m.columnas) {
+        throw new ErrorPrograma(`la tabla ${e.mapa} es de ${m.filas} × ${m.columnas} y al teclado le dices ${nums[0]} × ${nums[1]}: deben ser iguales.`, e.linea);
+      }
+      if (pines[0].tamano < nums[0]) throw new ErrorPrograma(`el teclado tiene ${nums[0]} filas pero ${e.pf} solo tiene ${pines[0].tamano} pines.`, e.linea);
+      if (pines[1].tamano < nums[1]) throw new ErrorPrograma(`el teclado tiene ${nums[1]} columnas pero ${e.pc} solo tiene ${pines[1].tamano} pines.`, e.linea);
+      globales.set(e.nombre, { keypad: true });
+    }
     if (e.clase === 'lcd') {
       if (!bibliotecas.has('LiquidCrystal_I2C')) throw new ErrorPrograma('LiquidCrystal_I2C es de la biblioteca de la pantalla LCD: escribe #include <LiquidCrystal_I2C.h> arriba (con Wire.h).', e.linea);
       if (globales.has(e.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${e.nombre}: usa otro nombre para la pantalla.`, e.linea);
@@ -1499,6 +1665,44 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
   const ledc = {}; // (ESP32) pin → { frecuencia, bits, duty } después de ledcAttach
   // Receptor infrarrojo (IRremote 4): pin de begin, si escucha, si falta resume() y los datos de la última señal.
   const ir = { pin: null, activo: false, pendiente: false, sinResume: 0, datos: {} };
+
+  /**
+   * Teclado (biblioteca Keypad). La simulación dice qué letra se apretó en el teclado de la práctica; con su lugar
+   * (fila y columna) y los pines donde está conectada, se busca qué letra dice la tabla del programa. Así, si el
+   * programa tiene la tabla o los pines cambiados, sale otra letra, como en el teclado real.
+   */
+  function leerTecla(e, o) {
+    const L = e.linea;
+    const s = A.sensor('teclado');
+    if (typeof s !== 'string' || !s) return 0;
+    const k = opciones.keypad;
+    if (!k) { avisarUnaVez('kp-sin', L, 'en esta práctica no hay ningún teclado conectado: getKey() no recibe teclas.'); return 0; }
+    let r = -1; let c = -1;
+    k.mapa.forEach((fila, i) => { const j = fila.indexOf(s); if (j >= 0) { r = i; c = j; } });
+    if (r < 0) return 0;
+    const pinF = k.filas[r]; const pinC = k.columnas[c];
+    const fi = o.pf.indexOf(pinF); const ci = o.pc.indexOf(pinC);
+    if (fi < 0 || ci < 0) {
+      avisarUnaVez(`kp-pin-${fi < 0 ? `f${pinF}` : `c${pinC}`}`, L, fi < 0
+        ? `apretaste ${s}: su fila está conectada al pin ${pinF}, pero ese pin no está en los pines de las filas del programa. La biblioteca no ve esa tecla.`
+        : `apretaste ${s}: su columna está conectada al pin ${pinC}, pero ese pin no está en los pines de las columnas del programa. La biblioteca no ve esa tecla.`);
+      return 0;
+    }
+    return ajustar(o.mapa.valores[fi * o.nc + ci], 'char');
+  }
+  function* llamarKeypad(e, args, o) {
+    switch (e.metodo) {
+      case 'getKey': return leerTecla(e, o);
+      case 'waitForKey':
+        // Se queda esperando (sin hacer nada más) hasta que aprieten una tecla.
+        for (;;) {
+          const t = leerTecla(e, o);
+          if (t) return t;
+          yield A.delay(1);
+        }
+      default: return 0; // setDebounceTime, setHoldTime
+    }
+  }
 
   /** IrReceiver.begin / decode / resume / start / stop, como la biblioteca IRremote 4. */
   function llamarIr(e, args) {
@@ -2111,6 +2315,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
           if (o.oled) return llamarOled(e, args, o);
           if (o.lcd) return llamarLcd(e, args, o);
           if (o.dht) return yield* llamarDht(e, args, o);
+          if (o.keypad) return yield* llamarKeypad(e, args, o);
           return o.servo ? llamarServo(e, args, o) : yield* llamarStepper(e, args, o);
         }
         if (FUNCIONES[e.nombre]) return yield* llamarNativa(e, args, e.args.map((a) => a.tipo));
@@ -2123,6 +2328,16 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
   /** Casilla de un arreglo: revisa que exista (en el Arduino real, salirse del arreglo daña otra memoria sin avisar). */
   function* casilla(e, ambitos) {
     const celda = buscar(e.nombre, ambitos);
+    if (e.indice2) {
+      const f = yield* evaluar(e.indice, ambitos);
+      const c = yield* evaluar(e.indice2, ambitos);
+      const nf = celda.valores.length / celda.columnas;
+      if (f < 0 || f >= nf || c < 0 || c >= celda.columnas) {
+        throw new ErrorPrograma(`la tabla ${e.nombre} tiene ${nf} filas y ${celda.columnas} columnas (desde la 0) y pediste ${e.nombre}[${f}][${c}]. `
+          + 'En el Arduino real no saldría ningún error: leería o cambiaría memoria que no es de la tabla y el programa haría cosas raras.', e.linea);
+      }
+      return { celda, i: f * celda.columnas + c };
+    }
     const i = yield* evaluar(e.indice, ambitos);
     if (i < 0 || i >= celda.valores.length) {
       const n = celda.valores.length;
@@ -2187,7 +2402,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         if (v.arreglo.valores) {
           for (let k = 0; k < v.arreglo.valores.length; k++) valores[k] = ajustar(yield* evaluar(v.arreglo.valores[k], ambitos), d.tipo);
         }
-        ambito.set(v.nombre, { valores, tipo: d.tipo });
+        ambito.set(v.nombre, { valores, tipo: d.tipo, columnas: v.arreglo.numColumnas || 0 });
         continue;
       }
       const valor = v.inicial ? yield* evaluar(v.inicial, ambitos) : 0;
@@ -2278,6 +2493,15 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
           globales.set(e.nombre, { lcd: true, direccion: v[0], iniciada: false });
           if (A.lcd) A.lcd.conectar(v[0], v[1], v[2]);
           if (v[1] !== 16 || v[2] !== 2) avisarUnaVez('lcd-tamano', e.linea, `la pantalla de la práctica es de 16 columnas y 2 filas: escribe LiquidCrystal_I2C ${e.nombre}(0x${v[0].toString(16).toUpperCase()}, 16, 2);`);
+        }
+        if (e.clase === 'keypad') {
+          // Como makeKeymap: el teclado guarda la tabla de letras y los pines de filas y columnas.
+          const nf = Math.trunc(yield* evaluar(e.nf, [globales]));
+          const nc = Math.trunc(yield* evaluar(e.nc, [globales]));
+          const pf = globales.get(e.pf).valores.slice(0, nf);
+          const pc = globales.get(e.pc).valores.slice(0, nc);
+          [...pf, ...pc].forEach((p) => pinValido(p, e.linea));
+          globales.set(e.nombre, { keypad: true, mapa: globales.get(e.mapa), pf, pc, nf, nc });
         }
         if (e.clase === 'dht') {
           const v = [];

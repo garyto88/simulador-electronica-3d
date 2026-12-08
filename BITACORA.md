@@ -1471,3 +1471,30 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: `node pruebas/mini-cpp.prueba.mjs`: **163 bien, 0 con falla** (3 nuevas: letras, variables y arreglos char
   con Serial; comparar letra por letra como la cerradura; 7 errores). La prueba vieja que esperaba "char todavía no" se quitó.
 - Sigue: S46b2.
+
+### 2026-12-08 14:11 (hora de Ciudad de México) — S46b2. Tablas de dos dimensiones, Keypad y editor para A21 (S46 terminado)
+
+- Habilidades: `verification-before-completion`.
+- **Tablas de dos dimensiones** en `mini-cpp.js`: `int m[2][3] = { {1, 2, 3}, {4, 5, 6} };`, `m[][2] = {…}` (las filas
+  se cuentan solas), filas incompletas se llenan con 0, `m[fila][columna]` para leer y cambiar, `sizeof` y revisión de
+  límites (con número fijo al revisar; con variable al ejecutar, explicando qué pasaría en el Arduino real). Errores:
+  más valores que columnas o filas, falta el número de columnas, valores sin las llaves de cada fila, `m[0]` en una tabla,
+  `a[0][1]` en un arreglo normal y tres dimensiones.
+- **Keypad**: `#include <Keypad.h>`, `Keypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS,
+  COLUMNAS);`, `getKey()`, `waitForKey()`, `setDebounceTime` y `setHoldTime`. La tecla se busca como lo hace el teclado
+  real: con su lugar (fila y columna) y los pines donde está conectada se lee la tabla **del programa**; así, si el alumno
+  cambia los pines o la tabla, sale otra letra (filas al revés: el 2 se lee como 0), y si un pin no está en el programa,
+  avisa que la biblioteca no ve esa tecla. Errores: falta el `#include`, sin makeKeymap, tabla que no existe o no es de
+  letras, tamaños que no coinciden con la tabla y pocos pines.
+- **Editor para A21** (26 prácticas): teclado 4x4 en "Controles" y 8 ideas (clave propia con letras, clave de 6 con
+  `sizeof(clave) - 1`, mostrar la tecla, teclas durante el delay, pines al revés, tabla cambiada, el reto del bloqueo y
+  salirse de la clave). Lista de lo que entiende el editor, menú, guía y README actualizados.
+- Una prueba vieja esperaba el error "dos dimensiones": ahora revisa "tres dimensiones".
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **169 bien, 0 con falla** (6 nuevas: tablas; 9 errores de tablas; .ino igual al
+    del editor; intérprete igual a la traducción; 6 ideas; 7 errores de Keypad).
+  - Navegador (editor a 390 y 1366 px, con `Serial.print(tecla)`): 2580# → "2580  Clave correcta: abierto"; sin errores.
+    Regresión de 46 páginas a 390 y 1366 px (92 revisiones): 0 errores de JavaScript y 0 desplazamiento horizontal
+    (solo falló la foto de Wikimedia de A6 desde este servidor).
+- **S46 terminado.**
+- Sigue: S47 (A22, módulo de relevador con bajo voltaje).

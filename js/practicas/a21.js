@@ -35,6 +35,7 @@ export function teclaNueva(estado, ahora) {
 
 export default {
   id: 'a21',
+  editable: true, // se puede programar en editor.html?p=a21
   placa: 'arduino',
   numero: 'A21',
   titulo: 'Teclado matricial 4x4: cerradura con contraseña',

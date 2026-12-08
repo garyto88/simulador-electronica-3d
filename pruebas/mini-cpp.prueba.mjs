@@ -194,7 +194,7 @@ prueba('error: corchetes a una variable normal', () => error(prog('x[0] = 1;', '
 prueba('error: casilla con float', () => error(prog('a[1.5] = 1;', '', 'int a[3];'), 'debe ser entero', 3));
 prueba('error: cambiar un arreglo constante', () => error(prog('a[0] = 1;', '', 'const int a[] = {1, 2};'), 'arreglo constante', 3));
 prueba('error: arreglo constante sin valores', () => error(prog('', '', 'const int a[3];'), 'necesita sus valores', 1));
-prueba('error: dos dimensiones', () => error(prog('', '', 'int a[2][3];'), 'dos dimensiones', 1));
+prueba('error: tres dimensiones', () => error(prog('', '', 'int a[2][3][2];'), 'tres dimensiones', 1));
 prueba('error: pasar arreglo a función', () => error('void f(int a[]) {}\nvoid setup() {}\nvoid loop() {}', 'pasar arreglos a una función', 1));
 prueba('error: corchetes vacíos al usarlo', () => error(prog('a[] = 1;', '', 'int a[3];'), 'número de casilla', 3));
 prueba('error: falta ] ', () => error(prog('a[1 = 2;', '', 'int a[3];'), 'cerrar el corchete', 3));
@@ -1619,6 +1619,112 @@ prueba('char: errores con explicación', () => {
   error(prog('  char clave[4] = "2580";', ''), 'necesita 5 casillas', 3);
   error(prog('  int numeros[] = "123";', ''), 'solo se puede guardar en un arreglo char', 3);
 });
+
+// ---------- S46b2: tablas de dos dimensiones y Keypad (A21) ----------
+prueba('tablas de dos dimensiones: valores, filas incompletas, cambiar una casilla y sizeof', () => {
+  const t = `const byte F = 2;
+char tabla[F][3] = { {'a', 'b', 'c'}, {'d', 'e'} };
+int m[][2] = { {1, 2}, {3, 4}, {5, 6} };
+void setup() {
+  Serial.begin(9600);
+  Serial.println(tabla[1][1]);
+  Serial.println((int)tabla[1][2]);
+  m[2][1] = 60;
+  int s = 0;
+  for (int i = 0; i < 3; i++) {
+    for (int j = 0; j < 2; j++) {
+      s += m[i][j];
+    }
+  }
+  Serial.println(s);
+  Serial.println(sizeof(m));
+}
+void loop() {}
+`;
+  const r = correr(t, 30);
+  igual(r.avisos, []);
+  igual(r.serie, ['e', '0', '75', '12']);
+});
+prueba('tablas: errores con explicación', () => {
+  error('int m[2][3] = { {1, 2, 3, 4}, {5} };\nvoid setup() {}\nvoid loop() {}\n', 'tiene 4 valores y la tabla solo tiene 3 columnas', 1);
+  error('int m[2][2] = { {1}, {2}, {3} };\nvoid setup() {}\nvoid loop() {}\n', 'tiene 2 filas, pero le pusiste 3', 1);
+  error('int m[2][] = { {1}, {2} };\nvoid setup() {}\nvoid loop() {}\n', 'el segundo tamaño', 1);
+  error('int m[2][2] = {1, 2, 3, 4};\nvoid setup() {}\nvoid loop() {}\n', 'cada fila de la tabla m va entre sus propias llaves', 1);
+  error('int m[2][2];\nvoid setup() { m[0] = 1; }\nvoid loop() {}\n', 'escribe la fila y la columna', 2);
+  error('int m[2][2];\nvoid setup() { m[0][2] = 1; }\nvoid loop() {}\n', 'la columna 2 no existe', 2);
+  error('int a[3];\nvoid setup() { a[0][1] = 1; }\nvoid loop() {}\n', 'una sola dimensión', 2);
+  error('int m[2][2][2];\nvoid setup() {}\nvoid loop() {}\n', 'tres dimensiones', 1);
+  error('int m[2][2];\nvoid setup() { int i = 3; m[i][0] = 1; }\nvoid loop() {}\n', 'tiene 2 filas y 2 columnas', 2);
+});
+P.a21 = await codigoDe('a21');
+{
+  const KP = await import('../js/practicas/a21.js');
+  const KEYPAD = { filas: [9, 8, 7, 6], columnas: [5, 4, 3, 2], mapa: KP.TECLAS_4X4 };
+  /** Corre un programa con el teclado; `lista` = [[ms, tecla], ...] (cada una apretada 60 ms). */
+  const conTeclado = (texto, ms, lista) => {
+    const r = prepararPrograma(texto, {});
+    const avisos = [...r.avisos]; const serie = []; const cambios = [];
+    const e = {}; let reloj = 0;
+    const ard = crearArduino({
+      programa: r.crear({ alAviso: (x) => avisos.push(x), keypad: KEYPAD }),
+      alCambiarPin: (pin, v, tipo) => cambios.push([reloj, pin, v, tipo]), alImprimir: (x) => serie.push(x),
+      leerSensor: (n) => (n === 'teclado' ? KP.teclaNueva(e, reloj) : NaN),
+    });
+    for (let t = 0; t < ms; t += 10) {
+      reloj = t;
+      for (const [cuando, tecla] of lista) {
+        if (t === cuando) e.teclado = { tecla, nombre: tecla, desde: t, hasta: null };
+        if (t === cuando + 60) e.teclado = { ...e.teclado, tecla: null, hasta: t };
+      }
+      ard.avanzar(10);
+    }
+    const ultimo = (pin) => (cambios.filter((c) => c[1] === pin && c[3] !== 'tono').pop() || [0, pin, 0])[2];
+    return { avisos, serie, verde: ultimo(11), rojo: ultimo(12) };
+  };
+  const escribir = (texto, desde = 100) => [...texto].map((t, i) => [desde + i * 200, t]);
+  prueba('A21: el código del editor es el mismo que el .ino', () => {
+    igual(P.a21.texto.trim(), ino('a21_cerradura_teclado.ino').trim());
+  });
+  prueba('A21 en el intérprete: igual que la traducción (abre, se cierra, niega, borra)', () => {
+    const r = conTeclado(P.a21.texto, 5000, escribir('2580#'));
+    igual(r.avisos, []);
+    igual(r.serie, ['Escribe la clave y presiona #', '****  Clave correcta: abierto', 'Cerrado otra vez']);
+    igual([r.verde, r.rojo], [0, 1]);
+    igual(conTeclado(P.a21.texto, 3000, escribir('25801#')).serie.slice(-1), ['*****  Clave incorrecta']);
+    igual(conTeclado(P.a21.texto, 4000, escribir('99*2580#')).serie.slice(1), ['**  (borrado)', '****  Clave correcta: abierto']);
+  });
+  prueba('A21 ideas: otra clave con letras, mostrar la tecla, pines al revés, tabla cambiada y salirse de la clave', () => {
+    igual(conTeclado(P.a21.texto.replace('"2580"', '"AB12"'), 3000, escribir('AB12#')).serie.slice(-1), ['****  Clave correcta: abierto']);
+    igual(conTeclado(P.a21.texto.replace("Serial.print('*');", 'Serial.print(tecla);'), 3000, escribir('2580#')).serie.slice(-1), ['2580  Clave correcta: abierto']);
+    // Filas al revés en el programa: la tecla 2 (fila 1, pin 9) la lee como la fila 4 → '0'.
+    const reves = conTeclado(P.a21.texto.replace("Serial.print('*');", 'Serial.println(tecla);').replace('{9, 8, 7, 6}', '{6, 7, 8, 9}'), 1000, escribir('2A'));
+    igual(reves.serie.slice(-2), ['0', 'D']);
+    igual(conTeclado(P.a21.texto.replace("Serial.print('*');", 'Serial.println(tecla);').replace("{'1', '2', '3', 'A'}", "{'1', '2', '3', '+'}"), 800, escribir('A')).serie.slice(-1), ['+']);
+    const pinFuera = conTeclado(P.a21.texto.replace('{5, 4, 3, 2}', '{5, 4, 3, 13}'), 800, escribir('A'));
+    tiene(pinFuera.avisos, 'su columna está conectada al pin 2');
+    try {
+      conTeclado(P.a21.texto.replace('posicion >= 4 || ', ''), 3000, escribir('2580123#'));
+      throw new Error('debía salirse del arreglo');
+    } catch (err) {
+      if (!(err instanceof ErrorPrograma) || !err.message.includes('el arreglo clave tiene 5 casillas')) throw err;
+    }
+  });
+  prueba('Keypad: errores con explicación', () => {
+    const base = `char teclas[4][4] = { {'1', '2', '3', 'A'}, {'4', '5', '6', 'B'}, {'7', '8', '9', 'C'}, {'*', '0', '#', 'D'} };
+byte pf[4] = {9, 8, 7, 6};
+byte pc[4] = {5, 4, 3, 2};
+`;
+    const fin = '\nvoid setup() {}\nvoid loop() {}\n';
+    error(`${base}Keypad k = Keypad(makeKeymap(teclas), pf, pc, 4, 4);${fin}`, '#include <Keypad.h>', 4);
+    const inc = '#include <Keypad.h>\n';
+    error(`${inc}${base}Keypad k = Keypad(makeKeymap(teclas), pf, pc, 4, 3);${fin}`, 'es de 4 × 4 y al teclado le dices 4 × 3', 5);
+    error(`${inc}${base}Keypad k = Keypad(teclas, pf, pc, 4, 4);${fin}`, 'makeKeymap', 5);
+    error(`${inc}${base}Keypad k = Keypad(makeKeymap(mapa), pf, pc, 4, 4);${fin}`, 'no conozco la tabla «mapa»', 5);
+    error(`${inc}int t[4][4];\nbyte pf[4] = {9, 8, 7, 6};\nbyte pc[4] = {5, 4, 3, 2};\nKeypad k = Keypad(makeKeymap(t), pf, pc, 4, 4);${fin}`, 'tabla de letras', 5);
+    error(`${inc}${base}Keypad k = Keypad(makeKeymap(teclas), pf, pc, 4, 4);\nvoid setup() { k.getkey(); }\nvoid loop() {}\n`, 'se escribe k.getKey', 6);
+    error(`${inc}${base}byte pocos[2] = {9, 8};\nKeypad k = Keypad(makeKeymap(teclas), pocos, pc, 4, 4);${fin}`, 'solo tiene 2 pines', 6);
+  });
+}
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));

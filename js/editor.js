@@ -164,9 +164,12 @@ export async function iniciarEditor(main) {
           ' y ', el('code', {}, '(char)223'), ' para escribir una letra de la tabla de la pantalla.'),
         el('li', {}, 'Letras: ', el('code', {}, "char letra = 'A';"), ' (comillas sencillas), arreglos con texto como ', el('code', {}, 'char clave[] = "2580";'),
           ' (se leen letra por letra: ', el('code', {}, 'clave[0]'), ') y ', el('code', {}, 'Serial.print(clave)'), '.'),
+        el('li', {}, 'Tablas de dos dimensiones: ', el('code', {}, "char teclas[4][4] = { {'1', '2', '3', 'A'}, … };"), ' y ', el('code', {}, 'teclas[fila][columna]'),
+          '. El teclado ', el('code', {}, '#include <Keypad.h>'), ': ', el('code', {}, 'Keypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);'),
+          ', ', el('code', {}, 'getKey()'), ' y ', el('code', {}, 'waitForKey()'), '.'),
         el('li', {}, 'El control remoto (', el('code', {}, '#include <IRremote.hpp>'), ', versión 4): ', el('code', {}, 'IrReceiver.begin(2, ENABLE_LED_FEEDBACK); IrReceiver.decode(); IrReceiver.resume();'),
           ' y ', el('code', {}, 'IrReceiver.decodedIRData.command'), ' (también address, flags y protocol), ', el('code', {}, 'Serial.println(n, HEX)'), ' y los operadores de bits ', el('code', {}, '& | ^'), '.')),
-      el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, switch, arreglos de dos dimensiones ni girar la pantalla (setRotation). '
+      el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, switch, arreglos de tres dimensiones ni girar la pantalla (setRotation). '
         + 'Este editor interpreta el programa en el navegador para que funcione en cualquier celular y sin internet; '
         + 'el Arduino de verdad lo compila con el IDE de Arduino, que es más estricto y entiende todo el lenguaje C++.')));
 
@@ -374,6 +377,7 @@ export async function iniciarEditor(main) {
           pulseIn: ultrasonico ? ultrasonico.medir : undefined,
           dht: conf.dht,
           ir: conf.ir,
+          keypad: conf.keypad,
         }),
         alCambiarPin(pin, valor, tipo) {
           pinesSim[pin] = { valor, tipo };
