@@ -1245,3 +1245,42 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     Regresión de 38 páginas a 390 y 1366 px (76 revisiones): 0 errores y 0 desplazamiento horizontal. `sw.js` regenerado.
 - Problema: no pude comprobar una foto de Wikimedia Commons del HC-SR501 (ver "Preguntas para Edgar").
 - Sigue: S43 (A18, pantalla LCD 16x2 con módulo I2C).
+
+### 2026-12-08 08:40 (hora de Ciudad de México) — S43a. Pantalla LCD 16x2 simulada y práctica A18
+
+- Habilidades: `verification-before-completion`.
+- S43 dividido en S43a (pantalla, modelo 3D y práctica) y S43b (biblioteca en el intérprete y editor).
+- `js/comun/lcd-sim.js`: pantalla 16x2 con módulo I2C que se porta como el chip HD44780 y la biblioteca
+  "LiquidCrystal I2C" 1.1.2 de Frank de Brabander (revisé su `LiquidCrystal_I2C.cpp`):
+  - memoria de 2 × 40 letras (lo que pasa de la columna 16 no se ve; después de la 40 sigue en la otra fila); las
+    letras viejas se quedan si nada las tapa;
+  - al conectar: luz prendida y cuadritos en la fila de arriba; `init()` limpia y **apaga la luz** (por eso hace falta
+    `backlight()`); con otra dirección (0x27 / 0x3F) el módulo no contesta y se queda con los cuadritos;
+  - `setCursor` igual que la biblioteca: la fila 2 no se corrige y escribe en la columna 20 de arriba (no se ve);
+  - tabla de letras A00: sin acentos ni ñ, 92 = ¥, 223 = °; un "°" del programa (UTF-8) y el fin de línea de
+    `println` salen como letras raras; `createChar`, cursor, parpadeo, `scrollDisplayLeft/Right`, `noDisplay`;
+  - perilla de contraste: muy baja no se ve nada, muy alta se ven todos los cuadritos.
+  - Letra de 5 × 7 puntos hecha a mano para el simulador (la fuente del navegador "pixeleada" se veía mal).
+- Modelo 3D `M.lcd1602I2c()`: placa verde, marco negro, pantalla azul con el dibujo del simulador y, por debajo, el
+  módulo I2C negro con su perilla azul y los pines GND, VCC, SDA y SCL hacia la izquierda.
+- Plantilla de práctica: `simulacion.lcd = { pieza, contraste, direccion(estado) }` da `A.lcd` al programa, dibuja la
+  pantalla en grande en "Simular" (con su texto como `aria-label`) y en el 3D.
+- `practicas/a18.html` con `js/practicas/a18.js`: termómetro con el LM35 de A12 (f20–f22, salida a A0) y la pantalla
+  (GND y VCC a las líneas de abajo, SDA → A4, SCL → A5, con cables hembra–macho). 7 pasos; el último explica la perilla
+  de contraste y la dirección 0x3F. Código explicado: `init`, `backlight`, `setCursor` (columna, fila desde 0),
+  `print(grados, 1)`, `(char)223` para °, y espacios al final para tapar lo que sobra. Preguntas: setCursor(0, 1),
+  por qué queda "9.5°CC", qué revisar si salen cuadritos. Reto: temperatura máxima en la fila de arriba.
+  Controles: temperatura del cuarto, apretar el sensor, perilla de contraste y "mi módulo es 0x3F".
+- Modo examen: preguntas automáticas y nuevo "Encuentra el error": SDA y SCL cambiados.
+- Verificación:
+  - `a18_pantalla_lcd_i2c.ino` y la variante del reto **compilan** (UNO, `--warnings all`; las únicas advertencias son
+    de la propia biblioteca).
+  - `node pruebas/mini-cpp.prueba.mjs`: **131 bien, 0 con falla** (7 nuevas de la pantalla y de A18: luz e init,
+    dirección equivocada, letras que sobran, más de 16 y más de 40 letras, ° y println, setCursor con fila 2 y 5,
+    corrimiento, y el programa de A18 con 24 °C → "Temp: 23.9°C" y con 9.4 °C → "Temp: 9.3°C").
+  - Navegador a 390 y 1366 px: "Termometro LM35 / Temp: 23.9°C"; al apretar el sensor 6 s sube a 32.2 °C; contraste
+    95 muestra los cuadritos; con el módulo 0x3F solo cuadritos arriba. Capturas revisadas (armado, pantalla en el 3D,
+    reto de error). Regresión de 39 páginas a 390 y 1366 px (78 revisiones): 0 errores y 0 desplazamiento horizontal.
+    `sw.js` y `GUIA_MAESTRO.md` regenerados.
+- Sigue: S43b (LiquidCrystal_I2C en el intérprete y editor para A18).
+

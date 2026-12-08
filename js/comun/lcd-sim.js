@@ -278,7 +278,7 @@ export function crearLcd(op = {}) {
         }
       }
     }
-    lienzo.setAttribute?.('aria-label', `Pantalla LCD: ${mem.texto().join(' / ') || 'apagada'}`);
+    lienzo.setAttribute?.('aria-label', m.encendida ? `Pantalla LCD: ${mem.texto().join(' / ')}` : 'Pantalla LCD apagada');
     if (op.alDibujar) op.alDibujar(lienzo);
     return true;
   }
