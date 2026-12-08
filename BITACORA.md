@@ -1081,3 +1081,41 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   desplazamiento horizontal. `sw.js` regenerado.
 - Sigue: S40d2 (pantalla OLED para A14).
 
+### 2026-12-08 03:45 (hora de Ciudad de México) — S40d2. Pantalla OLED en el editor; A14 (S40 terminado)
+
+- Habilidades: `verification-before-completion`.
+- **Intérprete:** `#include` de Wire.h, SPI.h, Adafruit_GFX.h y Adafruit_SSD1306.h; `Adafruit_SSD1306 pantalla(128, 64,
+  &Wire, -1);` (también con `#define` para el tamaño); `F("texto")`; constantes `SSD1306_WHITE`, `SSD1306_BLACK`,
+  `SSD1306_INVERSE`, `WHITE`, `BLACK` y `SSD1306_SWITCHCAPVCC` (solo con la biblioteca incluida); y los métodos `begin`,
+  `clearDisplay`, `display`, `setTextSize`, `setTextColor` (con fondo), `setCursor`, `print`/`println` (números como
+  Serial: `print(23.456, 1)` → 23.5), `drawPixel`, `drawLine`, `drawRect`, `fillRect`, `drawRoundRect`, `fillRoundRect`,
+  `drawCircle`, `fillCircle`, `drawTriangle`, `fillTriangle`, `fillScreen`, `invertDisplay`, `setTextWrap`, `dim`,
+  `width`, `height`, `getCursorX/Y`, y `Wire.begin()`. Como la biblioteca real (revisé Adafruit_SSD1306 2.5.18): se
+  dibuja en la memoria y solo se ve con `display()`; **`begin` sin dirección usa 0x3D** en pantallas de 128 × 64 (la
+  de la práctica es 0x3C).
+  - Avisos: dibujar antes de `begin`, dirección distinta de 0x3C (la pantalla se queda apagada), begin sin dirección y
+    pantalla en una práctica que no la tiene. Errores con su línea: falta el include, tamaño distinto de 128 × 64,
+    `Wire` sin `&`, figuras sin el color (en el IDE también es error), métodos mal escritos (`setcursor`), `F(23)`,
+    texto donde va un número, la pantalla como número, constantes sin la biblioteca y `Wire.write`.
+- **Pantalla simulada** (`js/comun/oled-sim.js`): agregué las figuras de arriba, colores blanco/negro/inverso,
+  `setTextColor(color, fondo)`, `invertDisplay` (se ve al momento, sin display, como la real), `setTextWrap` y la
+  posición del cursor. Las llamadas que ya usaba la práctica A14 no cambian (misma imagen: 1474 pixeles prendidos en la
+  práctica y en el editor).
+- **Editor para A14**: pantalla en grande en "Así se ve" (y en el 3D), deslizador de humedad y 8 ideas (nombre de la
+  planta, letra tamaño 4, letras negras sobre blanco, carita con `drawCircle` y `drawPixel`, alerta con
+  `invertDisplay`, borrar `clearDisplay`, borrar `display` y la dirección 0x3D). Con esto **las 16 prácticas de Arduino
+  se pueden programar en el editor** (menú, Guía para el maestro y README actualizados).
+- **Arreglo:** en el celular, una idea con código largo (`pantalla.fillRect(0, 42, 128, 11, SSD1306_WHITE);`) hacía que
+  la página se moviera de lado 49 px; ahora el código de las ideas se parte (`overflow-wrap: anywhere`).
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **100 bien, 0 con falla** (7 pruebas nuevas con una pantalla de prueba que
+    guarda las órdenes: A14 original con tierra seca y húmeda, sin display, sin begin, 0x3D, begin sin dirección,
+    números y F(), colores y figuras, práctica sin pantalla, 11 errores y un programa con `Wire.begin()` y `#define`).
+  - arduino-cli con Adafruit SSD1306 2.5.18: compilan la A14 con todas las ideas juntas y un programa con todas las
+    instrucciones nuevas; el intérprete los acepta sin avisos.
+  - Navegador a 390 y 1366 px: la pantalla se prende al ejecutar (1474 pixeles), cambia con la humedad, se apaga al
+    reiniciar; con las ideas se ven la carita, el número grande y el mensaje en negro sobre blanco (revisé la captura).
+    Regresión de 40 páginas a 390 y 1366 px (80 revisiones): 0 errores y 0 desplazamiento horizontal. `sw.js`
+    regenerado.
+- **S40 terminado.** Sigue: S41 (editor en las prácticas de ESP32 que no usan WiFi ni Bluetooth: E1–E4 y E8).
+

@@ -77,14 +77,14 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, código explicado línea por línea, simulación, preguntas y reto) y su `.ino` en `codigos/`. Agregar cada práctica nueva al menú, al contador de avance y al modo examen.
 
 ### Editor de código en más prácticas
-- [ ] **S40. Editor de código en A6–A16** (las que el intérprete pueda simular; documentar en la bitácora las que no y por qué).
+- [x] **S40. Editor de código en A6–A16** (las que el intérprete pueda simular; documentar en la bitácora las que no y por qué).
   - [x] **S40a.** Editor en las que el intérprete ya entiende: A6 (LDR), A9 (LED RGB), A10 (mini piano), A11 (motor),
     A12 (LM35) y A15 (FSR), con sus controles, ideas para probar y textos propios de pines.
   - [x] **S40b.** Agregar `pulseIn` al intérprete y llevar el editor a A8 (ultrasónico) y A16 (alarma de estacionamiento).
   - [x] **S40c.** Agregar la biblioteca Servo al intérprete (`#include <Servo.h>`, `Servo s; s.attach(9); s.write(90);`) y llevar el editor a A7.
-  - [ ] **S40d.** A13 (Stepper) y A14 (OLED): decidir si el intérprete puede imitar esas bibliotecas; hacerlo o documentar por qué no.
+  - [x] **S40d.** A13 (Stepper) y A14 (OLED): decidir si el intérprete puede imitar esas bibliotecas; hacerlo o documentar por qué no.
     - [x] **S40d1.** Biblioteca Stepper en el intérprete y editor para A13.
-    - [ ] **S40d2.** Pantalla OLED (Wire, Adafruit_GFX y Adafruit_SSD1306) en el intérprete y editor para A14, o documentar por qué no.
+    - [x] **S40d2.** Pantalla OLED (Wire, Adafruit_GFX y Adafruit_SSD1306) en el intérprete y editor para A14, o documentar por qué no.
 - [ ] **S41. Editor de código en las prácticas de ESP32** que se puedan simular sin WiFi ni Bluetooth (E1–E4, E8).
 
 ### Más prácticas con Arduino
