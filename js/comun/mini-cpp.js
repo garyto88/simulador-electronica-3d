@@ -1,0 +1,1080 @@
+// ==========================================================
+// Mini intérprete de una parte del lenguaje de Arduino (C++).
+// Lo usa el editor de código (editor.html): el alumno escribe su
+// programa y aquí se revisa y se ejecuta en el navegador, sin
+// compilarlo (para compilar de verdad haría falta un servidor).
+//
+//   const r = prepararPrograma(texto);       // lanza ErrorPrograma si hay un error
+//   r.avisos                                  // [{ linea, mensaje }] cosas raras pero válidas
+//   const programa = r.crear({ alAviso });    // { *setup(A), *loop(A) } para crearArduino()
+//
+// Entiende: variables (int, long, unsigned, byte, bool, float…, también const),
+// #define, funciones propias con parámetros y return, if/else, for, while,
+// do-while, break/continue, operadores + - * / % == != < > <= >= && || ! ?: ++ --
+// += -= *= /= %=, y las funciones de Arduino: pinMode, digitalWrite, digitalRead,
+// analogWrite, analogRead, delay, delayMicroseconds, millis, micros, map, constrain,
+// min, max, abs, random, randomSeed, tone, noTone y Serial.begin/print/println.
+//
+// Los números se comportan como en el Arduino UNO: int es de 16 bits
+// (de −32768 a 32767), long de 32 bits, la división entre enteros
+// quita los decimales y float imprime 2 decimales.
+// ==========================================================
+
+export class ErrorPrograma extends Error {
+  constructor(mensaje, linea) {
+    super(linea ? `Línea ${linea}: ${mensaje}` : mensaje);
+    this.linea = linea || 0;
+    this.texto = mensaje;
+  }
+}
+
+// ---------- Tipos de dato ----------
+const TIPOS = {
+  bool: { bits: 1 },
+  byte: { bits: 8, sinSigno: true },
+  int: { bits: 16 },
+  uint: { bits: 16, sinSigno: true },
+  long: { bits: 32 },
+  ulong: { bits: 32, sinSigno: true },
+  float: { flotante: true },
+};
+/** Palabras con que se escribe cada tipo. */
+const PALABRAS_TIPO = {
+  void: 'void', int: 'int', short: 'int', long: 'long', float: 'float', double: 'float',
+  bool: 'bool', boolean: 'bool', byte: 'byte', word: 'uint',
+  uint8_t: 'byte', int16_t: 'int', uint16_t: 'uint', int32_t: 'long', uint32_t: 'ulong',
+};
+const NOMBRE_TIPO = { int: 'int', uint: 'unsigned int', long: 'long', ulong: 'unsigned long', float: 'float', bool: 'bool', byte: 'byte', void: 'void' };
+const MODIFICADORES = new Set(['const', 'static', 'volatile', 'unsigned', 'signed']);
+const NO_SOPORTADO = {
+  String: 'String (texto) todavía no se puede usar en este editor. Para mostrar texto usa Serial.print("...").',
+  char: 'char todavía no se puede usar en este editor.',
+  switch: 'switch todavía no se puede usar en este editor: usa if y else if.',
+  goto: 'goto no se puede usar.',
+  class: 'class no se puede usar en este editor.',
+  struct: 'struct no se puede usar en este editor.',
+};
+
+function ajustar(v, tipo) {
+  const t = TIPOS[tipo];
+  if (!t) return v;
+  if (t.flotante) return Math.fround(v);
+  if (t.bits === 1) return v ? 1 : 0;
+  if (!Number.isFinite(v)) return 0;
+  v = Math.trunc(v);
+  const m = 2 ** t.bits;
+  v = ((v % m) + m) % m;
+  if (!t.sinSigno && v >= m / 2) v -= m;
+  return v;
+}
+/** byte y bool se vuelven int al hacer cuentas (como en C++). */
+const promover = (t) => (t === 'bool' || t === 'byte' ? 'int' : t);
+function tipoComun(a, b) {
+  if (a === 'float' || b === 'float') return 'float';
+  a = promover(a); b = promover(b);
+  if (a === 'ulong' || b === 'ulong') return 'ulong';
+  if (a === 'long' || b === 'long') return 'long';
+  if (a === 'uint' || b === 'uint') return 'uint';
+  return 'int';
+}
+
+// ---------- Constantes y funciones de Arduino ----------
+const CONSTANTES = {
+  HIGH: ['int', 1], LOW: ['int', 0], INPUT: ['int', 0], OUTPUT: ['int', 1], INPUT_PULLUP: ['int', 2],
+  LED_BUILTIN: ['int', 13], true: ['bool', 1], false: ['bool', 0],
+  A0: ['int', 14], A1: ['int', 15], A2: ['int', 16], A3: ['int', 17], A4: ['int', 18], A5: ['int', 19],
+  DEC: ['int', 10],
+};
+const MODOS = { 0: 'INPUT', 1: 'OUTPUT', 2: 'INPUT_PULLUP' };
+const PINES_PWM = new Set([3, 5, 6, 9, 10, 11]);
+
+// [mínimo de datos, máximo, tipo que regresa, ayuda]
+const FUNCIONES = {
+  pinMode: [2, 2, 'void', 'pinMode necesita 2 datos: el pin y el modo (OUTPUT, INPUT o INPUT_PULLUP). Ejemplo: pinMode(13, OUTPUT);'],
+  digitalWrite: [2, 2, 'void', 'digitalWrite necesita 2 datos: el pin y HIGH o LOW. Ejemplo: digitalWrite(13, HIGH);'],
+  digitalRead: [1, 1, 'int', 'digitalRead necesita 1 dato: el pin. Ejemplo: digitalRead(2)'],
+  analogWrite: [2, 2, 'void', 'analogWrite necesita 2 datos: el pin (con ~) y un valor de 0 a 255. Ejemplo: analogWrite(9, 128);'],
+  analogRead: [1, 1, 'int', 'analogRead necesita 1 dato: el pin analógico. Ejemplo: analogRead(A0)'],
+  delay: [1, 1, 'void', 'delay necesita 1 dato: los milisegundos que espera. Ejemplo: delay(1000);'],
+  delayMicroseconds: [1, 1, 'void', 'delayMicroseconds necesita 1 dato: los microsegundos.'],
+  millis: [0, 0, 'ulong', 'millis() no lleva datos dentro de los paréntesis.'],
+  micros: [0, 0, 'ulong', 'micros() no lleva datos dentro de los paréntesis.'],
+  map: [5, 5, 'long', 'map necesita 5 datos: valor, desdeMín, desdeMáx, haciaMín, haciaMáx.'],
+  constrain: [3, 3, null, 'constrain necesita 3 datos: valor, mínimo y máximo.'],
+  min: [2, 2, null, 'min necesita 2 datos.'],
+  max: [2, 2, null, 'max necesita 2 datos.'],
+  abs: [1, 1, null, 'abs necesita 1 dato.'],
+  random: [1, 2, 'long', 'random necesita 1 dato (máximo) o 2 (mínimo y máximo).'],
+  randomSeed: [1, 1, 'void', 'randomSeed necesita 1 dato.'],
+  tone: [2, 3, 'void', 'tone necesita 2 o 3 datos: el pin, la frecuencia en Hz y (si quieres) la duración en ms.'],
+  noTone: [1, 1, 'void', 'noTone necesita 1 dato: el pin.'],
+};
+const SERIAL = {
+  begin: [1, 1, 'void', 'Serial.begin necesita 1 dato: la velocidad. Ejemplo: Serial.begin(9600);'],
+  print: [1, 2, 'void', 'Serial.print necesita 1 dato: lo que quieres mostrar.'],
+  println: [0, 2, 'void', 'Serial.println lleva 1 dato (o ninguno, para dejar un renglón vacío).'],
+};
+
+// ---------- 1. Separar el texto en piezas (tokens) ----------
+const SIMBOLOS = ['<<=', '>>=', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '%=', '::', '->',
+  '+', '-', '*', '/', '%', '=', '<', '>', '!', '(', ')', '{', '}', '[', ']', ';', ',', '.', '?', ':', '&', '|', '^', '~'];
+const SIMBOLOS_NO = { '&': '&', '|': '|', '^': '^', '~': '~', '[': '[ ] (arreglos)', ']': '[ ] (arreglos)', '::': '::', '->': '->', '<<=': '<<=', '>>=': '>>=' };
+
+function separar(texto) {
+  const piezas = [];
+  const defines = {};
+  let i = 0;
+  let linea = 1;
+  const n = texto.length;
+  while (i < n) {
+    const c = texto[i];
+    if (c === '\n') { linea++; i++; continue; }
+    if (/\s/.test(c)) { i++; continue; }
+    if (texto.startsWith('//', i)) { while (i < n && texto[i] !== '\n') i++; continue; }
+    if (texto.startsWith('/*', i)) {
+      const fin = texto.indexOf('*/', i + 2);
+      if (fin < 0) throw new ErrorPrograma('un comentario /* no se cerró con */.', linea);
+      for (let k = i; k < fin; k++) if (texto[k] === '\n') linea++;
+      i = fin + 2; continue;
+    }
+    if (c === '#') {
+      let fin = texto.indexOf('\n', i); if (fin < 0) fin = n;
+      const dir = texto.slice(i, fin).replace(/\/\/.*$/, '').trim();
+      const m = /^#\s*(\w+)\s*(.*)$/.exec(dir);
+      if (m && m[1] === 'include') {
+        if (!/^<Arduino\.h>$/.test(m[2].trim())) {
+          throw new ErrorPrograma(`este editor todavía no puede usar bibliotecas (${dir}). Quita esa línea.`, linea);
+        }
+      } else if (m && m[1] === 'define') {
+        const d = /^([A-Za-z_]\w*)\s+(.+)$/.exec(m[2]);
+        if (!d) throw new ErrorPrograma('#define necesita un nombre y un valor. Ejemplo: #define PIN_LED 13', linea);
+        const sub = separar(d[2]).piezas.filter((p) => p.t !== 'fin');
+        sub.forEach((p) => { p.linea = linea; });
+        defines[d[1]] = sub;
+      } else {
+        throw new ErrorPrograma(`no entiendo la instrucción ${dir.split(/\s/)[0]}.`, linea);
+      }
+      i = fin; continue;
+    }
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(texto[i + 1] || ''))) {
+      const m = /^(0[xX][0-9a-fA-F]+|0[bB][01]+|\d*\.\d+(?:[eE][+-]?\d+)?|\d+\.?(?:[eE][+-]?\d+)?)([uUlLfF]*)/.exec(texto.slice(i));
+      let v; let flot = false;
+      const cuerpo = m[1];
+      if (/^0[xX]/.test(cuerpo)) v = parseInt(cuerpo.slice(2), 16);
+      else if (/^0[bB]/.test(cuerpo)) v = parseInt(cuerpo.slice(2), 2);
+      else { v = Number(cuerpo); flot = /[.eE]/.test(cuerpo) || /[fF]/.test(m[2]); }
+      piezas.push({ t: 'num', v, flot, sufijo: m[2].toUpperCase(), linea, texto: m[0] });
+      i += m[0].length; continue;
+    }
+    if (/[A-Za-z_]/.test(c)) {
+      const m = /^[A-Za-z_]\w*/.exec(texto.slice(i));
+      piezas.push({ t: 'id', v: m[0], linea });
+      i += m[0].length; continue;
+    }
+    if (c === '"') {
+      let j = i + 1; let s = '';
+      while (j < n && texto[j] !== '"') {
+        if (texto[j] === '\n') throw new ErrorPrograma('el texto entre comillas no se cerró: falta la comilla " del final.', linea);
+        if (texto[j] === '\\') {
+          const e = texto[j + 1];
+          s += e === 'n' ? '\n' : e === 't' ? '\t' : e;
+          j += 2; continue;
+        }
+        s += texto[j++];
+      }
+      if (j >= n) throw new ErrorPrograma('el texto entre comillas no se cerró: falta la comilla " del final.', linea);
+      piezas.push({ t: 'texto', v: s, linea });
+      i = j + 1; continue;
+    }
+    if (c === '\'') throw new ErrorPrograma('las comillas sencillas \' \' (char) todavía no se pueden usar: usa comillas dobles " ".', linea);
+    if (c === '“' || c === '”') throw new ErrorPrograma('esas comillas “ ” son de procesador de texto: usa comillas normales " ".', linea);
+    const s = SIMBOLOS.find((x) => texto.startsWith(x, i));
+    if (!s) throw new ErrorPrograma(`no entiendo el símbolo «${c}».`, linea);
+    piezas.push({ t: 'op', v: s, linea });
+    i += s.length;
+  }
+  piezas.push({ t: 'fin', v: '', linea });
+  return { piezas, defines };
+}
+
+function expandirDefines(piezas, defines) {
+  const salida = [];
+  const expandir = (p, profundidad) => {
+    if (p.t === 'id' && defines[p.v] && profundidad < 10) {
+      defines[p.v].forEach((q) => expandir({ ...q, linea: p.linea }, profundidad + 1));
+    } else salida.push(p);
+  };
+  piezas.forEach((p) => expandir(p, 0));
+  return salida;
+}
+
+// ---------- Sugerencias para nombres mal escritos ----------
+function distancia(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      // Dos letras volteadas (dealy → delay) cuentan como un solo error.
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+function sugerir(nombre, conocidos) {
+  const bajo = nombre.toLowerCase();
+  const igual = conocidos.find((k) => k.toLowerCase() === bajo);
+  if (igual) return ` ¿Quisiste decir ${igual}? Las mayúsculas y minúsculas cuentan.`;
+  if (nombre.length <= 3) return '';
+  const unicos = [...new Set(conocidos)];
+  const dist = unicos.map((k) => [k, distancia(bajo, k.toLowerCase())]);
+  const dm = Math.min(...dist.map((x) => x[1]));
+  if (dm > Math.max(1, Math.floor(nombre.length / 4))) return '';
+  const mejores = dist.filter((x) => x[1] === dm).map((x) => x[0]).slice(0, 2);
+  return ` ¿Quisiste decir ${mejores.join(' o ')}?`;
+}
+
+// ---------- 2. Armar el árbol del programa (parser) ----------
+function crearParser(piezas) {
+  let pos = 0;
+  const ver = (k = 0) => piezas[Math.min(pos + k, piezas.length - 1)];
+  const anterior = () => piezas[Math.max(0, pos - 1)];
+  const es = (v, k = 0) => { const p = ver(k); return (p.t === 'op' || p.t === 'id') && p.v === v; };
+  const tomar = () => piezas[pos++];
+  const describir = (p) => (p.t === 'fin' ? 'el final del programa' : p.t === 'texto' ? `"${p.v}"` : `«${p.texto || p.v}»`);
+
+  function esperar(v, mensaje) {
+    if (es(v)) return tomar();
+    const p = ver();
+    if (v === ';') throw new ErrorPrograma('falta un punto y coma (;) al final de la instrucción.', anterior().linea);
+    if (v === ')') throw new ErrorPrograma(`falta cerrar un paréntesis ) antes de ${describir(p)}.`, p.t === 'fin' ? anterior().linea : p.linea);
+    throw new ErrorPrograma(mensaje || `esperaba «${v}» y encontré ${describir(p)}.`, p.t === 'fin' ? anterior().linea : p.linea);
+  }
+  function nombre(queEs) {
+    const p = ver();
+    if (p.t !== 'id') throw new ErrorPrograma(`esperaba ${queEs} y encontré ${describir(p)}.`, p.linea);
+    if (PALABRAS_TIPO[p.v] || MODIFICADORES.has(p.v) || ['if', 'else', 'for', 'while', 'do', 'return'].includes(p.v)) {
+      throw new ErrorPrograma(`«${p.v}» es una palabra reservada de C++ y no se puede usar como nombre.`, p.linea);
+    }
+    return tomar().v;
+  }
+
+  /** ¿Empieza aquí un tipo de dato? (con const, unsigned, etc.) */
+  function empiezaTipo() {
+    const p = ver();
+    return p.t === 'id' && (PALABRAS_TIPO[p.v] !== undefined || MODIFICADORES.has(p.v));
+  }
+  function leerTipo() {
+    let constante = false; let sinSigno = null; let base = null;
+    const linea = ver().linea;
+    for (;;) {
+      const p = ver();
+      if (p.t !== 'id') break;
+      if (p.v === 'const') { constante = true; tomar(); continue; }
+      if (p.v === 'static' || p.v === 'volatile') { tomar(); continue; }
+      if (p.v === 'unsigned') { sinSigno = true; tomar(); continue; }
+      if (p.v === 'signed') { sinSigno = false; tomar(); continue; }
+      if (PALABRAS_TIPO[p.v] !== undefined && base === null) {
+        base = PALABRAS_TIPO[p.v]; tomar();
+        if (base === 'long' && es('long')) tomar(); // long long → long (suficiente aquí)
+        if (base === 'long' && es('int')) tomar();
+        continue;
+      }
+      break;
+    }
+    if (base === null) {
+      if (sinSigno !== null) base = 'int';
+      else throw new ErrorPrograma(`esperaba un tipo de dato (int, long, float…) y encontré ${describir(ver())}.`, linea);
+    }
+    if (sinSigno) {
+      if (base === 'int') base = 'uint';
+      else if (base === 'long') base = 'ulong';
+      else if (base !== 'byte') throw new ErrorPrograma(`unsigned no se puede usar con ${base}.`, linea);
+    }
+    return { tipo: base, constante };
+  }
+
+  function revisarNoSoportado() {
+    const p = ver();
+    if (p.t === 'id' && NO_SOPORTADO[p.v]) throw new ErrorPrograma(NO_SOPORTADO[p.v], p.linea);
+  }
+
+  // ---- Programa completo ----
+  function programa() {
+    const elementos = [];
+    while (ver().t !== 'fin') {
+      revisarNoSoportado();
+      const p = ver();
+      if (p.t === 'op' && p.v === '{') {
+        const ant = anterior();
+        if (ant && ant.v === ';' && elementos.length && elementos[elementos.length - 1].clase === 'prototipo') {
+          throw new ErrorPrograma(`sobra el punto y coma (;) después de ${elementos[elementos.length - 1].nombre}().`, ant.linea);
+        }
+        throw new ErrorPrograma('esta llave { está fuera de cualquier función.', p.linea);
+      }
+      if (p.t === 'op' && p.v === '}') throw new ErrorPrograma('sobra esta llave }: no hay ninguna { abierta.', p.linea);
+      if (!empiezaTipo()) {
+        if (p.t === 'id' && ver(1).t === 'id') {
+          const s = sugerir(p.v, Object.keys(PALABRAS_TIPO));
+          throw new ErrorPrograma(`no conozco el tipo «${p.v}».${s}`, p.linea);
+        }
+        if (p.t === 'id') {
+          throw new ErrorPrograma('las instrucciones van dentro de una función, entre las llaves de void setup() { } o void loop() { }.', p.linea);
+        }
+        throw new ErrorPrograma(`no entiendo ${describir(p)} aquí.`, p.linea);
+      }
+      const linea = p.linea;
+      const tipo = leerTipo();
+      revisarNoSoportado();
+      const nom = nombre('un nombre');
+      if (es('(')) {
+        tomar();
+        const parametros = [];
+        if (es('void') && ver(1).v === ')') tomar();
+        while (!es(')')) {
+          if (ver().t === 'fin') esperar(')');
+          const lp = ver().linea;
+          if (!empiezaTipo()) throw new ErrorPrograma(`cada dato de la función necesita su tipo. Ejemplo: void ${nom}(int tiempo)`, lp);
+          const tp = leerTipo();
+          parametros.push({ tipo: tp.tipo, nombre: nombre('el nombre del dato'), linea: lp });
+          if (!es(')')) esperar(',', `entre los datos de ${nom} va una coma.`);
+        }
+        tomar();
+        if (es(';')) { tomar(); elementos.push({ clase: 'prototipo', nombre: nom, tipo: tipo.tipo, parametros, linea }); continue; }
+        if (!es('{')) esperar('{', `después de ${nom}( ) va una llave { para empezar sus instrucciones.`);
+        elementos.push({ clase: 'funcion', nombre: nom, tipo: tipo.tipo, parametros, cuerpo: bloque(), linea });
+      } else {
+        elementos.push(declaracionDespuesDeNombre(tipo, nom, linea));
+      }
+    }
+    return elementos;
+  }
+
+  function declaracionDespuesDeNombre(tipo, primerNombre, linea) {
+    if (tipo.tipo === 'void') throw new ErrorPrograma('una variable no puede ser void: usa int, long, float…', linea);
+    const vars = [];
+    let nom = primerNombre;
+    for (;;) {
+      if (es('[')) throw new ErrorPrograma('los arreglos [ ] todavía no se pueden usar en este editor.', ver().linea);
+      let inicial = null;
+      if (es('=')) { tomar(); inicial = expresion(); }
+      else if (tipo.constante) throw new ErrorPrograma(`la constante ${nom} necesita un valor. Ejemplo: const int ${nom} = 13;`, linea);
+      vars.push({ nombre: nom, inicial, linea });
+      if (es(',')) { tomar(); nom = nombre('el nombre de la variable'); continue; }
+      break;
+    }
+    esperar(';');
+    return { clase: 'declaracion', tipo: tipo.tipo, constante: tipo.constante, vars, linea };
+  }
+
+  // ---- Instrucciones ----
+  function bloque() {
+    const abre = esperar('{');
+    const instr = [];
+    while (!es('}')) {
+      if (ver().t === 'fin') throw new ErrorPrograma('falta cerrar una llave }: cada { necesita su } (revisa desde esta línea).', abre.linea);
+      instr.push(instruccion());
+    }
+    tomar();
+    return { clase: 'bloque', instr, linea: abre.linea };
+  }
+
+  function instruccion() {
+    revisarNoSoportado();
+    const p = ver();
+    const linea = p.linea;
+    if (es('{')) return bloque();
+    if (es(';')) { tomar(); return { clase: 'vacia', linea }; }
+    if (p.t === 'id') {
+      switch (p.v) {
+        case 'if': {
+          tomar(); esperar('(', 'después de if va un paréntesis (. Ejemplo: if (x > 5) { }');
+          const cond = expresion(); esperar(')');
+          const avisoVacio = es(';') ? ver().linea : 0;
+          const si = instruccion();
+          let sino = null;
+          if (es('else')) { tomar(); sino = instruccion(); }
+          return { clase: 'if', cond, si, sino, linea, avisoVacio };
+        }
+        case 'while': {
+          tomar(); esperar('(', 'después de while va un paréntesis (.');
+          const cond = expresion(); esperar(')');
+          const avisoVacio = es(';') ? ver().linea : 0;
+          return { clase: 'while', cond, cuerpo: instruccion(), linea, avisoVacio };
+        }
+        case 'do': {
+          tomar(); const cuerpo = instruccion();
+          if (!es('while')) throw new ErrorPrograma('después del bloque de do va while (condición);', ver().linea);
+          tomar(); esperar('('); const cond = expresion(); esperar(')'); esperar(';');
+          return { clase: 'dowhile', cond, cuerpo, linea };
+        }
+        case 'for': {
+          tomar(); esperar('(', 'después de for va un paréntesis (. Ejemplo: for (int i = 0; i < 5; i++) { }');
+          let inicio = null;
+          if (es(';')) tomar();
+          else if (empiezaTipo()) { const t = leerTipo(); inicio = declaracionDespuesDeNombre(t, nombre('el nombre de la variable'), ver().linea); }
+          else { inicio = { clase: 'expr', expr: expresion(), linea }; esperar(';', 'en for van dos punto y coma: for (inicio; condición; cambio)'); }
+          const cond = es(';') ? null : expresion();
+          esperar(';', 'en for van dos punto y coma: for (inicio; condición; cambio)');
+          const paso = es(')') ? null : expresion();
+          esperar(')');
+          const avisoVacio = es(';') ? ver().linea : 0;
+          return { clase: 'for', inicio, cond, paso, cuerpo: instruccion(), linea, avisoVacio };
+        }
+        case 'return': {
+          tomar();
+          const valor = es(';') ? null : expresion();
+          esperar(';');
+          return { clase: 'return', valor, linea };
+        }
+        case 'break': tomar(); esperar(';'); return { clase: 'break', linea };
+        case 'continue': tomar(); esperar(';'); return { clase: 'continue', linea };
+        case 'else': throw new ErrorPrograma('este else no tiene su if (revisa que no sobre un ; o una } antes).', linea);
+        default:
+      }
+      if (empiezaTipo()) {
+        // ¿Empieza aquí otra función? Entonces a la de arriba le falta su llave }.
+        const guardado = pos;
+        try {
+          leerTipo();
+          if (ver().t === 'id') { tomar(); if (es('(')) throw new ErrorPrograma('aquí empieza otra función, pero la de arriba no se cerró: falta una llave } antes de esta línea.', linea); }
+        } catch (e) {
+          if (e.texto && e.texto.startsWith('aquí empieza otra función')) throw e;
+        }
+        pos = guardado;
+        const t = leerTipo();
+        revisarNoSoportado();
+        return declaracionDespuesDeNombre(t, nombre('el nombre de la variable'), linea);
+      }
+      if (ver(1).t === 'id' && !CONSTANTES[p.v]) {
+        const s = sugerir(p.v, Object.keys(PALABRAS_TIPO));
+        if (s) throw new ErrorPrograma(`no conozco el tipo «${p.v}».${s}`, linea);
+        throw new ErrorPrograma(`falta algo entre «${p.v}» y «${ver(1).v}» (¿un punto y coma, un operador o un paréntesis?).`, linea);
+      }
+    }
+    const expr = expresion();
+    esperar(';');
+    return { clase: 'expr', expr, linea };
+  }
+
+  // ---- Expresiones (de menor a mayor prioridad) ----
+  const ASIGNACION = new Set(['=', '+=', '-=', '*=', '/=', '%=']);
+  function expresion() {
+    const izq = ternario();
+    if (ver().t === 'op' && ASIGNACION.has(ver().v)) {
+      const op = tomar();
+      if (izq.clase !== 'var') throw new ErrorPrograma(`a la izquierda de ${op.v} debe ir el nombre de una variable.`, op.linea);
+      return { clase: 'asignar', op: op.v, destino: izq, valor: expresion(), linea: op.linea };
+    }
+    return izq;
+  }
+  function ternario() {
+    const cond = binario(0);
+    if (es('?')) {
+      const linea = tomar().linea;
+      const si = expresion(); esperar(':', 'en la forma condición ? a : b falta los dos puntos (:).');
+      return { clase: 'ternario', cond, si, sino: ternario(), linea };
+    }
+    return cond;
+  }
+  const NIVELES = [['||'], ['&&'], ['==', '!='], ['<', '>', '<=', '>='], ['+', '-'], ['*', '/', '%']];
+  function binario(nivel) {
+    if (nivel >= NIVELES.length) return unario();
+    let izq = binario(nivel + 1);
+    while (ver().t === 'op' && NIVELES[nivel].includes(ver().v)) {
+      const op = tomar();
+      izq = { clase: 'binario', op: op.v, izq, der: binario(nivel + 1), linea: op.linea };
+    }
+    const p = ver();
+    if (p.t === 'op' && SIMBOLOS_NO[p.v] && nivel === 0) {
+      throw new ErrorPrograma(`el símbolo ${SIMBOLOS_NO[p.v]} todavía no se puede usar en este editor.`, p.linea);
+    }
+    return izq;
+  }
+  function unario() {
+    const p = ver();
+    if (p.t === 'op' && ['!', '-', '+'].includes(p.v)) { tomar(); return { clase: 'unario', op: p.v, valor: unario(), linea: p.linea }; }
+    if (p.t === 'op' && (p.v === '++' || p.v === '--')) {
+      tomar(); const v = unario();
+      if (v.clase !== 'var') throw new ErrorPrograma(`${p.v} solo se puede usar con una variable.`, p.linea);
+      return { clase: 'incremento', op: p.v, destino: v, antes: true, linea: p.linea };
+    }
+    if (p.t === 'op' && SIMBOLOS_NO[p.v]) throw new ErrorPrograma(`el símbolo ${SIMBOLOS_NO[p.v]} todavía no se puede usar en este editor.`, p.linea);
+    let e = primario();
+    while (ver().t === 'op' && (ver().v === '++' || ver().v === '--')) {
+      const op = tomar();
+      if (e.clase !== 'var') throw new ErrorPrograma(`${op.v} solo se puede usar con una variable.`, op.linea);
+      e = { clase: 'incremento', op: op.v, destino: e, antes: false, linea: op.linea };
+    }
+    return e;
+  }
+  function argumentos(nom) {
+    esperar('(');
+    const args = [];
+    while (!es(')')) {
+      if (ver().t === 'fin' || es(';') || es('{')) esperar(')');
+      args.push(expresion());
+      if (!es(')')) {
+        if (!es(',')) {
+          if (ver().t === 'fin' || es(';') || es('{')) esperar(')');
+          throw new ErrorPrograma(`entre los datos de ${nom}( ) va una coma.`, ver().linea);
+        }
+        tomar();
+      }
+    }
+    tomar();
+    return args;
+  }
+  function primario() {
+    const p = ver();
+    if (p.t === 'num') {
+      tomar();
+      let tipo;
+      if (p.flot) tipo = 'float';
+      else if (p.sufijo.includes('U') && p.sufijo.includes('L')) tipo = 'ulong';
+      else if (p.sufijo.includes('L')) tipo = p.v <= 2147483647 ? 'long' : 'ulong';
+      else if (p.sufijo.includes('U')) tipo = p.v <= 65535 ? 'uint' : 'ulong';
+      else tipo = p.v <= 32767 ? 'int' : p.v <= 2147483647 ? 'long' : 'ulong';
+      return { clase: 'num', valor: ajustar(p.v, tipo), tipo, linea: p.linea };
+    }
+    if (p.t === 'texto') { tomar(); return { clase: 'texto', valor: p.v, tipo: 'texto', linea: p.linea }; }
+    if (p.t === 'op' && p.v === '(') {
+      tomar();
+      if (empiezaTipo()) {
+        const t = leerTipo(); esperar(')');
+        return { clase: 'convertir', tipo: t.tipo, valor: unario(), linea: p.linea };
+      }
+      const e = expresion(); esperar(')'); return e;
+    }
+    if (p.t === 'id') {
+      revisarNoSoportado();
+      tomar();
+      if (p.v === 'Serial' || p.v.toLowerCase() === 'serial') {
+        if (p.v !== 'Serial') throw new ErrorPrograma(`se escribe Serial, con S mayúscula (escribiste ${p.v}).`, p.linea);
+        esperar('.', 'después de Serial va un punto. Ejemplo: Serial.println("Hola");');
+        const metodo = ver();
+        if (metodo.t !== 'id') throw new ErrorPrograma('después de Serial. va el nombre de la instrucción (print, println o begin).', metodo.linea);
+        tomar();
+        if (!SERIAL[metodo.v]) throw new ErrorPrograma(`no conozco Serial.${metodo.v}.${sugerir(metodo.v, Object.keys(SERIAL))}`, metodo.linea);
+        if (!es('(')) throw new ErrorPrograma(`después de Serial.${metodo.v} van paréntesis ( ).`, metodo.linea);
+        return { clase: 'llamar', nombre: `Serial.${metodo.v}`, serial: metodo.v, args: argumentos(`Serial.${metodo.v}`), linea: p.linea };
+      }
+      if (es('(')) return { clase: 'llamar', nombre: p.v, args: argumentos(p.v), linea: p.linea };
+      if (es('[')) throw new ErrorPrograma('los arreglos [ ] todavía no se pueden usar en este editor.', ver().linea);
+      if (es('.')) throw new ErrorPrograma(`no entiendo «${p.v}.» (solo Serial lleva punto en este editor).`, p.linea);
+      return { clase: 'var', nombre: p.v, linea: p.linea };
+    }
+    if (p.t === 'fin') throw new ErrorPrograma('el programa se terminó antes de tiempo: falta completar la última instrucción.', anterior().linea);
+    if (p.t === 'op' && p.v === ')') throw new ErrorPrograma('sobra un paréntesis ) o falta algo antes de él.', p.linea);
+    if (p.t === 'op' && p.v === ';') throw new ErrorPrograma('falta un valor antes del punto y coma.', p.linea);
+    throw new ErrorPrograma(`no entiendo ${describir(p)} aquí.`, p.linea);
+  }
+
+  return { programa };
+}
+
+// ---------- 3. Revisar nombres y tipos (como lo haría el compilador) ----------
+function revisar(elementos) {
+  const avisos = [];
+  const funciones = {};
+  // Arduino deja usar una función antes de escribirla (crea los prototipos solo).
+  elementos.forEach((e) => {
+    if (e.clase !== 'funcion' && e.clase !== 'prototipo') return;
+    if (FUNCIONES[e.nombre]) throw new ErrorPrograma(`${e.nombre} ya es una función de Arduino: ponle otro nombre a la tuya.`, e.linea);
+    const ya = funciones[e.nombre];
+    if (ya && ya.cuerpo && e.clase === 'funcion') throw new ErrorPrograma(`la función ${e.nombre} está escrita dos veces.`, e.linea);
+    if (!ya || e.clase === 'funcion') funciones[e.nombre] = e.clase === 'funcion' ? e : { ...e, cuerpo: null };
+  });
+  ['setup', 'loop'].forEach((f) => {
+    const fn = funciones[f];
+    if (!fn || !fn.cuerpo) {
+      const parecida = Object.keys(funciones).find((k) => k.toLowerCase() === f);
+      throw new ErrorPrograma(parecida
+        ? `se escribe void ${f}() en minúsculas (escribiste ${parecida}).`
+        : `falta la función void ${f}() { }. Todo programa de Arduino necesita setup y loop.`);
+    }
+    if (fn.parametros.length) throw new ErrorPrograma(`${f}() no lleva datos dentro de los paréntesis.`, fn.linea);
+    if (fn.tipo !== 'void') throw new ErrorPrograma(`${f} debe ser void: void ${f}() { }`, fn.linea);
+  });
+  Object.values(funciones).forEach((f) => { if (!f.cuerpo) throw new ErrorPrograma(`la función ${f.nombre} se anunció pero no está escrita.`, f.linea); });
+
+  const globales = new Map();
+  const conocidos = (ambitos) => [
+    ...Object.keys(CONSTANTES), ...Object.keys(FUNCIONES), ...Object.keys(funciones), 'Serial',
+    ...ambitos.flatMap((a) => [...a.keys()]),
+  ];
+  let funcionActual = null;
+
+  function buscar(nombre, ambitos) {
+    for (let i = ambitos.length - 1; i >= 0; i--) if (ambitos[i].has(nombre)) return ambitos[i].get(nombre);
+    return null;
+  }
+
+  function declarar(d, ambitos) {
+    const ambito = ambitos[ambitos.length - 1];
+    d.vars.forEach((v) => {
+      if (ambito.has(v.nombre)) throw new ErrorPrograma(`la variable ${v.nombre} ya existe aquí: usa otro nombre.`, v.linea);
+      if (CONSTANTES[v.nombre] || FUNCIONES[v.nombre] || v.nombre === 'Serial') {
+        throw new ErrorPrograma(`${v.nombre} ya es un nombre de Arduino: ponle otro nombre a tu variable.`, v.linea);
+      }
+      if (v.inicial) {
+        tipoDe(v.inicial, ambitos);
+        revisarTexto(v.inicial);
+      }
+      ambito.set(v.nombre, { tipo: d.tipo, constante: d.constante });
+    });
+  }
+
+  function revisarTexto(e) {
+    if (e.tipo === 'texto') {
+      throw new ErrorPrograma('el texto entre comillas solo se puede usar dentro de Serial.print o Serial.println (por ahora).', e.linea);
+    }
+  }
+
+  function tipoDe(e, ambitos) {
+    switch (e.clase) {
+      case 'num': case 'texto': return e.tipo;
+      case 'var': {
+        if (CONSTANTES[e.nombre]) { e.constante = CONSTANTES[e.nombre]; e.tipo = e.constante[0]; return e.tipo; }
+        const v = buscar(e.nombre, ambitos);
+        if (!v) {
+          if (funciones[e.nombre] || FUNCIONES[e.nombre]) throw new ErrorPrograma(`a ${e.nombre} le faltan los paréntesis: ${e.nombre}( )`, e.linea);
+          throw new ErrorPrograma(`no conozco «${e.nombre}»: no es una variable ni una palabra de Arduino.${sugerir(e.nombre, conocidos(ambitos))}`, e.linea);
+        }
+        e.tipo = v.tipo; e.info = v;
+        return e.tipo;
+      }
+      case 'asignar': case 'incremento': {
+        const t = tipoDe(e.destino, ambitos);
+        if (e.destino.constante || (e.destino.info && e.destino.info.constante)) {
+          throw new ErrorPrograma(`${e.destino.nombre} es constante: no se puede cambiar su valor.`, e.linea);
+        }
+        if (e.clase === 'asignar') {
+          revisarTexto(e.valor);
+          const tv = tipoDe(e.valor, ambitos);
+          if (tv === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede guardar en una variable.', e.linea);
+          if (e.op === '%=' && (t === 'float' || tv === 'float')) throw new ErrorPrograma('% (residuo) solo funciona con números enteros.', e.linea);
+          e.tipoCuenta = e.op === '=' ? t : tipoComun(t, tv);
+        }
+        e.tipo = t;
+        return t;
+      }
+      case 'unario': {
+        revisarTexto(e.valor);
+        const t = tipoDe(e.valor, ambitos);
+        if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor.', e.linea);
+        e.tipo = e.op === '!' ? 'bool' : promover(t);
+        return e.tipo;
+      }
+      case 'binario': {
+        revisarTexto(e.izq); revisarTexto(e.der);
+        const a = tipoDe(e.izq, ambitos); const b = tipoDe(e.der, ambitos);
+        if (a === 'void' || b === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar en una cuenta.', e.linea);
+        if (e.op === '&&' || e.op === '||') { e.tipo = 'bool'; return e.tipo; }
+        e.tipoCuenta = tipoComun(a, b);
+        if (e.op === '%' && e.tipoCuenta === 'float') throw new ErrorPrograma('% (residuo) solo funciona con números enteros.', e.linea);
+        e.tipo = ['==', '!=', '<', '>', '<=', '>='].includes(e.op) ? 'bool' : e.tipoCuenta;
+        return e.tipo;
+      }
+      case 'ternario': {
+        tipoDe(e.cond, ambitos);
+        const a = tipoDe(e.si, ambitos); const b = tipoDe(e.sino, ambitos);
+        revisarTexto(e.si); revisarTexto(e.sino);
+        e.tipo = tipoComun(a, b);
+        return e.tipo;
+      }
+      case 'convertir': tipoDe(e.valor, ambitos); revisarTexto(e.valor); return e.tipo;
+      case 'llamar': {
+        if (e.serial) {
+          const [mn, mx, , ayuda] = SERIAL[e.serial];
+          if (e.args.length < mn || e.args.length > mx) throw new ErrorPrograma(ayuda, e.linea);
+          e.args.forEach((a, i) => {
+            const t = tipoDe(a, ambitos);
+            if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no hay nada que mostrar.', a.linea);
+            if (i > 0) revisarTexto(a);
+            if (e.serial === 'begin') revisarTexto(a);
+          });
+          return (e.tipo = 'void');
+        }
+        const nativa = FUNCIONES[e.nombre];
+        const propia = funciones[e.nombre];
+        if (!nativa && !propia) {
+          throw new ErrorPrograma(`no conozco la función «${e.nombre}».${sugerir(e.nombre, [...Object.keys(FUNCIONES), ...Object.keys(funciones)])}`, e.linea);
+        }
+        const tipos = e.args.map((a) => { const t = tipoDe(a, ambitos); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); return t; });
+        if (nativa) {
+          const [mn, mx, ret, ayuda] = nativa;
+          if (e.args.length < mn || e.args.length > mx) throw new ErrorPrograma(ayuda, e.linea);
+          e.tipo = ret || (e.nombre === 'abs' ? promover(tipos[0]) : tipos.reduce(tipoComun));
+          return e.tipo;
+        }
+        if (e.args.length !== propia.parametros.length) {
+          throw new ErrorPrograma(`${e.nombre} necesita ${propia.parametros.length} dato(s) y le pusiste ${e.args.length}.`, e.linea);
+        }
+        e.funcion = propia;
+        e.tipo = propia.tipo;
+        return e.tipo;
+      }
+      default: throw new ErrorPrograma('no entiendo esta parte.', e.linea);
+    }
+  }
+
+  function revisarInstr(s, ambitos, enCiclo) {
+    switch (s.clase) {
+      case 'bloque': { const a = [...ambitos, new Map()]; s.instr.forEach((x) => revisarInstr(x, a, enCiclo)); break; }
+      case 'vacia': break;
+      case 'declaracion': declarar(s, ambitos); break;
+      case 'expr':
+        tipoDe(s.expr, ambitos);
+        if (s.expr.clase === 'binario' && s.expr.op === '==') avisos.push({ linea: s.linea, mensaje: '¿Querías guardar un valor? Para guardar se usa un solo = (== solo compara).' });
+        break;
+      case 'if': case 'while': case 'dowhile': {
+        tipoDe(s.cond, ambitos); revisarTexto(s.cond);
+        if (s.cond.clase === 'asignar' && s.cond.op === '=') {
+          avisos.push({ linea: s.linea, mensaje: 'en la condición hay un solo =, que GUARDA un valor. Para comparar se usa ==.' });
+        }
+        if (s.avisoVacio) avisos.push({ linea: s.avisoVacio, mensaje: `hay un ; justo después de ${s.clase === 'if' ? 'if (...)' : 'while (...)'}: así no hace nada. Quita ese punto y coma.` });
+        if (s.clase === 'if') { revisarInstr(s.si, [...ambitos, new Map()], enCiclo); if (s.sino) revisarInstr(s.sino, [...ambitos, new Map()], enCiclo); }
+        else revisarInstr(s.cuerpo, [...ambitos, new Map()], true);
+        break;
+      }
+      case 'for': {
+        const a = [...ambitos, new Map()];
+        if (s.inicio) revisarInstr(s.inicio, a, enCiclo);
+        if (s.cond) { tipoDe(s.cond, a); revisarTexto(s.cond); }
+        if (s.paso) tipoDe(s.paso, a);
+        if (s.avisoVacio) avisos.push({ linea: s.avisoVacio, mensaje: 'hay un ; justo después de for (...): así el ciclo no repite nada. Quita ese punto y coma.' });
+        revisarInstr(s.cuerpo, [...a, new Map()], true);
+        break;
+      }
+      case 'return': {
+        if (s.valor) {
+          revisarTexto(s.valor);
+          tipoDe(s.valor, ambitos);
+          if (funcionActual.tipo === 'void') throw new ErrorPrograma(`${funcionActual.nombre} es void: su return no lleva valor.`, s.linea);
+        } else if (funcionActual.tipo !== 'void') {
+          throw new ErrorPrograma(`${funcionActual.nombre} debe regresar un valor: return valor;`, s.linea);
+        }
+        break;
+      }
+      case 'break': case 'continue':
+        if (!enCiclo) throw new ErrorPrograma(`${s.clase} solo se puede usar dentro de un for o un while.`, s.linea);
+        break;
+      default: throw new ErrorPrograma('no entiendo esta instrucción.', s.linea);
+    }
+  }
+
+  elementos.forEach((e) => {
+    if (e.clase === 'declaracion') declarar(e, [globales]);
+    if (e.clase === 'funcion') {
+      funcionActual = e;
+      const params = new Map();
+      e.parametros.forEach((p) => {
+        if (params.has(p.nombre)) throw new ErrorPrograma(`el dato ${p.nombre} está repetido.`, p.linea);
+        params.set(p.nombre, { tipo: p.tipo });
+      });
+      // Las variables globales que se escriban DESPUÉS de la función no se ven dentro de ella (como en C++).
+      const vistas = new Map(globales);
+      const locales = new Map();
+      e.cuerpo.instr.forEach((x) => revisarInstr(x, [vistas, params, locales], false));
+    }
+  });
+  return { funciones, avisos };
+}
+
+// ---------- 4. Ejecutar ----------
+const SENAL_BREAK = { senal: 'break' };
+const SENAL_CONTINUE = { senal: 'continue' };
+const PASOS_POR_MS = 1000; // instrucciones sin delay que "cuestan" 1 ms (para no congelar la página)
+
+function crearEjecutor(elementos, funciones, opciones = {}) {
+  const alAviso = opciones.alAviso || (() => {});
+  const avisados = new Set();
+  const avisarUnaVez = (clave, linea, mensaje) => {
+    if (avisados.has(clave)) return;
+    avisados.add(clave);
+    alAviso({ linea, mensaje });
+  };
+  let A = null;
+  let pasos = 0;
+  let serialListo = false;
+  const modos = {};
+  const globales = new Map();
+
+  function* contar() {
+    if (++pasos >= PASOS_POR_MS) { pasos = 0; yield 1; }
+  }
+
+  const buscar = (nombre, ambitos) => {
+    for (let i = ambitos.length - 1; i >= 0; i--) if (ambitos[i].has(nombre)) return ambitos[i].get(nombre);
+    return null;
+  };
+
+  function pinValido(pin, linea, analogico) {
+    if (analogico && pin >= 0 && pin <= 5) return pin + 14;
+    if (!Number.isInteger(pin) || pin < 0 || pin > 19) throw new ErrorPrograma(`el pin ${pin} no existe en el Arduino UNO (son del 0 al 13 y A0 a A5).`, linea);
+    return pin;
+  }
+
+  function textoSerial(v, tipo, decimales) {
+    if (tipo === 'texto') return v;
+    if (tipo === 'float') {
+      if (Number.isNaN(v)) return 'nan';
+      if (!Number.isFinite(v)) return 'inf';
+      return v.toFixed(decimales === undefined ? 2 : Math.max(0, Math.min(10, decimales)));
+    }
+    return String(v);
+  }
+
+  function* llamarNativa(e, args, tipos) {
+    const L = e.linea;
+    switch (e.nombre) {
+      case 'pinMode': {
+        const pin = pinValido(args[0], L);
+        const modo = MODOS[args[1]];
+        if (!modo) throw new ErrorPrograma('el modo de pinMode debe ser OUTPUT, INPUT o INPUT_PULLUP.', L);
+        modos[pin] = modo;
+        A.pinMode(pin, A[modo]);
+        return 0;
+      }
+      case 'digitalWrite': {
+        const pin = pinValido(args[0], L);
+        if (modos[pin] !== 'OUTPUT') {
+          avisarUnaVez(`dw${pin}`, L, `usaste digitalWrite(${pin}, …) sin pinMode(${pin}, OUTPUT) en setup. En el Arduino real el pin no da toda la corriente: un LED apenas brillaría.`);
+        }
+        A.digitalWrite(pin, args[1] ? 1 : 0);
+        if (modos[pin] !== 'OUTPUT' && opciones.alPinDebil) opciones.alPinDebil(pin, args[1] ? 1 : 0);
+        return 0;
+      }
+      case 'digitalRead': return A.digitalRead(pinValido(args[0], L));
+      case 'analogWrite': {
+        const pin = pinValido(args[0], L);
+        if (!PINES_PWM.has(pin)) {
+          avisarUnaVez(`aw${pin}`, L, `el pin ${pin} no tiene ~ (PWM): analogWrite solo lo prende (128 o más) o lo apaga. Los pines con ~ son 3, 5, 6, 9, 10 y 11.`);
+          A.digitalWrite(pin, args[1] >= 128 ? 1 : 0);
+          return 0;
+        }
+        A.analogWrite(pin, args[1]);
+        return 0;
+      }
+      case 'analogRead': {
+        const pin = pinValido(args[0], L, true);
+        if (pin < 14) throw new ErrorPrograma(`analogRead solo funciona con los pines A0 a A5 (escribiste ${args[0]}).`, L);
+        return A.analogRead(pin);
+      }
+      case 'delay': {
+        if (args[0] < 0) throw new ErrorPrograma('delay no acepta números negativos.', L);
+        pasos = 0;
+        if (args[0] > 0) yield A.delay(args[0]);
+        return 0;
+      }
+      case 'delayMicroseconds': return 0;
+      case 'millis': return ajustar(A.millis(), 'ulong');
+      case 'micros': return ajustar(A.millis() * 1000, 'ulong');
+      case 'map': {
+        if (args[2] === args[1]) throw new ErrorPrograma('en map, el segundo y el tercer dato no pueden ser iguales (sería dividir entre cero).', L);
+        return ajustar(Math.trunc(((args[0] - args[1]) * (args[4] - args[3])) / (args[2] - args[1]) + args[3]), 'long');
+      }
+      case 'constrain': return Math.min(args[2], Math.max(args[1], args[0]));
+      case 'min': return Math.min(args[0], args[1]);
+      case 'max': return Math.max(args[0], args[1]);
+      case 'abs': return Math.abs(args[0]);
+      case 'random': {
+        const [lo, hi] = args.length === 1 ? [0, args[0]] : args;
+        if (hi <= lo) return lo;
+        return lo + Math.floor(Math.random() * (hi - lo));
+      }
+      case 'randomSeed': return 0;
+      case 'tone': A.tone(pinValido(args[0], L), args[1], args[2]); return 0;
+      case 'noTone': A.noTone(pinValido(args[0], L)); return 0;
+      default: throw new ErrorPrograma(`no sé ejecutar ${e.nombre}.`, L);
+    }
+  }
+
+  function* evaluar(e, ambitos) {
+    switch (e.clase) {
+      case 'num': case 'texto': return e.valor;
+      case 'var': {
+        if (e.constante) return e.constante[1];
+        return buscar(e.nombre, ambitos).valor;
+      }
+      case 'asignar': {
+        const celda = buscar(e.destino.nombre, ambitos);
+        let v = yield* evaluar(e.valor, ambitos);
+        if (e.op !== '=') v = operar(e.op[0], celda.valor, v, e.tipoCuenta, e.linea);
+        celda.valor = ajustar(v, celda.tipo);
+        return celda.valor;
+      }
+      case 'incremento': {
+        const celda = buscar(e.destino.nombre, ambitos);
+        const antes = celda.valor;
+        celda.valor = ajustar(antes + (e.op === '++' ? 1 : -1), celda.tipo);
+        return e.antes ? celda.valor : antes;
+      }
+      case 'unario': {
+        const v = yield* evaluar(e.valor, ambitos);
+        if (e.op === '!') return v ? 0 : 1;
+        return ajustar(e.op === '-' ? -v : v, e.tipo);
+      }
+      case 'binario': {
+        if (e.op === '&&') return (yield* evaluar(e.izq, ambitos)) ? ((yield* evaluar(e.der, ambitos)) ? 1 : 0) : 0;
+        if (e.op === '||') return (yield* evaluar(e.izq, ambitos)) ? 1 : ((yield* evaluar(e.der, ambitos)) ? 1 : 0);
+        const a = yield* evaluar(e.izq, ambitos);
+        const b = yield* evaluar(e.der, ambitos);
+        return operar(e.op, a, b, e.tipoCuenta, e.linea);
+      }
+      case 'ternario': return ajustar((yield* evaluar(e.cond, ambitos)) ? yield* evaluar(e.si, ambitos) : yield* evaluar(e.sino, ambitos), e.tipo);
+      case 'convertir': return ajustar(yield* evaluar(e.valor, ambitos), e.tipo);
+      case 'llamar': {
+        const args = [];
+        for (const a of e.args) args.push(yield* evaluar(a, ambitos));
+        if (e.serial) {
+          if (e.serial === 'begin') { serialListo = true; return 0; }
+          if (!serialListo) {
+            avisarUnaVez('serial', e.linea, 'usaste Serial.print sin Serial.begin(9600) en setup: en el Arduino real no saldría nada en el monitor serie.');
+            return 0;
+          }
+          const txt = e.args.length ? textoSerial(args[0], e.args[0].tipo, args[1]) : '';
+          if (e.serial === 'print') A.Serial.print(txt); else A.Serial.println(txt);
+          return 0;
+        }
+        if (FUNCIONES[e.nombre]) return yield* llamarNativa(e, args, e.args.map((a) => a.tipo));
+        return yield* llamarPropia(e.funcion, args);
+      }
+      default: throw new ErrorPrograma('no sé evaluar esto.', e.linea);
+    }
+  }
+
+  function operar(op, a, b, tipo, linea) {
+    const fl = tipo === 'float';
+    if (['==', '!=', '<', '>', '<=', '>='].includes(op)) {
+      a = ajustar(a, tipo); b = ajustar(b, tipo);
+      switch (op) {
+        case '==': return a === b ? 1 : 0;
+        case '!=': return a !== b ? 1 : 0;
+        case '<': return a < b ? 1 : 0;
+        case '>': return a > b ? 1 : 0;
+        case '<=': return a <= b ? 1 : 0;
+        default: return a >= b ? 1 : 0;
+      }
+    }
+    a = ajustar(a, tipo); b = ajustar(b, tipo);
+    switch (op) {
+      case '+': return ajustar(a + b, tipo);
+      case '-': return ajustar(a - b, tipo);
+      case '*': return ajustar(fl ? a * b : Number(BigInt(a) * BigInt(b) % (2n ** 64n)), tipo);
+      case '/':
+        if (fl) return ajustar(a / b, tipo);
+        if (b === 0) throw new ErrorPrograma('dividiste entre cero. En el Arduino real el resultado sería basura.', linea);
+        return ajustar(Math.trunc(a / b), tipo);
+      case '%':
+        if (b === 0) throw new ErrorPrograma('sacaste el residuo (%) entre cero.', linea);
+        return ajustar(a % b, tipo);
+      default: throw new ErrorPrograma(`no sé hacer ${op}.`, linea);
+    }
+  }
+
+  function* declarar(d, ambito, ambitos) {
+    for (const v of d.vars) {
+      const valor = v.inicial ? yield* evaluar(v.inicial, ambitos) : 0;
+      ambito.set(v.nombre, { valor: ajustar(valor, d.tipo), tipo: d.tipo });
+    }
+  }
+
+  // Regresa undefined, SENAL_BREAK, SENAL_CONTINUE o { senal: 'return', valor }.
+  function* ejecutar(s, ambitos) {
+    yield* contar();
+    switch (s.clase) {
+      case 'bloque': {
+        const a = [...ambitos, new Map()];
+        for (const x of s.instr) { const r = yield* ejecutar(x, a); if (r) return r; }
+        return undefined;
+      }
+      case 'vacia': return undefined;
+      case 'declaracion': yield* declarar(s, ambitos[ambitos.length - 1], ambitos); return undefined;
+      case 'expr': yield* evaluar(s.expr, ambitos); return undefined;
+      case 'if': {
+        if (yield* evaluar(s.cond, ambitos)) return yield* ejecutar(s.si, [...ambitos, new Map()]);
+        if (s.sino) return yield* ejecutar(s.sino, [...ambitos, new Map()]);
+        return undefined;
+      }
+      case 'while': case 'dowhile': {
+        let primera = s.clase === 'dowhile';
+        while (primera || (yield* evaluar(s.cond, ambitos))) {
+          primera = false;
+          const r = yield* ejecutar(s.cuerpo, [...ambitos, new Map()]);
+          if (r === SENAL_BREAK) break;
+          if (r && r.senal === 'return') return r;
+          yield* contar();
+        }
+        return undefined;
+      }
+      case 'for': {
+        const a = [...ambitos, new Map()];
+        if (s.inicio) {
+          if (s.inicio.clase === 'declaracion') yield* declarar(s.inicio, a[a.length - 1], a);
+          else yield* evaluar(s.inicio.expr, a);
+        }
+        while (!s.cond || (yield* evaluar(s.cond, a))) {
+          const r = yield* ejecutar(s.cuerpo, [...a, new Map()]);
+          if (r === SENAL_BREAK) break;
+          if (r && r.senal === 'return') return r;
+          if (s.paso) yield* evaluar(s.paso, a);
+          yield* contar();
+        }
+        return undefined;
+      }
+      case 'return': return { senal: 'return', valor: s.valor ? yield* evaluar(s.valor, ambitos) : 0 };
+      case 'break': return SENAL_BREAK;
+      case 'continue': return SENAL_CONTINUE;
+      default: throw new ErrorPrograma('no sé ejecutar esta instrucción.', s.linea);
+    }
+  }
+
+  let profundidad = 0;
+  function* llamarPropia(f, args) {
+    if (profundidad >= 200) {
+      throw new ErrorPrograma(`la función ${f.nombre} se llama a sí misma demasiadas veces: el Arduino se quedaría sin memoria.`, f.linea);
+    }
+    profundidad++;
+    const ambito = new Map();
+    f.parametros.forEach((p, i) => ambito.set(p.nombre, { valor: ajustar(args[i], p.tipo), tipo: p.tipo }));
+    try {
+      const r = yield* ejecutar(f.cuerpo, [globales, ambito]);
+      if (r && r.senal === 'return') return f.tipo === 'void' ? 0 : ajustar(r.valor, f.tipo);
+      return 0;
+    } finally {
+      profundidad--;
+    }
+  }
+
+  return {
+    *setup(arduino) {
+      A = arduino;
+      // Primero las variables globales, en el orden en que están escritas.
+      for (const e of elementos) if (e.clase === 'declaracion') yield* declarar(e, globales, [globales]);
+      yield* llamarPropia(funciones.setup, []);
+    },
+    *loop(arduino) {
+      A = arduino;
+      yield* llamarPropia(funciones.loop, []);
+    },
+  };
+}
+
+/**
+ * Revisa el programa completo. Si tiene un error lanza ErrorPrograma (con .linea).
+ * @returns {{ avisos: {linea:number, mensaje:string}[], crear: (op?) => { setup, loop } }}
+ */
+export function prepararPrograma(texto) {
+  const { piezas, defines } = separar(String(texto));
+  const elementos = crearParser(expandirDefines(piezas, defines)).programa();
+  const { funciones, avisos } = revisar(elementos);
+  return {
+    avisos,
+    /** @param {{ alAviso?: Function, alPinDebil?: Function }} [op] */
+    crear: (op) => crearEjecutor(elementos, funciones, op),
+  };
+}
+
+export const _paraPruebas = { ajustar, tipoComun, NOMBRE_TIPO };
