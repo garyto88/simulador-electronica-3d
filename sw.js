@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = 'e18ef89ebcd3';
+const VERSION = 'd73f8a1b2aa7';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -33,6 +33,7 @@ const ARCHIVOS = [
   'codigos/arduino/a16_alarma_estacionamiento.ino',
   'codigos/arduino/a17_sensor_movimiento_pir.ino',
   'codigos/arduino/a18_pantalla_lcd_i2c.ino',
+  'codigos/arduino/a19_joystick.ino',
   'codigos/arduino/a1_parpadeo.ino',
   'codigos/arduino/a2_semaforo.ino',
   'codigos/arduino/a3_boton_led.ino',
@@ -103,6 +104,7 @@ const ARCHIVOS = [
   'js/practicas/a16.js',
   'js/practicas/a17.js',
   'js/practicas/a18.js',
+  'js/practicas/a19.js',
   'js/practicas/a2.js',
   'js/practicas/a3.js',
   'js/practicas/a4.js',
@@ -143,6 +145,7 @@ const ARCHIVOS = [
   'practicas/a16.html',
   'practicas/a17.html',
   'practicas/a18.html',
+  'practicas/a19.html',
   'practicas/a2.html',
   'practicas/a3.html',
   'practicas/a4.html',

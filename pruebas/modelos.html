@@ -101,6 +101,7 @@
       'Sensor HC-SR04': () => M.sensorUltrasonico(),
       'Sensor PIR HC-SR501': () => M.sensorPir(),
       'Pantalla LCD 16x2 I2C': () => M.lcd1602I2c(),
+      'Joystick KY-023': () => { const j = M.joystickKy023(); j.userData.setPalanca(0.7, 0.4); return j; },
       'Protoboard': () => M.protoboard(),
       'Arduino UNO': () => M.arduinoUno(),
       'ESP32 DevKit': () => M.esp32DevKit(),

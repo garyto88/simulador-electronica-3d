@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A18 → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A19 → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -64,6 +64,7 @@ Fuentes:
 | A16. Proyecto integrador: alarma de estacionamiento | 2 sesiones de 50 min | 5, 7, 8 |
 | A17. Sensor de movimiento PIR | 50 min | 1, 5, 8 |
 | A18. Pantalla LCD 16x2 con módulo I2C | 50 min | 1, 5, 6 |
+| A19. Joystick | 50 min | 1, 6, 7 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -106,9 +107,9 @@ Fuentes:
 
 ### Programa tú mismo (editor de código) (20–40 min)
 
-- **Qué se ve:** Escribir y cambiar el código de 23 prácticas (todas las de Arduino, y las del ESP32 que no usan WiFi ni Bluetooth): A1 a A5 (LED, semáforo, botón, potenciómetro y buzzer), A6 (LDR), A7 (servomotor), A8 (sensor ultrasónico), A9 (LED RGB), A10 (mini piano), A11 (motor), A12 (LM35), A13 (motor paso a paso), A14 (planta con pantalla OLED), A15 (sensor de fuerza), A16 (alarma de estacionamiento), A17 (sensor de movimiento PIR) y A18 (pantalla LCD), más E1 (parpadeo), E2 (sensor táctil), E3 (DHT11), E4 (clima en la OLED) y E8 (servo con PWM) con el ESP32, leer mensajes de error (línea y causa) y probar ideas sin material: tiempos, variables, for, if, map, tone, Serial.println y arreglos (int luces[] = {12, 11, 10};).
+- **Qué se ve:** Escribir y cambiar el código de 24 prácticas (todas las de Arduino, y las del ESP32 que no usan WiFi ni Bluetooth): A1 a A5 (LED, semáforo, botón, potenciómetro y buzzer), A6 (LDR), A7 (servomotor), A8 (sensor ultrasónico), A9 (LED RGB), A10 (mini piano), A11 (motor), A12 (LM35), A13 (motor paso a paso), A14 (planta con pantalla OLED), A15 (sensor de fuerza), A16 (alarma de estacionamiento), A17 (sensor de movimiento PIR), A18 (pantalla LCD) y A19 (joystick), más E1 (parpadeo), E2 (sensor táctil), E3 (DHT11), E4 (clima en la OLED) y E8 (servo con PWM) con el ESP32, leer mensajes de error (línea y causa) y probar ideas sin material: tiempos, variables, for, if, map, tone, Serial.println y arreglos (int luces[] = {12, 11, 10};).
 - **Contenidos:** Procesos técnicos · Comunicación y representación · Resolución de problemas
-- **Para el maestro:** Úselo después de cada una de esas prácticas (en la práctica, botón "✎ Cambiar este código y ejecutarlo"), o como tarea en el celular; botones, perillas, luz, temperatura, fuerza, distancia y movimiento se manejan en pantalla. Interpreta el código en el navegador (no compila): entiende lo básico del lenguaje y arreglos de una dimensión y las bibliotecas Servo.h, Stepper.h, DHT.h y las de las pantallas OLED y LCD (otras bibliotecas, WiFi, Bluetooth, String y char todavía no). Pida que cada alumno resuelva las "Ideas para probar"; buenas para discutir: el aviso al borrar pinMode (A1), salirse del arreglo con i <= 3 (A2), el pin "al aire" con INPUT (A3 y A10), analogWrite fuera de 0 a 255 (A9), el error de 5 / 1024 con enteros (A12) y, en E1, por qué en el ESP32 30000 + 10000 sí da 40000 y qué pasa con el GPIO 34; en E8, qué pasa al cambiar la frecuencia sin cambiar el periodo; en E3, por qué medir cada medio segundo no da números nuevos y qué sale con DHT22; en A14, por qué sin display() no se ve nada y qué pasa con la dirección 0x3D; en A13, por qué 90 * 2048 no cabe en un int; en A7, qué hace write(200) y por qué sin attach el servo no se mueve, y en A8 y A16, qué pasa si falta la orden de 10 µs en TRIG o si pulseIn escucha el pin equivocado (la alarma dice "lejos" aunque la pared esté cerca); en A17, por qué la alarma suena sola si se borra la cuenta regresiva del setup; en A18, qué letra se queda pegada sin los espacios y qué sale con "°" o con acentos.
+- **Para el maestro:** Úselo después de cada una de esas prácticas (en la práctica, botón "✎ Cambiar este código y ejecutarlo"), o como tarea en el celular; botones, perillas, luz, temperatura, fuerza, distancia, movimiento y la palanca del joystick se manejan en pantalla. Interpreta el código en el navegador (no compila): entiende lo básico del lenguaje y arreglos de una dimensión y las bibliotecas Servo.h, Stepper.h, DHT.h y las de las pantallas OLED y LCD (otras bibliotecas, WiFi, Bluetooth, String y char todavía no). Pida que cada alumno resuelva las "Ideas para probar"; buenas para discutir: el aviso al borrar pinMode (A1), salirse del arreglo con i <= 3 (A2), el pin "al aire" con INPUT (A3 y A10), analogWrite fuera de 0 a 255 (A9), el error de 5 / 1024 con enteros (A12) y, en E1, por qué en el ESP32 30000 + 10000 sí da 40000 y qué pasa con el GPIO 34; en E8, qué pasa al cambiar la frecuencia sin cambiar el periodo; en E3, por qué medir cada medio segundo no da números nuevos y qué sale con DHT22; en A14, por qué sin display() no se ve nada y qué pasa con la dirección 0x3D; en A13, por qué 90 * 2048 no cabe en un int; en A7, qué hace write(200) y por qué sin attach el servo no se mueve, y en A8 y A16, qué pasa si falta la orden de 10 µs en TRIG o si pulseIn escucha el pin equivocado (la alarma dice "lejos" aunque la pared esté cerca); en A17, por qué la alarma suena sola si se borra la cuenta regresiva del setup; en A18, qué letra se queda pegada sin los espacios y qué sale con "°" o con acentos; en A19, por qué el cuadro camina solo si se achica la zona muerta (x < 510).
 - Página: `editor.html?p=a1`
 
 ### Conoce el ESP32 (50 min)
@@ -395,6 +396,21 @@ Fuentes:
 - **Contenidos:** Comunicación y representación · Herramientas e instrumentos · Procesos técnicos
 - **Para el maestro:** Instale antes la biblioteca "LiquidCrystal I2C" de Frank de Brabander. Casi todas las fallas son de contraste (perilla azul de atrás) o de dirección (0x27 o 0x3F): si con el contraste bien ajustado solo salen cuadritos, que prueben 0x3F. La pantalla no tiene acentos ni ñ.
 - Página: `practicas/a18.html` · Código: `codigos/arduino/a18_pantalla_lcd_i2c.ino`
+
+### A19. Joystick (50 min)
+
+- **Objetivo:** Leer los dos ejes y el botón de un joystick y usarlos para mover un cuadro por la pantalla LCD.
+- **Qué se aprende:** Joystick de 2 ejes (dos potenciómetros y un botón), leer dos entradas analógicas y una digital, zona muerta, el operador && ("y"), variables que guardan una posición y dibujar en la pantalla LCD borrando y volviendo a escribir.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard (solo para repartir 5V y GND)
+  - 1 × Módulo joystick KY-023 (5 pines: GND, +5V, VRx, VRy, SW)
+  - 1 × Pantalla LCD 16x2 con módulo I2C (la de la práctica A18)
+  - 2 × Cables macho–macho
+  - 9 × Cables hembra–macho (para los pines del joystick y de la pantalla)
+- **Contenidos:** Herramientas e instrumentos · Resolución de problemas · Comunicación y representación
+- **Para el maestro:** Reutiliza la pantalla de A18 (instale la biblioteca "LiquidCrystal I2C"). Pida que primero miren el monitor serie sin tocar la palanca: casi nunca da 512 exacto y eso explica la zona muerta. Si el cuadro se mueve al revés, el joystick está girado: no es error del programa. Relacione con los controles de videojuegos, grúas y sillas de ruedas eléctricas.
+- Página: `practicas/a19.html` · Código: `codigos/arduino/a19_joystick.ino`
 
 ## Prácticas con ESP32
 

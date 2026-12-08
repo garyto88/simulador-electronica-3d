@@ -58,9 +58,66 @@ export function crearControles(controles, estado, alCambiar) {
         },
       });
       caja.append(el('div', { class: 'control' }, el('label', { for: `control-${c.id}` }, `${c.etiqueta}: `, salida), input));
+    } else if (c.tipo === 'palanca') {
+      caja.append(crearPalanca(c, estado, alCambiar));
     }
   });
   return caja;
+}
+
+/**
+ * Palanca de 2 ejes (joystick) que se arrastra con el dedo o el ratón, o con las flechas del teclado.
+ * Como la real, regresa sola al centro al soltarla. Guarda `estado[c.id] = { x, y }`:
+ * x de −1 (izquierda) a 1 (derecha) e y de −1 (abajo) a 1 (arriba).
+ * c.formato(v) → texto que se lee debajo (por ejemplo, los números de analogRead).
+ */
+function crearPalanca(c, estado, alCambiar) {
+  const RECORRIDO = 0.32; // la perilla se mueve hasta 32 % del ancho desde el centro
+  estado[c.id] = { x: 0, y: 0 };
+  const salida = el('output', { 'aria-live': 'polite' });
+  const perilla = el('span', { class: 'palanca-perilla' });
+  const zona = el('div', {
+    class: 'palanca-zona', tabindex: '0', role: 'group',
+    'aria-label': `${c.etiqueta}. Arrástrala o usa las flechas del teclado; al soltar regresa al centro.`,
+  }, el('span', { class: 'palanca-cruz' }), perilla);
+  const ponerTexto = () => { salida.textContent = c.formato ? c.formato(estado[c.id]) : `x = ${estado[c.id].x.toFixed(2)}, y = ${estado[c.id].y.toFixed(2)}`; };
+  function poner(x, y) {
+    // Se queda dentro del círculo (como la palanca real, que no pasa de su tope).
+    const r = Math.hypot(x, y);
+    if (r > 1) { x /= r; y /= r; }
+    x = Math.round(x * 100) / 100;
+    y = Math.round(y * 100) / 100;
+    const v = estado[c.id];
+    if (v.x === x && v.y === y) return;
+    estado[c.id] = { x, y };
+    perilla.style.left = `${50 + x * RECORRIDO * 100}%`;
+    perilla.style.top = `${50 - y * RECORRIDO * 100}%`;
+    zona.classList.toggle('movida', x !== 0 || y !== 0);
+    ponerTexto();
+    alCambiar(c, estado[c.id]);
+  }
+  const desdePuntero = (e) => {
+    const r = zona.getBoundingClientRect();
+    const radio = r.width * RECORRIDO;
+    poner((e.clientX - (r.left + r.width / 2)) / radio, -(e.clientY - (r.top + r.height / 2)) / radio);
+  };
+  let arrastrando = false;
+  zona.addEventListener('pointerdown', (e) => { e.preventDefault(); arrastrando = true; zona.setPointerCapture?.(e.pointerId); zona.focus({ preventScroll: true }); desdePuntero(e); });
+  zona.addEventListener('pointermove', (e) => { if (arrastrando) desdePuntero(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => zona.addEventListener(ev, () => { if (arrastrando) { arrastrando = false; poner(0, 0); } }));
+  // Teclado: mientras una flecha está presionada, la palanca va hasta el tope en esa dirección.
+  const teclas = new Set();
+  const FLECHAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  const desdeTeclas = () => {
+    let x = 0, y = 0;
+    teclas.forEach((k) => { x += FLECHAS[k][0]; y += FLECHAS[k][1]; });
+    poner(x, y);
+  };
+  zona.addEventListener('keydown', (e) => { if (FLECHAS[e.key]) { e.preventDefault(); teclas.add(e.key); desdeTeclas(); } });
+  zona.addEventListener('keyup', (e) => { if (FLECHAS[e.key]) { e.preventDefault(); teclas.delete(e.key); desdeTeclas(); } });
+  zona.addEventListener('blur', () => { teclas.clear(); if (!arrastrando) poner(0, 0); });
+  ponerTexto();
+  return el('div', { class: 'control control-palanca' }, el('span', { class: 'etiqueta-control' }, c.etiqueta), zona, salida);
 }
 
 /**

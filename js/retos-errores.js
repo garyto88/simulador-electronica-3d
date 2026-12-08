@@ -122,4 +122,18 @@ export const RETOS_ERROR = [
     explicacion: 'Por SDA viajan los datos y por SCL el "reloj" que marca el paso. Si se cambian, el Arduino no puede hablar con el módulo y la pantalla se queda sin iniciar (cuadritos arriba). No se daña: solo cambia los dos cables.',
     marcar: ['lcdSda', 'lcdScl'],
   },
+  {
+    practica: 'a19',
+    sintoma: 'Al empujar la palanca a la derecha, el cuadro baja a la otra fila; y al empujarla hacia arriba, el cuadro camina de lado.',
+    modificar(p, { M, MM, pinUno }) {
+      const vrx = p.joy.userData.pines.VRx.clone().applyMatrix4(p.joy.matrix);
+      const vry = p.joy.userData.pines.VRy.clone().applyMatrix4(p.joy.matrix);
+      p.joyX = M.cable(vrx, pinUno('A1'), 'amarillo', { altura: 30 * MM });
+      p.joyY = M.cable(vry, pinUno('A0'), 'naranja', { altura: 26 * MM });
+    },
+    opciones: ['El joystick está descompuesto', 'Los cables de VRx y VRy están cambiados: VRx debe ir a A0 y VRy a A1', 'Falta la resistencia del botón'],
+    correcta: 1,
+    explicacion: 'El cable amarillo (VRx, izquierda–derecha) llega a A1 y el naranja (VRy, arriba–abajo) a A0. El programa lee el eje X en A0, así que los ejes quedan cruzados. Intercambia los dos cables (o los pines en el programa).',
+    marcar: ['joyX', 'joyY'],
+  },
 ];

@@ -405,6 +405,24 @@ export const PRACTICAS_EDITOR = {
     ],
   },
 
+  a19: {
+    cargar: () => import('./practicas/a19.js'),
+    corto: 'A19 · Joystick',
+    archivo: 'mi_joystick.ino',
+    circuito: 'Joystick KY-023: VRx (izquierda–derecha) en A0, VRy (arriba–abajo) en A1 y su botón SW en el pin 2 (apretado = LOW). Pantalla LCD 16x2 con módulo I2C (0x27): SDA en A4 y SCL en A5. En reposo el joystick da X = 503 y Y = 518 (no exactamente 512, como los reales).',
+    ideas: [
+      'Más rápido: cambia `delay(150)` por `delay(50)`. ¿Se puede todavía dejar el cuadro en una columna exacta?',
+      'Zona muerta: cambia `x < 300` por `x < 510` y no toques la palanca. ¿Por qué el cuadro se va solo a la izquierda? (Mira el número de X en el monitor serie.)',
+      'Borra las líneas que borran el cuadro (`lcd.print(" ");`) y mueve la palanca. ¿Qué deja el cuadro?',
+      'Cambia `(char)255` por `"O"` o por `(char)223`. ¿Qué otra figura te gusta?',
+      'Saca a la orilla: borra `&& columna > 0` y lleva el cuadro hasta la izquierda. ¿A qué columna llega y por qué ya no se ve?',
+      'Muestra la columna en el monitor serie: agrega `Serial.print("  Columna: "); Serial.print(columna);` antes del `println`.',
+      'Reto de la práctica: una meta `*` en la columna 15 de la fila 1 y "GANASTE" en la fila de arriba cuando el cuadro llegue.',
+      'Cambia `INPUT_PULLUP` por `INPUT` y no toques nada. ¿Qué le pasa al cuadro? Sin la resistencia interna, el pin del botón queda "al aire" (si tu módulo no trae su propia resistencia).',
+    ],
+    leerDigital: botones({ 2: 'sw' }),
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

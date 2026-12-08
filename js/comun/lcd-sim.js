@@ -7,7 +7,7 @@
 //    se guarda pero no se ve; al pasar de la 40 sigue en la otra fila.
 //  - Las letras se quedan hasta que algo las tape: si escribes "9.5" donde decía "10.0", queda "9.50".
 //  - Su tabla de letras es la "A00" (japonesa): no tiene acentos ni ñ, el 92 es ¥ en lugar de \ y el
-//    símbolo de grados es el 223. Un "°" escrito en el programa (2 bytes en UTF-8) sale como 2 letras raras.
+//    símbolo de grados es el 223 y el 255 es un cuadro lleno (█). Un "°" escrito en el programa (2 bytes en UTF-8) sale como 2 letras raras.
 //  - println manda también los bytes 13 y 10 (fin de línea), que en la pantalla salen como 2 letras raras.
 //  - Al conectarla, la luz se prende sola y la fila de arriba muestra cuadritos (todavía no la inician).
 //    init() la limpia y APAGA la luz (por eso hace falta backlight()).
@@ -34,6 +34,7 @@ export function letraDe(b) {
   if (b === 0xdf) return '°';
   if (b === 0xe4) return 'µ';
   if (b === 0xf4) return 'Ω';
+  if (b === 0xff) return '█';
   if (b >= 0x20 && b < 0x7e) return String.fromCharCode(b);
   return '▒';
 }
@@ -204,6 +205,7 @@ const OTRAS = {
   0xdf: [28, 20, 28, 0, 0, 0, 0, 0],      // °
   0xe4: [0, 0, 17, 17, 19, 29, 16, 0],    // µ
   0xf4: [0, 14, 17, 17, 17, 10, 27, 0],   // Ω
+  0xff: [31, 31, 31, 31, 31, 31, 31, 31], // █ cuadro lleno (todos los puntos prendidos)
 };
 /** Pseudoaleatorio fijo para cada byte: así las "letras raras" siempre se ven igual. */
 function glifoRaro(b) {

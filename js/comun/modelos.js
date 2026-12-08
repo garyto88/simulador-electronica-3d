@@ -1132,6 +1132,107 @@ export function lcd1602I2c() {
 }
 
 // ==========================================================
+// Módulo joystick KY-023 (palanca analógica de 2 ejes con botón)
+// ==========================================================
+/**
+ * Acostado sobre la mesa con la palanca hacia arriba. Placa de 34 × 26 mm; sus 5 pines (en escuadra)
+ * salen hacia la IZQUIERDA (−X), de atrás hacia enfrente: GND, +5V, VRx, VRy, SW.
+ * Por dentro son 2 potenciómetros de 10 kΩ (uno por eje) y un botón que se aprieta al empujar la palanca.
+ * setPalanca(x, y): x de −1 (izquierda) a 1 (derecha); y de −1 (hacia ti, abajo) a 1 (hacia atrás, arriba).
+ * setPresionado(si): la palanca se hunde (botón SW).
+ */
+export function joystickKy023() {
+  const g = new THREE.Group();
+  const ANCHO = 34, LARGO = 26, GROSOR = 1.6;
+  const Y0 = 2.4;                // la placa descansa sobre las soldaduras de abajo
+  const yArriba = Y0 + GROSOR;
+  const NOMBRES = ['GND', '+5V', 'VRx', 'VRy', 'SW'];
+  const zPin = (i) => (i - 2) * 2.54;
+  const xBorde = -ANCHO / 2;
+
+  // Placa negra con las letras de los pines y las flechas de los ejes.
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 24);
+  ctx.fillStyle = '#20242a'; ctx.fillRect(0, 0, ANCHO, LARGO);
+  const xa = (x) => ANCHO / 2 + x;
+  const za = (z) => LARGO / 2 + z;
+  ctx.fillStyle = '#d9b45a';
+  NOMBRES.forEach((_, i) => { ctx.beginPath(); ctx.arc(xa(xBorde + 2.2), za(zPin(i)), 0.75, 0, Math.PI * 2); ctx.fill(); });
+  NOMBRES.forEach((n, i) => texto(ctx, n, xa(xBorde + 4.1), za(zPin(i)), 1.25, '#f2f2f2', '700', 'left'));
+  [[ANCHO - 3, 3], [ANCHO - 3, LARGO - 3]].forEach(([x, z]) => {
+    ctx.fillStyle = '#c9ced6'; ctx.beginPath(); ctx.arc(x, z, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0b0c0e'; ctx.beginPath(); ctx.arc(x, z, 1.1, 0, Math.PI * 2); ctx.fill();
+  });
+  texto(ctx, 'KY-023', xa(10.5), za(-11), 1.3, '#c9ced6', '600');
+  const pcb = placa(ANCHO, LARGO, GROSOR, 0x15181c, c);
+  pcb.position.y = (Y0 + GROSOR / 2) * MM;
+  g.add(pcb);
+  // Soldaduras de abajo (la placa se apoya en ellas).
+  g.add(cajasUnidas([[1.6, Y0, 1.6, -12, Y0 / 2, -9], [1.6, Y0, 1.6, -12, Y0 / 2, 9], [1.6, Y0, 1.6, 13, Y0 / 2, -9], [1.6, Y0, 1.6, 13, Y0 / 2, 9]], MAT.metal));
+
+  // 5 pines en escuadra hacia la izquierda.
+  const yPin = yArriba + 1.3;
+  g.add(caja(2.5, 2.5, 5 * 2.54, MAT.plasticoNegro, xBorde + 2.2, yPin, 0));
+  g.add(cajasUnidas(NOMBRES.map((_, i) => [8.5, 0.64, 0.64, xBorde - 2.05, yPin, zPin(i)]), MAT.dorado));
+  g.add(cajasUnidas(NOMBRES.map((_, i) => [0.64, 1.6, 0.64, xBorde + 2.2, yArriba + 0.8, zPin(i)]), MAT.dorado));
+
+  // Cuerpo de la palanca (como la de un control de videojuego): base negra y dos potenciómetros.
+  const XC = 3, ZC = 0;
+  g.add(caja(16, 9, 16, MAT.plasticoNegro, XC, yArriba + 4.5, ZC));
+  const potMat = new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.5 });
+  g.add(caja(4, 7, 10, potMat, XC + 10, yArriba + 3.5, ZC));      // potenciómetro del eje X (a la derecha)
+  g.add(caja(10, 7, 4, potMat, XC, yArriba + 3.5, ZC - 10));      // potenciómetro del eje Y (atrás)
+  g.add(caja(6, 3.5, 6, MAT.metalOscuro, XC + 9, yArriba + 1.75, ZC + 9)); // botón (debajo de la palanca)
+  // Domo metálico del mecanismo.
+  const domo = new THREE.Mesh(new THREE.SphereGeometry(7 * MM, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), MAT.metal);
+  domo.position.set(XC * MM, (yArriba + 9) * MM, ZC * MM);
+  g.add(domo);
+
+  // Palanca: gira alrededor del centro del domo.
+  const pivote = new THREE.Group();
+  pivote.position.set(XC * MM, (yArriba + 9) * MM, ZC * MM);
+  g.add(pivote);
+  const palo = cilindro(1.8, 12, MAT.plasticoNegro, 0, 6, 0, 16);
+  const capuchon = new THREE.Group();
+  const gorro = new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.8 });
+  capuchon.add(cilindro(10, 4.5, gorro, 0, 0, 0, 36));
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(9 * MM, 1.1 * MM, 8, 36), gorro);
+  aro.rotation.x = Math.PI / 2;
+  aro.position.y = 2.3 * MM;
+  capuchon.add(aro);
+  // Estrías del capuchón (para que se note cuando la palanca se inclina).
+  const estrias = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    estrias.push([1.2, 0.5, 1.2, Math.cos(a) * 6.5, 2.4, Math.sin(a) * 6.5]);
+  }
+  capuchon.add(cajasUnidas(estrias, new THREE.MeshStandardMaterial({ color: 0x2e3238, roughness: 0.7 })));
+  capuchon.position.y = 13 * MM;
+  pivote.add(palo, capuchon);
+
+  const INCLINA = (24 * Math.PI) / 180;
+  const yPivote = pivote.position.y;
+  const pines = {};
+  NOMBRES.forEach((n, i) => { pines[n] = new THREE.Vector3((xBorde - 6.3) * MM, yPin * MM, zPin(i) * MM); });
+  g.userData = {
+    nombre: 'Joystick KY-023',
+    pines,
+    palanca: { x: 0, y: 0 },
+    presionado: false,
+    setPalanca(x, y) {
+      const fx = Math.max(-1, Math.min(1, Number(x) || 0));
+      const fy = Math.max(-1, Math.min(1, Number(y) || 0));
+      g.userData.palanca = { x: fx, y: fy };
+      pivote.rotation.set(-fy * INCLINA, 0, -fx * INCLINA);
+    },
+    setPresionado(si) {
+      g.userData.presionado = !!si;
+      pivote.position.y = yPivote - (si ? 1.2 * MM : 0);
+    },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -2296,5 +2397,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
   sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
-  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir, lcd1602I2c,
+  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir, lcd1602I2c, joystickKy023,
 };

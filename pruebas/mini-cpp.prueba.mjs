@@ -1293,6 +1293,84 @@ prueba('A18 reto: temperatura máxima en la fila de arriba', () => {
   igual(r.lcd.texto(), ['Max: 29.8       ', 'Temp: 19.5°C    ']);
 });
 
+// ---------- S44: joystick (A19) ----------
+P.a19 = await codigoDe('a19');
+const J = await import('../js/practicas/a19.js');
+/**
+ * Corre A19 (programa en C++ si se da `texto`; si no, la traducción a JavaScript) con la palanca y el botón
+ * que diga `mover(t)` → { x, y, sw }. Regresa la pantalla, el monitor serie y los avisos.
+ */
+const correr19 = (texto, ms, mover = () => ({})) => {
+  const lcd = crearMemoriaLcd({ direccionModulo: () => 0x27 });
+  lcd.encender();
+  let e = { x: 0, y: 0, sw: false };
+  const avisos = [];
+  const serie = [];
+  let programa = J.default.programa;
+  if (texto) { const r = prepararPrograma(texto, {}); avisos.push(...r.avisos); programa = r.crear({ alAviso: (x) => avisos.push(x) }); }
+  const ard = crearArduino({
+    programa, alCambiarPin() {}, alImprimir: (x) => serie.push(x), lcd: lcd.api,
+    leerAnalogico: (pin) => (pin === 14 ? J.lecturaX(e) : pin === 15 ? J.lecturaY(e) : 0),
+    leerDigital: (pin) => (pin === 2 ? (e.sw ? 0 : 1) : undefined),
+  });
+  for (let t = 0; t < ms; t += 10) { e = { x: 0, y: 0, sw: false, ...mover(ard.reloj) }; ard.avanzar(10); }
+  return { lcd, serie, avisos };
+};
+const fila19 = (col, f = 0) => [0, 1].map((i) => (i === f ? `${' '.repeat(col)}█${' '.repeat(15 - col)}` : ' '.repeat(16)));
+prueba('A19: lecturas del joystick (reposo, topes y diagonal dentro del círculo)', () => {
+  igual([J.lecturaX({ x: 0, y: 0 }), J.lecturaY({ x: 0, y: 0 })], [503, 518]);
+  igual([J.lecturaX({ x: 1, y: 0 }), J.lecturaX({ x: -1, y: 0 })], [1023, 0]);
+  igual([J.lecturaY({ x: 0, y: 1 }), J.lecturaY({ x: 0, y: -1 })], [0, 1023], 'arriba baja, abajo sube');
+  igual(J.direccionPalanca(503, 518), 'en medio (zona muerta)');
+  igual(J.direccionPalanca(1023, 0), 'arriba y derecha');
+});
+prueba('LCD: (char)255 es un cuadro lleno', () => {
+  const m = nuevaLcd(); m.api.conectar(0x27, 16, 2); m.api.init(); m.api.write(255);
+  igual(m.texto()[0][0], '█');
+});
+prueba('A19: el código del editor es el mismo que el .ino', () => {
+  igual(P.a19.texto.trim(), ino('a19_joystick.ino').trim());
+});
+for (const [nombre, texto] of [['traducción a JavaScript', null], ['intérprete', P.a19.texto]]) {
+  prueba(`A19 (${nombre}): en reposo el cuadro no se mueve y el monitor muestra 503, 518 y 1`, () => {
+    const r = correr19(texto, 2000);
+    igual(r.avisos, []);
+    igual(r.lcd.texto(), fila19(7));
+    igual(r.serie[0], 'X: 503  Y: 518  Boton: 1');
+    igual(r.lcd.estado.luz, true);
+  });
+  prueba(`A19 (${nombre}): a la derecha llega a la columna 15 y ahí se queda; abajo, arriba y el botón`, () => {
+    // Derecha 600 ms: 1 paso en el loop de t=0 y otro cada 150 ms → columna 7 + 4 = 11 (pasos en 0, 150, 300, 450).
+    igual(correr19(texto, 600, (t) => (t < 600 ? { x: 1 } : {})).lcd.texto(), fila19(11));
+    igual(correr19(texto, 3000, () => ({ x: 1 })).lcd.texto(), fila19(15), 'tope derecho');
+    igual(correr19(texto, 3000, () => ({ x: -1, y: -1 })).lcd.texto(), fila19(0, 1), 'izquierda y abajo');
+    const vuelta = correr19(texto, 2000, (t) => (t < 600 ? { x: -0.9, y: -0.9 } : t < 1000 ? { y: 1 } : t < 1200 ? {} : t < 1400 ? { sw: true } : {}));
+    igual(vuelta.lcd.texto(), fila19(7), 'el botón lo regresa al centro');
+    if (!vuelta.serie.some((l) => l.endsWith('Boton: 0'))) throw new Error('el monitor no mostró Boton: 0');
+  });
+  prueba(`A19 (${nombre}): un movimiento chiquito (dentro de la zona muerta) no mueve el cuadro`, () => {
+    igual(correr19(texto, 2000, () => ({ x: 0.3, y: -0.3 })).lcd.texto(), fila19(7));
+  });
+}
+prueba('A19 ideas: zona muerta de 510 → se va solo; sin borrar deja rastro; INPUT deja el botón al aire', () => {
+  igual(correr19(P.a19.texto.replace('x < 300', 'x < 510'), 3000).lcd.texto(), fila19(0));
+  const rastro = correr19(P.a19.texto.replace('  lcd.print(" ");\n', ''), 600, (t) => (t < 600 ? { x: 1 } : {}));
+  igual(rastro.lcd.texto()[0], '       █████    ');
+  const orilla = correr19(P.a19.texto.replace('x < 300 && columna > 0', 'x < 300'), 3000, () => ({ x: -1 }));
+  tiene(orilla.avisos, 'columnas 0 a 15');
+});
+prueba('A19 reto: meta en la columna 15 de abajo y GANASTE', () => {
+  const t = P.a19.texto
+    .replace('  lcd.setCursor(columna, fila);\n  lcd.print((char)255);  // un cuadro lleno', '  lcd.setCursor(15, 1);\n  lcd.print("*");\n  lcd.setCursor(columna, fila);\n  lcd.print((char)255);  // un cuadro lleno')
+    .replace('  delay(150);', '  if (columna == 15 && fila == 1) {\n    lcd.setCursor(0, 0);\n    lcd.print("GANASTE");\n    Serial.println("GANASTE");\n  }\n  delay(150);');
+  const antes = correr19(t, 500);
+  igual(antes.lcd.texto(), ['       █        ', '               *']);
+  const r = correr19(t, 3000, () => ({ x: 1, y: -1 }));
+  igual(r.avisos, []);
+  igual(r.lcd.texto(), ['GANASTE         ', '               █']);
+  if (!r.serie.includes('GANASTE')) throw new Error('falta GANASTE en el monitor serie');
+});
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

@@ -1002,3 +1002,27 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
 .editor-pagina .detalle-guia { margin-top: 16px; }
 /* Lista de prácticas que se pueden programar (arriba del editor). */
 .editor-pagina > nav { margin-top: 16px; }
+
+/* Palanca de 2 ejes (joystick) de la simulación: se arrastra y regresa sola al centro. */
+.control-palanca { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.control-palanca .etiqueta-control { font-weight: 700; justify-self: stretch; text-align: left; }
+.control-palanca output { color: var(--color-principal-oscuro); font-variant-numeric: tabular-nums; }
+.palanca-zona {
+  position: relative; width: min(220px, 70vw); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #e7ecf2 0 55%, #cfd8e3 56% 100%);
+  border: 2px solid var(--color-borde); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.palanca-zona:focus-visible { outline: 3px solid var(--color-acento); outline-offset: 3px; }
+.palanca-cruz { position: absolute; inset: 14%; pointer-events: none;
+  background: linear-gradient(var(--color-borde), var(--color-borde)) center / 2px 100% no-repeat,
+              linear-gradient(var(--color-borde), var(--color-borde)) center / 100% 2px no-repeat; }
+.palanca-perilla {
+  position: absolute; left: 50%; top: 50%; width: 36%; aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(circle at 40% 35%, #4b525c, #1b1d21 70%); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  transition: left 0.12s ease-out, top 0.12s ease-out;
+}
+.palanca-zona.movida { cursor: grabbing; }
+.palanca-zona.movida .palanca-perilla { transition: none; }
+@media (prefers-reduced-motion: reduce) { .palanca-perilla { transition: none; } }
+:root[data-proyector="si"] .palanca-zona { width: min(280px, 75vw); }
