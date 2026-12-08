@@ -986,3 +986,41 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     del editor apunta a la práctica correcta. `sw.js` regenerado (134 archivos).
 - Sigue: S40b (`pulseIn` en el intérprete y editor para A8 y A16).
 
+### 2026-12-08 04:20 (hora de Ciudad de México) — S40b. pulseIn en el editor; A8 y A16
+
+- Habilidades: `verification-before-completion` (pruebas que primero fallan y luego pasan; nada marcado sin correrlo).
+- **Intérprete** (`js/comun/mini-cpp.js`):
+  - `pulseIn(pin, HIGH)` y `pulseIn(pin, HIGH, máximo)`: sin tercer dato espera hasta 1 segundo, como el real; si el
+    pulso no llega o termina después del máximo, da 0 y **tarda** ese tiempo máximo (por eso, sin eco, cada vuelta del
+    loop de A8 tarda 1.2 s, igual que en el Arduino de verdad).
+  - `delayMicroseconds` ahora sí avanza el reloj (en fracciones de milisegundo) y `micros()` es exacto
+    (`A.micros()` nuevo en `arduino-sim.js`; las prácticas no cambian). Error si se le da un número negativo.
+  - Guarda cuándo sube y baja cada pin con `digitalWrite` (en µs), para que el sensor sepa si recibió la orden.
+- **Sensor HC-SR04 nuevo** (`js/comun/ultrasonico.js`): solo mide si TRIG estuvo en HIGH **10 µs o más y regresó a
+  LOW**; el eco empieza unos 450 µs después y dura lo que tarda el sonido (lo calcula la simulación de la práctica, con
+  su pequeño "ruido"). Cuando pulseIn da 0, el editor explica por qué con la línea: no hubo orden, TRIG se quedó en HIGH,
+  la orden duró menos de 10 µs, esa orden ya se había medido, pulseIn llegó tarde (el eco ya había empezado),
+  `pulseIn(ECHO, LOW)`, o pulseIn escucha TRIG u otro pin. Un tiempo máximo corto (A16 con 1000) no es error: solo se
+  ve en la lista de pines ("el eco tardó más que su tiempo máximo").
+- **Editor para A8 y A16** (`editor.html?p=a8`, `?p=a16`): circuito, deslizador de distancia, LEDs débiles sin pinMode
+  (A16), renglón "Sensor ultrasónico · el último pulseIn dio 1166 µs…" en la lista de pines y 8 ideas por práctica
+  (pulgadas, tiempo del eco, `int` contra `float`, promedio de 3 medidas, `map` en los pitidos, función propia, y
+  errores para discutir: borrar la orden en TRIG, orden de 3 µs, `pulseIn(TRIG…)` que deja la alarma en verde con la
+  pared cerca, `delay(50)` antes de pulseIn). Botón "✎ Cambiar este código y ejecutarlo" en las dos prácticas; menú
+  ("13 prácticas"), lista "¿Qué instrucciones entiende?", README y Guía para el maestro (regenerada) actualizados.
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **78 bien, 0 con falla** (14 pruebas nuevas: A8 y A16 originales con sus zonas
+    y tiempos, cada motivo de "no hubo eco", promedio de 3 medidas, tiempo máximo de 1000 µs, `micros()` con
+    `delayMicroseconds`, errores de escritura y pulseIn sin sensor). Comprobé que la prueba de la orden corta **falla** si
+    quito el límite de 10 µs, y vuelve a pasar al regresarlo.
+  - arduino-cli (arduino:avr 1.8.8): compilan las soluciones de las ideas (tiempo y pulgadas, `int distancia`,
+    parpadeo, promedio de 3 medidas, función `pitido` con `map`); el intérprete las ejecuta sin avisos y da las
+    distancias esperadas a 3, 12 y 25 cm.
+  - Navegador a 390 y 1366 px: A8 (caja a 3 cm → LED "L" prendido, 40 cm → apagado; monitor ≈ 39.9 cm), A16 (2 cm →
+    rojo y tono de 1500 Hz, 45 cm → verde y sin tono); el aviso de "no recibió la orden" sale con su línea (24) y la
+    lista dice "dio 0: no hubo eco"; el tiempo máximo de 1000 µs da 400 cm a 45 cm y 4.8 cm a 5 cm.
+  - Regresión: las 35 páginas + los dos editores nuevos a 390 y 1366 px (74 revisiones): 0 errores en consola y 0
+    desplazamiento horizontal. Sin red (después de instalar el service worker): editores A8 y A16 y la práctica A8
+    cargan y miden. `sw.js` regenerado (135 archivos).
+- Sigue: S40c (biblioteca Servo en el intérprete y editor para A7).
+

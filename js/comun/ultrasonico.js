@@ -10,7 +10,8 @@
 //
 //   const sensor = crearUltrasonico({ trig: 9, echo: 10, duracion: () => 1166 });
 //   prepararPrograma(texto).crear({ pulseIn: sensor.medir });
-//   sensor.ultimo   // { us, motivo } de la última medida (para mostrarlo en pantalla)
+//   sensor.ultimo   // { us, motivo, limite? } de la última medida (para mostrarlo en pantalla);
+//                   // limite: pulseIn se rindió porque el eco tardó más que su tiempo máximo
 // ==========================================================
 
 /** µs entre que TRIG regresa a LOW y que ECHO sube (el sensor manda su ráfaga de sonido). */
@@ -64,7 +65,7 @@ export function crearUltrasonico({ trig, echo, duracion }) {
     const us = Math.max(1, Math.round(duracion()));
     const espera = inicio + us - ahora;
     // Si el eco dura más que el tiempo máximo de pulseIn, el Arduino da 0 (el editor lo recorta).
-    ultimo = espera > limite ? { us: 0, motivo: `el eco tardó más que el tiempo máximo de pulseIn (${limite} µs)` } : { us, motivo: '' };
+    ultimo = espera > limite ? { us: 0, motivo: '', limite } : { us, motivo: '' };
     return { us, espera };
   }
 

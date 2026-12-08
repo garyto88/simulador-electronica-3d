@@ -226,7 +226,8 @@ export async function iniciarEditor(main) {
       const u = ultrasonico && ultrasonico.ultimo;
       const t = !u ? 'todavía no se usa pulseIn'
         : u.us ? `el último pulseIn dio ${u.us} µs (lo que tardó el sonido en ir y regresar)`
-          : `el último pulseIn dio 0: no hubo eco${u.motivo ? ' (mira el aviso de arriba)' : ''}`;
+          : u.limite ? `el último pulseIn dio 0: el eco tardó más que su tiempo máximo (${u.limite} µs)`
+            : 'el último pulseIn dio 0: no hubo eco (mira el aviso de arriba)';
       listaPines.append(el('li', { class: u && u.us ? 'activo' : '' }, el('strong', {}, 'Sensor ultrasónico'), ` · ${t}`));
     }
     // Renglones extra que la práctica quiera mostrar.
