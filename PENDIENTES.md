@@ -100,6 +100,8 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
   - [x] **S45a.** Modelos 3D del receptor (KY-022) y del control, control remoto en la simulación y práctica A20 (3 LEDs con las teclas 1, 2, 3 y 0; leer los códigos del propio control en el monitor serie).
   - [x] **S45b.** Biblioteca IRremote en el intérprete y editor para A20.
 - [ ] **S46. A21. Teclado matricial 4x4:** cerradura con contraseña (LED verde/rojo y buzzer).
+  - [ ] **S46a.** Modelo 3D del teclado de membrana, teclado 4x4 en la simulación y práctica A21 (clave de 4 teclas, # revisa, * borra).
+  - [ ] **S46b.** Biblioteca Keypad en el intérprete (char, comillas sencillas y la tabla de 4 × 4) y editor para A21.
 - [ ] **S47. A22. Módulo de relevador:** encender un foco o motor **de bajo voltaje** (pila o eliminador de 5–12 V). Explicar qué es un relevador y por qué **nunca** se usa con 127 V en el salón.
 
 ### Robótica

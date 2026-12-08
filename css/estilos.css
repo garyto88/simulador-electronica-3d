@@ -1043,3 +1043,7 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
 .tecla-control[aria-pressed="true"] { transform: translateY(3px); box-shadow: 0 0 0 #5d6168; filter: brightness(0.85); }
 .tecla-control:focus-visible { outline: 3px solid var(--color-acento); outline-offset: 2px; }
 :root[data-proyector="si"] .teclado-control { width: min(300px, 85vw); }
+/* Teclado 4x4 de membrana (A21): números claros, letras rojas y * # azules. */
+.tecla-control.tecla-letra { background: #c8352f; color: #fff; box-shadow: 0 3px 0 #8a2424; }
+.tecla-control.tecla-simbolo { background: #2f63c8; color: #fff; box-shadow: 0 3px 0 #1f438a; }
+.teclado-control:has(.tecla-letra) .tecla-control { border-radius: 10px; }

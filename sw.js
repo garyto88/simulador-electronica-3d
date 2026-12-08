@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = '0de2ecec4483';
+const VERSION = '7f6c5005a4f3';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -36,6 +36,7 @@ const ARCHIVOS = [
   'codigos/arduino/a19_joystick.ino',
   'codigos/arduino/a1_parpadeo.ino',
   'codigos/arduino/a20_control_remoto.ino',
+  'codigos/arduino/a21_cerradura_teclado.ino',
   'codigos/arduino/a2_semaforo.ino',
   'codigos/arduino/a3_boton_led.ino',
   'codigos/arduino/a4_potenciometro_brillo.ino',
@@ -108,6 +109,7 @@ const ARCHIVOS = [
   'js/practicas/a19.js',
   'js/practicas/a2.js',
   'js/practicas/a20.js',
+  'js/practicas/a21.js',
   'js/practicas/a3.js',
   'js/practicas/a4.js',
   'js/practicas/a5.js',
@@ -150,6 +152,7 @@ const ARCHIVOS = [
   'practicas/a19.html',
   'practicas/a2.html',
   'practicas/a20.html',
+  'practicas/a21.html',
   'practicas/a3.html',
   'practicas/a4.html',
   'practicas/a5.html',

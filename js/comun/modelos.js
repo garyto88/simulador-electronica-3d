@@ -1402,6 +1402,69 @@ export function controlRemoto() {
 }
 
 // ==========================================================
+// Teclado matricial 4x4 de membrana
+// ==========================================================
+/** Teclas del teclado 4x4, por filas (como en el programa de la práctica A21). */
+export const TECLAS_4X4 = [['1', '2', '3', 'A'], ['4', '5', '6', 'B'], ['7', '8', '9', 'C'], ['*', '0', '#', 'D']];
+/**
+ * Acostado sobre la mesa, con las teclas hacia arriba (se leen desde enfrente, +Z) y la cinta saliendo por la
+ * orilla de abajo del teclado (la de "* 0 # D", hacia +Z), como los reales. La cinta termina en un conector de
+ * 8 hoyos que mira hacia +Z: de izquierda a derecha F1, F2, F3, F4 (filas) y C1, C2, C3, C4 (columnas).
+ * userData.pines[n] es la boca de cada hoyo (ahí entra el cable macho, hacia −Z).
+ * setTecla(letra | null): esa tecla se ve apretada.
+ */
+export function tecladoMatricial() {
+  const g = new THREE.Group();
+  const ANCHO = 69, LARGO = 77, GROSOR = 0.9;
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 14);
+  const COLOR = { A: '#c8352f', B: '#c8352f', C: '#c8352f', D: '#c8352f', '*': '#2f63c8', '#': '#2f63c8' };
+  const xT = (col) => 9.5 + col * 16.7;
+  const zT = (fila) => 13 + fila * 17;
+  function dibujar(apretada) {
+    ctx.fillStyle = '#16171a'; ctx.fillRect(0, 0, ANCHO, LARGO);
+    TECLAS_4X4.forEach((fila, f) => fila.forEach((t, k) => {
+      const x = xT(k) - 6.5, z = zT(f) - 6.5;
+      ctx.fillStyle = COLOR[t] || '#e9ebee';
+      if (t === apretada) ctx.fillStyle = '#6b7078';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, z, 13, 13, 2); ctx.fill(); } else ctx.fillRect(x, z, 13, 13);
+      texto(ctx, t, xT(k), zT(f) + 0.4, 7, COLOR[t] ? '#fff' : '#111', '800');
+    }));
+  }
+  dibujar(null);
+  const tex = texturaDe(c);
+  const pcb = placa(ANCHO, LARGO, GROSOR, 0x16171a, c);
+  pcb.material[2].map = tex;
+  pcb.position.y = (GROSOR / 2) * MM;
+  g.add(pcb);
+
+  // Cinta de 8 hilos que sale de la orilla de atrás y llega al conector.
+  const LARGO_CINTA = 30;
+  const cinta = caja(20.5, 0.3, LARGO_CINTA, new THREE.MeshStandardMaterial({ color: 0xd7dbe0, roughness: 0.5 }), 0, 0.3, LARGO / 2 + LARGO_CINTA / 2);
+  g.add(cinta);
+  // Conector negro de 8 hoyos (mira hacia +Z).
+  const zCon = LARGO / 2 + LARGO_CINTA + 3;
+  g.add(caja(21, 2.6, 6, MAT.plasticoNegro, 0, 1.3, zCon));
+  const xPin = (i) => (i - 3.5) * 2.54;
+  g.add(cajasUnidas(Array.from({ length: 8 }, (_, i) => [1, 1, 0.3, xPin(i), 1.3, zCon + 3.05]), MAT.agujero));
+  const NOMBRES = ['F1', 'F2', 'F3', 'F4', 'C1', 'C2', 'C3', 'C4'];
+  const pines = {};
+  NOMBRES.forEach((n, i) => { pines[n] = new THREE.Vector3(xPin(i) * MM, 1.3 * MM, (zCon + 3.1) * MM); });
+
+  g.userData = {
+    nombre: 'Teclado matricial 4x4',
+    pines,
+    tecla: null,
+    setTecla(t) {
+      if (t === g.userData.tecla) return;
+      g.userData.tecla = t || null;
+      dibujar(t || null);
+      tex.needsUpdate = true;
+    },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -2566,5 +2629,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
   sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
-  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir, lcd1602I2c, joystickKy023, receptorIr, controlRemoto,
+  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir, lcd1602I2c, joystickKy023, receptorIr, controlRemoto, tecladoMatricial,
 };
