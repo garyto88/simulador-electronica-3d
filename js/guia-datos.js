@@ -88,6 +88,8 @@ export const PRACTICAS_GUIA = {
     nota: 'Sirve como proyecto de cierre del bloque de Arduino: pida que cada equipo explique un sistema real parecido (sensores de reversa) y proponga una mejora.' },
   a17: { contenidos: [0, 4, 7], aprende: 'Sensor de movimiento PIR (infrarrojo pasivo), salida digital de 3.3 V, tiempo de calentamiento, for que cuenta hacia atrás y detectar cambios con una variable "anterior".',
     nota: 'Relacione con las luces y alarmas automáticas de la comunidad. Pida que ajusten antes la perilla T al mínimo (a la izquierda) o esperarán minutos entre pruebas. Con 15 sensores en un salón todos se activan entre sí: que cada equipo apunte su cúpula hacia una pared. Vale la pena discutir qué no detecta (una persona quieta, algo detrás de un vidrio).' },
+  a18: { contenidos: [5, 0, 4], aprende: 'Pantalla LCD 16x2 por I2C (dirección, init, backlight, setCursor, print), columnas y filas desde 0, tapar con espacios y la tabla de letras de la pantalla ((char)223 para °).',
+    nota: 'Instale antes la biblioteca "LiquidCrystal I2C" de Frank de Brabander. Casi todas las fallas son de contraste (perilla azul de atrás) o de dirección (0x27 o 0x3F): si con el contraste bien ajustado solo salen cuadritos, que prueben 0x3F. La pantalla no tiene acentos ni ñ.' },
   e1: { contenidos: [0, 4, 5], aprende: 'Primer programa en el ESP32: GPIO, LED_BUILTIN (azul) y diferencias con el UNO.',
     nota: 'Si no sube el programa, mantenga presionado BOOT al empezar a cargar. Use un cable USB de datos (algunos solo cargan).' },
   e2: { contenidos: [0, 1, 4], aprende: 'Pines táctiles (touchRead) y umbral.',

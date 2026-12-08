@@ -108,4 +108,18 @@ export const RETOS_ERROR = [
     explicacion: 'El cable rojo sale del pin 3.3V y no del 5V. Con menos de 4.5 V, el HC-SR501 no tiene el voltaje que necesita y se porta de forma rara. Pásalo al pin 5V.',
     marcar: ['cable5v', 'pir'],
   },
+  {
+    practica: 'a18',
+    sintoma: 'La luz de la pantalla se prende, el contraste está bien ajustado y la dirección es la correcta, pero solo se ven cuadritos en la fila de arriba.',
+    modificar(p, { M, MM, pinUno }) {
+      const sda = p.lcd.userData.pines.SDA.clone().applyMatrix4(p.lcd.matrix);
+      const scl = p.lcd.userData.pines.SCL.clone().applyMatrix4(p.lcd.matrix);
+      p.lcdSda = M.cable(sda, pinUno('A5'), 'azul', { altura: 16 * MM });
+      p.lcdScl = M.cable(scl, pinUno('A4'), 'verde', { altura: 20 * MM });
+    },
+    opciones: ['El LM35 está al revés', 'SDA y SCL están cambiados: SDA debe ir a A4 y SCL a A5', 'Falta un delay en el setup'],
+    correcta: 1,
+    explicacion: 'Por SDA viajan los datos y por SCL el "reloj" que marca el paso. Si se cambian, el Arduino no puede hablar con el módulo y la pantalla se queda sin iniciar (cuadritos arriba). No se daña: solo cambia los dos cables.',
+    marcar: ['lcdSda', 'lcdScl'],
+  },
 ];

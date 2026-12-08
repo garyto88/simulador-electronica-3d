@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = 'e2f63fb02980';
+const VERSION = '029f7a6cbf0c';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -32,6 +32,7 @@ const ARCHIVOS = [
   'codigos/arduino/a15_sensor_fuerza.ino',
   'codigos/arduino/a16_alarma_estacionamiento.ino',
   'codigos/arduino/a17_sensor_movimiento_pir.ino',
+  'codigos/arduino/a18_pantalla_lcd_i2c.ino',
   'codigos/arduino/a1_parpadeo.ino',
   'codigos/arduino/a2_semaforo.ino',
   'codigos/arduino/a3_boton_led.ino',
@@ -68,6 +69,7 @@ const ARCHIVOS = [
   'js/comun/escena3d.js',
   'js/comun/fichas-extra.js',
   'js/comun/fichas.js',
+  'js/comun/lcd-sim.js',
   'js/comun/letreros.js',
   'js/comun/lista-practicas.js',
   'js/comun/mini-cpp.js',
@@ -100,6 +102,7 @@ const ARCHIVOS = [
   'js/practicas/a15.js',
   'js/practicas/a16.js',
   'js/practicas/a17.js',
+  'js/practicas/a18.js',
   'js/practicas/a2.js',
   'js/practicas/a3.js',
   'js/practicas/a4.js',
@@ -139,6 +142,7 @@ const ARCHIVOS = [
   'practicas/a15.html',
   'practicas/a16.html',
   'practicas/a17.html',
+  'practicas/a18.html',
   'practicas/a2.html',
   'practicas/a3.html',
   'practicas/a4.html',

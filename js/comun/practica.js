@@ -22,6 +22,7 @@
 //       reiniciarEstado(estado)                      // (opcional) borrar esa lógica al reiniciar
 //       lineasExtra(estado) → [[título, texto], ...] // (opcional) renglones extra en la lista de pines
 //       oled: { pieza: 'oled' }                      // (opcional) pantalla OLED: A.oled en el programa
+//       lcd: { pieza, contraste: id del control, direccion(estado) → 0x27 } // (opcional) LCD 16x2 I2C: A.lcd
 //       celular: true o { redes: [{ nombre, clave }] } // (opcional, ESP32) celular simulado para las prácticas de WiFi;
 //                                                    // redes = el módem de la casa (para WiFi.begin)
 //       celularBT: { botones: [['M1', 'P'], ...] }   // (opcional, ESP32) celular con Bluetooth y app de terminal
@@ -41,6 +42,7 @@
 import { iniciarModoProyector } from './ui.js';
 import { crearArduino } from './arduino-sim.js';
 import { crearOled } from './oled-sim.js';
+import { crearLcd } from './lcd-sim.js';
 import { crearCelular } from './celular-sim.js';
 import { crearCelularBT } from './celular-bt.js';
 import { FICHAS } from './fichas.js';
@@ -61,7 +63,7 @@ export function textoIno(def) {
 
 // ---------- Resaltado sencillo de C++ ----------
 const PALABRAS = /\b(void|int|long|unsigned|float|bool|boolean|char|byte|const|if|else|for|while|return|true|false|String)\b/g;
-const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient|status|localIP|available|ledcAttach|ledcWrite|PCD_Init|PICC_IsNewCardPresent|PICC_ReadCardSerial|PICC_HaltA|toUpperCase)\b(?=\s*\()/g;
+const FUNCIONES = /\b(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|delay|delayMicroseconds|millis|tone|noTone|pulseIn|touchRead|map|constrain|setup|loop|begin|print|println|attach|write|read|isnan|readTemperature|readHumidity|display|clearDisplay|setCursor|setTextSize|setTextColor|drawLine|drawRect|fillRect|softAP|softAPIP|on|send|handleClient|status|localIP|available|ledcAttach|ledcWrite|PCD_Init|PICC_IsNewCardPresent|PICC_ReadCardSerial|PICC_HaltA|toUpperCase|init|backlight|noBacklight|clear|home)\b(?=\s*\()/g;
 const CONSTANTES = /\b(HIGH|LOW|OUTPUT|INPUT|INPUT_PULLUP|LED_BUILTIN|A[0-5]|HEX|WL_CONNECTED)\b/g;
 function escapar(t) {
   return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -238,6 +240,7 @@ export function iniciarPractica(def, op = {}) {
   const reloj = el('span', { class: 'reloj-sim' });
   const controles = crearControles(sim.controles, estado, (c, v) => {
     if (vista3d && c.alCambiar) c.alCambiar(v, vista3d.piezas, vista3d);
+    if (lcd) lcd.refrescar(); // la perilla de contraste se nota aunque la simulación esté en pausa
   });
   const btnAccionesSim = el('div', { class: 'banco-acciones' }, btnEjecutar, btnReiniciar, reloj);
   // Pantalla OLED (opcional): se ve aquí en grande y en el modelo 3D (sim.oled.pieza).
@@ -248,6 +251,22 @@ export function iniciarPractica(def, op = {}) {
     if (lienzo) c.drawImage(lienzo, 0, 0);
     if (vista3d && vista3d.piezas[sim.oled.pieza]) vista3d.piezas[sim.oled.pieza].userData.setPantalla(lienzo);
   }) : null;
+  // Pantalla LCD 16x2 con módulo I2C (opcional): se ve aquí en grande y en el modelo 3D (sim.lcd.pieza).
+  const lienzoLcd = sim.lcd ? el('canvas', { class: 'pantalla-lcd', role: 'img', 'aria-label': 'Pantalla LCD apagada' }) : null;
+  const ponerLcd3d = (lienzo) => {
+    const pieza = vista3d && vista3d.piezas[sim.lcd.pieza];
+    if (pieza) pieza.userData.setPantalla(lienzo);
+  };
+  const lcd = sim.lcd ? crearLcd({
+    contraste: () => (sim.lcd.contraste ? estado[sim.lcd.contraste] ?? 50 : 50),
+    direccionModulo: () => (sim.lcd.direccion ? sim.lcd.direccion(estado) : 0x27),
+    alDibujar(lienzo) {
+      lienzoLcd.width = lienzo.width; lienzoLcd.height = lienzo.height;
+      lienzoLcd.getContext('2d').drawImage(lienzo, 0, 0);
+      lienzoLcd.setAttribute('aria-label', lienzo.getAttribute('aria-label') || 'Pantalla LCD');
+      ponerLcd3d(lienzo);
+    },
+  }) : null; // se dibuja apagada en reiniciar()
   // Celular simulado (opcional): se conecta a la red WiFi del ESP32 y abre su página.
   const celular = sim.celular ? crearCelular({
     pedir(ruta, responder) {
@@ -278,6 +297,8 @@ export function iniciarPractica(def, op = {}) {
     controles,
     lienzoOled ? el('h3', {}, 'Pantalla OLED') : null,
     lienzoOled,
+    lienzoLcd ? el('h3', {}, 'Pantalla LCD') : null,
+    lienzoLcd,
     celular ? el('h3', {}, 'Celular') : null,
     celular ? celular.elemento : null,
     celularBT ? el('h3', {}, 'Celular') : null,
@@ -361,6 +382,7 @@ export function iniciarPractica(def, op = {}) {
       leerTactil: (pin) => (sim.leerTactil ? sim.leerTactil(pin, estado) : 60),
       leerSensor: (nombre) => (sim.leerSensor ? sim.leerSensor(nombre, estado) : NaN),
       oled: oled ? oled.api : null,
+      lcd: lcd ? lcd.api : null,
       redes: sim.celular && sim.celular.redes,
       alBluetooth: (t) => celularBT && celularBT.recibir(t),
       alCambiarPin(pin, valor, tipo) {
@@ -379,12 +401,14 @@ export function iniciarPractica(def, op = {}) {
         monitor.scrollTop = monitor.scrollHeight;
       },
     });
+    if (lcd) lcd.encender(); // el Arduino arranca: la pantalla recibe corriente
   }
   function cuadro(ahora) {
     if (!corriendo) return;
     const dt = Math.min(100, ahora - ultimo);
     ultimo = ahora;
     arduino.avanzar(dt);
+    if (lcd) lcd.refrescar();
     pintarPines();
     // El tono que suena es el del pin que tenga tone() activo.
     sonar(tonoActual(estadoPines));
@@ -414,6 +438,7 @@ export function iniciarPractica(def, op = {}) {
     monitor.textContent = '(Aquí aparece lo que el programa manda con Serial.println)';
     reloj.textContent = 'Tiempo: 0.0 s';
     if (oled) oled.apagar();
+    if (lcd) lcd.apagar();
     if (vista3d && sim.reiniciar) sim.reiniciar(vista3d.piezas);
     // Los interruptores se quedan como estaban: el 3D vuelve a tomar su posición.
     if (vista3d && actual === 'simular') (sim.controles || []).forEach((c) => c.tipo === 'interruptor' && c.alCambiar && c.alCambiar(estado[c.id], vista3d.piezas, vista3d));
@@ -490,6 +515,7 @@ export function iniciarPractica(def, op = {}) {
         vista3d.mostrarSimulacion();
         // El 3D toma la posición actual de los controles (perilla, luz del cuarto…).
         (sim.controles || []).forEach((c) => c.alCambiar && c.alCambiar(estado[c.id], vista3d.piezas, vista3d));
+        if (lcd) ponerLcd3d(lcd.lienzo);
       }
       else if (id === 'armar') { if (sim.reiniciar) sim.reiniciar(vista3d.piezas); vista3d.mostrarPaso(paso); }
     }

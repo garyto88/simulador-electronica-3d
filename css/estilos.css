@@ -749,6 +749,10 @@ a.tarjeta:hover { border-color: var(--color-principal); }
 .pantalla-oled { display: block; width: 100%; max-width: 384px; aspect-ratio: 2 / 1; image-rendering: pixelated; background: #000;
   border: 10px solid #16365e; border-radius: 8px; margin: 4px 0 12px; }
 
+/* Pantalla LCD 16x2 simulada (plantilla de práctica) */
+.pantalla-lcd { display: block; width: 100%; max-width: 465px; height: auto; background: #1c2638;
+  border: 10px solid #111; border-radius: 6px; outline: 6px solid #1f7a3e; margin: 10px 6px 14px; box-sizing: border-box; }
+
 /* Celular simulado para las prácticas de WiFi (plantilla de práctica) */
 .celular {
   width: 100%; max-width: 330px; margin: 4px 0 12px; padding: 10px 10px 8px; border-radius: 30px;

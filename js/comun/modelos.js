@@ -1056,6 +1056,82 @@ export function sensorPir() {
 }
 
 // ==========================================================
+// Pantalla LCD 16x2 (1602) con módulo I2C (PCF8574) soldado por detrás
+// ==========================================================
+/**
+ * Acostada sobre la mesa con la pantalla hacia arriba: las letras se leen desde enfrente (+Z).
+ * El módulo I2C (plaquita negra con la perilla azul de contraste) va debajo, a lo largo de la orilla
+ * de atrás, y sus 4 pines salen hacia la IZQUIERDA (−X), de atrás hacia enfrente: GND, VCC, SDA, SCL.
+ * userData.pines[n] es la punta de cada pin (ahí se pone el cable hembra).
+ * setPantalla(lienzo) copia el dibujo de lcd-sim.js a la pantalla (null = apagada).
+ */
+export function lcd1602I2c() {
+  const g = new THREE.Group();
+  const ANCHO = 80, LARGO = 36, GROSOR = 1.6;
+  const YB = 11; // altura de la cara de abajo de la placa (el módulo I2C queda debajo)
+  const yArriba = YB + GROSOR;
+
+  // Placa verde con sus 4 agujeros de tornillo.
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 12);
+  ctx.fillStyle = '#1f7a3e'; ctx.fillRect(0, 0, ANCHO, LARGO);
+  ctx.fillStyle = '#d9b45a';
+  [[2.5, 2.5], [ANCHO - 2.5, 2.5], [2.5, LARGO - 2.5], [ANCHO - 2.5, LARGO - 2.5]].forEach(([x, z]) => {
+    ctx.beginPath(); ctx.arc(x, z, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0d2b17'; ctx.beginPath(); ctx.arc(x, z, 1, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#d9b45a';
+  });
+  for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.arc(8 + i * 2.54, 1.8, 0.7, 0, Math.PI * 2); ctx.fill(); }
+  g.add(placa(ANCHO, LARGO, GROSOR, 0x1b6b36, c));
+  g.children[g.children.length - 1].position.y = (YB + GROSOR / 2) * MM;
+
+  // Marco negro de metal y vidrio con la pantalla.
+  g.add(caja(71.2, 6.5, 24.2, MAT.plasticoNegro, 0, yArriba + 3.25, 0.5));
+  const vidrio = caja(66, 0.4, 16.5, new THREE.MeshStandardMaterial({ color: 0x0b1a3a, roughness: 0.2, metalness: 0.1 }), 0, yArriba + 6.6, 0.5);
+  g.add(vidrio);
+  const pantallaCanvas = document.createElement('canvas');
+  pantallaCanvas.width = 465; pantallaCanvas.height = 104; // mismo tamaño que el lienzo de lcd-sim.js
+  const pctx = pantallaCanvas.getContext('2d');
+  pctx.fillStyle = '#1c2638'; pctx.fillRect(0, 0, pantallaCanvas.width, pantallaCanvas.height);
+  const tex = new THREE.CanvasTexture(pantallaCanvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const zona = new THREE.Mesh(new THREE.PlaneGeometry(64.5 * MM, 14.4 * MM), new THREE.MeshBasicMaterial({ map: tex }));
+  zona.rotation.x = -Math.PI / 2;
+  zona.position.set(0, (yArriba + 6.85) * MM, 0.5 * MM);
+  g.add(zona);
+
+  // Módulo I2C debajo (placa negra), con chip, perilla azul de contraste y puente de la luz.
+  const yModulo = YB - 4.2;
+  g.add(caja(41.5, 1.6, 19, MAT.plasticoNegro, -18.5, yModulo, -6.5));
+  g.add(caja(10, 1.8, 7.5, MAT.chip, -12, yModulo - 1.7, -4));
+  const azul = new THREE.MeshStandardMaterial({ color: 0x2f6fd8, roughness: 0.45 });
+  g.add(caja(6.6, 4.6, 6.6, azul, -28, yModulo - 3.1, -9));
+  g.add(cajasUnidas([[3.2, 0.4, 0.7, -28, yModulo - 5.5, -9], [0.7, 0.4, 3.2, -28, yModulo - 5.5, -9]], MAT.blanco));
+  g.add(caja(5, 2.5, 2.5, MAT.plasticoNegro, -2, yModulo - 2, -13));
+  // Patitas del LCD que bajan al módulo (16 pines de la orilla de atrás).
+  g.add(caja(40.6, 4.2, 2.5, MAT.metalOscuro, -7, yModulo + 2.1 + 0.8, -15.7));
+
+  // 4 pines del módulo, acostados hacia la izquierda.
+  const NOMBRES = ['GND', 'VCC', 'SDA', 'SCL'];
+  const zPin = (i) => -12.5 + i * 2.54;
+  const yPin = yModulo + 1.3;
+  g.add(caja(2.5, 2.5, 4 * 2.54, MAT.plasticoNegro, -40.5, yPin, zPin(1.5)));
+  g.add(cajasUnidas(NOMBRES.map((_, i) => [8, 0.64, 0.64, -43.5, yPin, zPin(i)]), MAT.dorado));
+
+  const pines = {};
+  NOMBRES.forEach((n, i) => { pines[n] = new THREE.Vector3(-47.5 * MM, yPin * MM, zPin(i) * MM); });
+  g.userData = {
+    nombre: 'Pantalla LCD 16x2 con módulo I2C',
+    pines,
+    setPantalla(lienzo) {
+      if (lienzo) pctx.drawImage(lienzo, 0, 0, pantallaCanvas.width, pantallaCanvas.height);
+      else { pctx.fillStyle = '#1c2638'; pctx.fillRect(0, 0, pantallaCanvas.width, pantallaCanvas.height); }
+      tex.needsUpdate = true;
+    },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -2220,5 +2296,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
   sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
-  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir,
+  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir, lcd1602I2c,
 };

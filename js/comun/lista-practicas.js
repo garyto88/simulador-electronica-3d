@@ -22,6 +22,7 @@ export const PRACTICAS = {
     { id: 'a15', numero: 'A15', titulo: 'Sensor de fuerza (FSR)', resumen: 'Entre más fuerte aprietas, más LEDs se prenden.', listo: true },
     { id: 'a16', numero: 'A16', titulo: 'Proyecto integrador: alarma de estacionamiento', resumen: 'Sensor de distancia, semáforo de LEDs y pitidos cada vez más rápidos.', listo: true },
     { id: 'a17', numero: 'A17', titulo: 'Sensor de movimiento PIR', resumen: 'Una alarma que prende un LED y pita cuando alguien se mueve.', listo: true },
+    { id: 'a18', numero: 'A18', titulo: 'Pantalla LCD 16x2 con módulo I2C', resumen: 'Un termómetro que muestra los grados en una pantalla de 2 filas.', listo: true },
   ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },

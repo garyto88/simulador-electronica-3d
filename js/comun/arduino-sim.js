@@ -126,6 +126,8 @@ export function crearArduino(op) {
     sensor(nombre) { return op.leerSensor ? op.leerSensor(nombre) : NaN; },
     /** Pantalla OLED simulada (ver oled-sim.js), si la práctica tiene una. */
     oled: op.oled || null,
+    /** Pantalla LCD 16x2 con módulo I2C simulada (ver lcd-sim.js), si la práctica tiene una. */
+    lcd: op.lcd || null,
     /** (ESP32) Lectura táctil: un número que baja cuando un dedo toca el pin. */
     touchRead(pin) { return Math.max(0, Math.round(op.leerTactil ? op.leerTactil(pin) : 60)); },
     /** tone(pin, Hz) suena hasta noTone; tone(pin, Hz, ms) suena esos milisegundos y se calla solo (como el real). */

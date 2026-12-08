@@ -1158,6 +1158,71 @@ prueba('A17 reto: contador de personas', () => {
   igual(r.serie.filter((x) => x.startsWith('Personas')), ['Personas que pasaron: 1', 'Personas que pasaron: 2']);
 });
 
+// ---------- S43a: pantalla LCD 16x2 con módulo I2C (A18) ----------
+const { crearMemoriaLcd } = await import('../js/comun/lcd-sim.js');
+const nuevaLcd = (dirModulo = 0x27) => { const m = crearMemoriaLcd({ direccionModulo: () => dirModulo }); m.encender(); return m; };
+prueba('LCD: al conectar, luz prendida y cuadritos; init limpia y apaga la luz', () => {
+  const m = nuevaLcd();
+  igual(m.texto(), ['████████████████', '']);
+  igual(m.estado.luz, true);
+  m.api.conectar(0x27, 16, 2); m.api.init();
+  igual(m.texto(), [' '.repeat(16), ' '.repeat(16)]);
+  igual(m.estado.luz, false, 'init apaga la luz');
+  m.api.backlight();
+  igual(m.estado.luz, true);
+});
+prueba('LCD: con otra dirección no contesta (cuadritos y sin cambios)', () => {
+  const m = nuevaLcd(0x3F);
+  m.api.conectar(0x27, 16, 2); m.api.init(); m.api.noBacklight(); m.api.print('Hola');
+  igual(m.texto(), ['████████████████', '']);
+  igual(m.estado.luz, true, 'la luz sigue como al conectar');
+});
+prueba('LCD: lo que sobra se queda; más de 16 letras no se ven; después de 40 sigue en la otra fila', () => {
+  const m = nuevaLcd(); m.api.conectar(0x27, 16, 2); m.api.init();
+  m.api.print('Temp: 10.0C'); m.api.setCursor(0, 0); m.api.print('Temp: 9.5C');
+  igual(m.texto()[0], 'Temp: 9.5CC     ');
+  m.api.clear(); m.api.print('Hola, esto es un texto largo');
+  igual(m.texto(), ['Hola, esto es un', ' '.repeat(16)]);
+  m.api.clear(); m.api.setCursor(38, 0); m.api.print('abcd');
+  igual(m.texto()[1].slice(0, 2), 'cd');
+});
+prueba('LCD: ° del programa (UTF-8) y println salen como letras raras; (char)223 es °', () => {
+  const m = nuevaLcd(); m.api.conectar(0x27, 16, 2); m.api.init();
+  m.api.print('25°C'); igual(m.texto()[0].slice(0, 5), '25▒▒C');
+  m.api.clear(); m.api.print(25.04, 1); m.api.write(223); m.api.println('C');
+  igual(m.texto()[0].slice(0, 8), '25.0°C▒▒');
+});
+prueba('LCD: setCursor como la biblioteca (fila 2 = columna 20 de arriba, fila 5 = la de abajo)', () => {
+  const m = nuevaLcd(); m.api.conectar(0x27, 16, 2); m.api.init();
+  m.api.setCursor(0, 2); m.api.print('X');
+  igual(m.texto(), [' '.repeat(16), ' '.repeat(16)], 'no se ve');
+  igual(m.estado.memoria[0][20], 88);
+  m.api.setCursor(3, 5); m.api.print('Y');
+  igual(m.texto()[1], '   Y            ');
+  m.api.scrollDisplayLeft(); m.api.scrollDisplayLeft(); m.api.scrollDisplayLeft();
+  igual(m.texto()[1].slice(0, 1), 'Y');
+});
+{
+  const def18 = (await import('../js/practicas/a18.js')).default;
+  const { lecturaLm35 } = await import('../js/practicas/a12.js');
+  const correr18 = (modulo, gradosC, ms = 1500) => {
+    const lcd = crearMemoriaLcd({ direccionModulo: () => modulo });
+    lcd.encender();
+    const ard = crearArduino({ programa: def18.programa, alCambiarPin() {}, alImprimir() {}, lcd: lcd.api, leerAnalogico: (pin) => (pin === 14 ? lecturaLm35(gradosC) : 0) });
+    for (let t = 0; t < ms; t += 10) ard.avanzar(10);
+    return lcd;
+  };
+  prueba('A18: título y temperatura en la pantalla', () => {
+    const lcd = correr18(0x27, 24);
+    igual(lcd.texto(), ['Termometro LM35 ', 'Temp: 23.9°C    ']);
+    igual(lcd.estado.luz, true);
+    igual(correr18(0x27, 9.4).texto()[1], 'Temp: 9.3°C     ');
+  });
+  prueba('A18: con un módulo 0x3F solo hay cuadritos', () => {
+    igual(correr18(0x3F, 24).texto(), ['████████████████', '']);
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

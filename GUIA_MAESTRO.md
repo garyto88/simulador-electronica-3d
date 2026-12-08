@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A17 → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A18 → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -63,6 +63,7 @@ Fuentes:
 | A15. Sensor de fuerza (FSR) | 50 min | 1, 5, 8 |
 | A16. Proyecto integrador: alarma de estacionamiento | 2 sesiones de 50 min | 5, 7, 8 |
 | A17. Sensor de movimiento PIR | 50 min | 1, 5, 8 |
+| A18. Pantalla LCD 16x2 con módulo I2C | 50 min | 1, 5, 6 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -378,6 +379,22 @@ Fuentes:
 - **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Evaluación
 - **Para el maestro:** Relacione con las luces y alarmas automáticas de la comunidad. Pida que ajusten antes la perilla T al mínimo (a la izquierda) o esperarán minutos entre pruebas. Con 15 sensores en un salón todos se activan entre sí: que cada equipo apunte su cúpula hacia una pared. Vale la pena discutir qué no detecta (una persona quieta, algo detrás de un vidrio).
 - Página: `practicas/a17.html` · Código: `codigos/arduino/a17_sensor_movimiento_pir.ino`
+
+### A18. Pantalla LCD 16x2 con módulo I2C (50 min)
+
+- **Objetivo:** Escribir texto en una pantalla LCD de 16 × 2 con solo 4 cables (I2C) y mostrar en ella la temperatura que mide un LM35.
+- **Qué se aprende:** Pantalla LCD 16x2 por I2C (dirección, init, backlight, setCursor, print), columnas y filas desde 0, tapar con espacios y la tabla de letras de la pantalla ((char)223 para °).
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Pantalla LCD 16x2 (1602) con módulo I2C ya soldado atrás (4 pines: GND, VCC, SDA, SCL)
+  - 1 × Sensor de temperatura LM35 (el de la práctica A12)
+  - 5 × Cables macho–macho
+  - 4 × Cables hembra–macho (para los pines de la pantalla)
+  - 1 × Desarmador pequeño (para la perilla de contraste)
+- **Contenidos:** Comunicación y representación · Herramientas e instrumentos · Procesos técnicos
+- **Para el maestro:** Instale antes la biblioteca "LiquidCrystal I2C" de Frank de Brabander. Casi todas las fallas son de contraste (perilla azul de atrás) o de dirección (0x27 o 0x3F): si con el contraste bien ajustado solo salen cuadritos, que prueben 0x3F. La pantalla no tiene acentos ni ñ.
+- Página: `practicas/a18.html` · Código: `codigos/arduino/a18_pantalla_lcd_i2c.ino`
 
 ## Prácticas con ESP32
 
