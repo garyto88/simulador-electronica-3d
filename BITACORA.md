@@ -864,3 +864,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - **Link de GitHub Pages:** https://garyto88.github.io/simulador-electronica-3d/ (responde 200).
 - Con esto quedan hechos todos los pendientes obligatorios.
 - Sigue: S38. Editor de código que se ejecuta (el más grande, opcional).
+
+### 2026-12-07 21:47 (hora de Ciudad de México) — Candado liberado
+
+- La sesión anterior se cortó por el límite de uso semanal (Edgar ya usó el comodín). Se borró EN_CURSO.md para que la siguiente sesión continúe; revisa el último avance guardado y sigue desde ahí.
