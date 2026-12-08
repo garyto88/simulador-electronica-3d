@@ -97,6 +97,8 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
   - [x] **S43b.** Biblioteca LiquidCrystal_I2C en el intérprete y editor para A18.
 - [x] **S44. A19. Joystick:** leer los ejes y el botón, y mover un punto en la pantalla del monitor serie o en la LCD.
 - [ ] **S45. A20. Control remoto infrarrojo:** encender y apagar LEDs con un control de TV.
+  - [ ] **S45a.** Modelos 3D del receptor (KY-022) y del control, control remoto en la simulación y práctica A20 (3 LEDs con las teclas 1, 2, 3 y 0; leer los códigos del propio control en el monitor serie).
+  - [ ] **S45b.** Biblioteca IRremote en el intérprete y editor para A20.
 - [ ] **S46. A21. Teclado matricial 4x4:** cerradura con contraseña (LED verde/rojo y buzzer).
 - [ ] **S47. A22. Módulo de relevador:** encender un foco o motor **de bajo voltaje** (pila o eliminador de 5–12 V). Explicar qué es un relevador y por qué **nunca** se usa con 127 V en el salón.
 

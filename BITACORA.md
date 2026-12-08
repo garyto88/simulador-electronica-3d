@@ -1346,7 +1346,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - `node pruebas/mini-cpp.prueba.mjs`: **149 bien, 0 con falla** (11 nuevas: lecturas del joystick, `(char)255`,
     .ino igual al del editor, reposo / topes / botón / movimiento chiquito con la traducción y con el intérprete,
     ideas de zona muerta, rastro y orilla, y el reto). Comprobé que las pruebas nuevas sí fallan si cambio lo esperado.
-  - Navegador a 390 y 1366 px: arrastrar a la derecha → X = 1023 y el cuadro avanza; abajo → fila 2; al soltar vuelve a
+  - Navegador a 390 y 1366 px: arrastrar a la derecha → X = 1023 y el cuadro avanza; abajo → pasa a la fila de abajo; al soltar vuelve a
     503 / 518; con la flecha izquierda del teclado retrocede; con el botón SW → "LOW (0): palanca apretada" y el cuadro
     vuelve a la columna 7. Editor con `x < 510`: el cuadro se va solo a la columna 0. Reto de error de A19 revisado en
     retos.html. Capturas revisadas (armado, modelo de cerca, palanca y pantalla en el celular).
