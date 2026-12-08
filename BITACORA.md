@@ -823,7 +823,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Pregunta para Edgar (agregada arriba): ajustar la relación con el programa a su planeación.
 - Sigue: S27. Funciona sin internet y revisión final.
 
-### 2026-12-07 21:40 (hora de Ciudad de México) — S27. Funciona sin internet y revisión final
+### 2026-12-07 21:26 (hora de Ciudad de México) — S27. Funciona sin internet y revisión final
 
 - Habilidades: `verification-before-completion`.
 - Candado: el `EN_CURSO.md` anterior era de las 16:47 (más de 2 horas), así que lo tomé.
