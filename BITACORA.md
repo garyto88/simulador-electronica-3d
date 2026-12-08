@@ -954,7 +954,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Con esto queda terminado S38 y **todos los pendientes de PENDIENTES.md**.
 - Sigue: lo que Edgar decida (ver la pregunta nueva sobre llevar el editor a más prácticas).
 
-### 2026-12-08 03:25 (hora de Ciudad de México) — S40a. Editor en A6, A9, A10, A11, A12 y A15
+### 2026-12-08 03:03 (hora de Ciudad de México) — S40a. Editor en A6, A9, A10, A11, A12 y A15
 
 - Candado: el de S40 (22:56) tenía más de 2 horas; lo renové a las 02:56. La sesión anterior subió el trabajo de S40a
   (commit "S40a (avance)") pero se cortó antes de verificarlo y anotarlo; en esta sesión lo revisé, lo probé y lo cerré.
@@ -986,7 +986,7 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     del editor apunta a la práctica correcta. `sw.js` regenerado (134 archivos).
 - Sigue: S40b (`pulseIn` en el intérprete y editor para A8 y A16).
 
-### 2026-12-08 04:20 (hora de Ciudad de México) — S40b. pulseIn en el editor; A8 y A16
+### 2026-12-08 03:18 (hora de Ciudad de México) — S40b. pulseIn en el editor; A8 y A16
 
 - Habilidades: `verification-before-completion` (pruebas que primero fallan y luego pasan; nada marcado sin correrlo).
 - **Intérprete** (`js/comun/mini-cpp.js`):
