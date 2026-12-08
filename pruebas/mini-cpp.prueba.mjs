@@ -995,6 +995,32 @@ prueba('ESP32: Servo.h no funciona (usa ledc)', () => {
   error('#include <Servo.h>\nServo brazo;\nvoid setup() {}\nvoid loop() {}\n', 'no funciona en el ESP32', 2, 'esp32');
 });
 
+// ---------- S41b: ledc (E8) ----------
+P.e8 = await codigoDe('e8');
+prueba('E8: el código del editor es el mismo que el .ino', () => igual(P.e8.texto.trim(), inoEsp('e8_servo_pwm.ino').trim()));
+prueba('E8 original: duty de 0°, 90° y 180° con int de 32 bits', () => {
+  const { cambios, serie, avisos, ard } = esp(P.e8.texto, 3100);
+  igual(avisos, []);
+  igual(ard.pines[13].ledc, { frecuencia: 50, bits: 16 });
+  // 500 µs → 500 × 65535 / 20000 = 1638; 1450 µs → 4751; 2400 µs → 7864
+  igual([valorEn(cambios, 13, 500), valorEn(cambios, 13, 1500), valorEn(cambios, 13, 2500)], [1638, 4751, 7864]);
+  igual(serie[0], 'Angulo: 0  pulso: 500 us  duty: 1638');
+});
+prueba('ledc: sin ledcAttach, bits de más, duty fuera de rango, ledcRead y ledcDetach', () => {
+  tiene(esp(P.e8.texto.replace('  ledcAttach(SERVO, FRECUENCIA, BITS);  // PWM de 50 Hz en el GPIO 13\n', ''), 500).avisos, 'sin ledcAttach(13');
+  tiene(esp(prog('ledcAttach(13, 50, 21);', 'delay(100);'), 200).avisos, 'los bits van de 1 a 20');
+  tiene(esp(prog('ledcAttach(13, 5000, 16);', 'delay(100);'), 200).avisos, 'no alcanza el reloj');
+  const r = esp(prog('Serial.begin(115200);\nSerial.println(ledcAttach(13, 50, 10));\nledcWrite(13, 2000);\nSerial.println(ledcRead(13));\nSerial.println(ledcDetach(13));\nSerial.println(ledcWrite(13, 5));', 'delay(100);'), 200);
+  igual(r.serie, ['1', '1023', '1', '0']);
+  tiene(r.avisos, 'el duty va de 0 a 1023');
+  tiene(r.avisos, 'sin ledcAttach(13');
+});
+prueba('ledc: solo en el ESP32 y las funciones del núcleo 2 explican el cambio', () => {
+  error(prog('ledcAttach(9, 50, 16);', ''), 'solo existe en el ESP32', 3);
+  error(prog('ledcSetup(0, 50, 16);', ''), 'núcleo 2', 3, 'esp32');
+  error(prog('ledcAttachPin(13, 0);', ''), 'ledcAttach(pin, frecuencia, bits)', 3, 'esp32');
+});
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

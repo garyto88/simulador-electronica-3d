@@ -32,7 +32,8 @@
 //
 // Con { placa: 'esp32' } (prepararPrograma(texto, { placa })) se porta como el ESP32: int de 32 bits,
 // pines GPIO (0 a 39, los 34 a 39 solo de entrada), LED_BUILTIN = 2, analogRead de 0 a 4095 solo en
-// pines con ADC, analogWrite en cualquier salida y touchRead en los pines táctiles.
+// pines con ADC, analogWrite en cualquier salida, touchRead en los pines táctiles y el PWM del ESP32
+// (núcleo 3): ledcAttach(pin, frecuencia, bits), ledcWrite(pin, duty), ledcRead y ledcDetach.
 // ==========================================================
 
 export class ErrorPrograma extends Error {
@@ -121,6 +122,13 @@ function constante(nombre) {
   if (esESP32() && nombre in CONSTANTES_ESP32) return CONSTANTES_ESP32[nombre] || undefined;
   return CONSTANTES[nombre];
 }
+/** Funciones que solo existen en el ESP32. */
+const SOLO_ESP32 = new Set(['touchRead', 'ledcAttach', 'ledcWrite', 'ledcRead', 'ledcDetach']);
+/** Funciones del núcleo 2 del ESP32 que ya no existen en el núcleo 3. */
+const LEDC_VIEJO = {
+  ledcSetup: 'ledcSetup era del núcleo 2 del ESP32. En el núcleo 3 (el actual) se usa ledcAttach(pin, frecuencia, bits); sin canales.',
+  ledcAttachPin: 'ledcAttachPin era del núcleo 2 del ESP32. En el núcleo 3 (el actual) se usa ledcAttach(pin, frecuencia, bits) y luego ledcWrite(pin, duty).',
+};
 const ESP32_TACTILES = [4, 0, 2, 15, 13, 12, 14, 27, 33, 32];
 const ESP32_ADC = [36, 37, 38, 39, 32, 33, 34, 35, 4, 0, 2, 15, 13, 12, 14, 27, 25, 26];
 const ESP32_SOLO_ENTRADA = [34, 35, 36, 37, 38, 39];
@@ -149,6 +157,10 @@ const FUNCIONES = {
   tone: [2, 3, 'void', 'tone necesita 2 o 3 datos: el pin, la frecuencia en Hz y (si quieres) la duración en ms.'],
   noTone: [1, 1, 'void', 'noTone necesita 1 dato: el pin.'],
   touchRead: [1, 1, 'int', 'touchRead necesita 1 dato: el pin táctil. Ejemplo: touchRead(4)'],
+  ledcAttach: [3, 3, 'bool', 'ledcAttach necesita 3 datos: el pin, la frecuencia en Hz y los bits. Ejemplo: ledcAttach(13, 50, 16);'],
+  ledcWrite: [2, 2, 'bool', 'ledcWrite necesita 2 datos: el pin y el duty (de 0 al máximo de sus bits). Ejemplo: ledcWrite(13, 4915);'],
+  ledcRead: [1, 1, 'ulong', 'ledcRead necesita 1 dato: el pin.'],
+  ledcDetach: [1, 1, 'bool', 'ledcDetach necesita 1 dato: el pin.'],
   pulseIn: [2, 3, 'ulong', 'pulseIn necesita 2 o 3 datos: el pin, HIGH o LOW y (si quieres) cuántos microsegundos esperar como máximo. Ejemplo: pulseIn(ECHO, HIGH)'],
 };
 // Métodos de un Servo: [mínimo de datos, máximo, tipo que regresa, ayuda]
@@ -1095,12 +1107,15 @@ function revisar(elementos, bibliotecas = new Set()) {
         }
         const nativa = FUNCIONES[e.nombre];
         const propia = funciones[e.nombre];
+        if (!nativa && !propia && LEDC_VIEJO[e.nombre]) throw new ErrorPrograma(LEDC_VIEJO[e.nombre], e.linea);
         if (!nativa && !propia) {
           throw new ErrorPrograma(`no conozco la función «${e.nombre}».${sugerir(e.nombre, [...Object.keys(FUNCIONES), ...Object.keys(funciones)])}`, e.linea);
         }
         const tipos = e.args.map((a) => { const t = tipoDe(a, ambitos); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); return t; });
-        if (nativa && e.nombre === 'touchRead' && !esESP32()) {
-          throw new ErrorPrograma('touchRead solo existe en el ESP32: el Arduino UNO no tiene pines táctiles.', e.linea);
+        if (nativa && SOLO_ESP32.has(e.nombre) && !esESP32()) {
+          throw new ErrorPrograma(e.nombre === 'touchRead'
+            ? 'touchRead solo existe en el ESP32: el Arduino UNO no tiene pines táctiles.'
+            : `${e.nombre} solo existe en el ESP32. En el Arduino UNO se usa analogWrite en los pines con ~.`, e.linea);
         }
         if (nativa) {
           const [mn, mx, ret, ayuda] = nativa;
@@ -1246,6 +1261,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
   const niveles = {};
   const flancos = {};
   const ahoraUs = () => (A.micros ? A.micros() : A.millis() * 1000);
+  const ledc = {}; // (ESP32) pin → { frecuencia, bits, duty } después de ledcAttach
 
   function* contar() {
     if (++pasos >= PASOS_POR_MS) { pasos = 0; yield 1; }
@@ -1344,6 +1360,52 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         }
         if (pin < 14) throw new ErrorPrograma(`analogRead solo funciona con los pines A0 a A5 (escribiste ${args[0]}).`, L);
         return A.analogRead(pin);
+      }
+      case 'ledcAttach': {
+        const pin = pinValido(args[0], L);
+        const [, frecuencia, bits] = args;
+        if (ESP32_SOLO_ENTRADA.includes(pin)) {
+          avisarUnaVez(`soloEntrada${pin}`, L, `el GPIO ${pin} solo puede ser entrada (del 34 al 39 no tienen salida): ahí no hay PWM.`);
+          return 0;
+        }
+        if (bits < 1 || bits > 20 || frecuencia <= 0 || frecuencia * 2 ** bits > 80000000) {
+          avisarUnaVez(`ledcMal${pin}`, L, bits < 1 || bits > 20
+            ? `ledcAttach: los bits van de 1 a 20 y le diste ${bits}. No se pudo preparar el PWM (regresa false).`
+            : `ledcAttach: con ${frecuencia} Hz y ${bits} bits no alcanza el reloj del ESP32 (frecuencia × 2^bits debe ser menor que 80 000 000). Baja la frecuencia o los bits.`);
+          return 0;
+        }
+        ledc[pin] = { frecuencia, bits, duty: 0 };
+        modos[pin] = 'OUTPUT';
+        A.ledcAttach(pin, frecuencia, bits);
+        return 1;
+      }
+      case 'ledcWrite': {
+        const pin = pinValido(args[0], L);
+        const c = ledc[pin];
+        if (!c) {
+          avisarUnaVez(`ledcSin${pin}`, L, `usaste ledcWrite(${pin}, …) sin ledcAttach(${pin}, frecuencia, bits) en setup: el pin no saca pulsos (regresa false).`);
+          return 0;
+        }
+        const max = 2 ** c.bits - 1;
+        let duty = Math.trunc(args[1]);
+        if (duty < 0 || duty > max) {
+          avisarUnaVez(`ledcRango${pin}`, L, `con ${c.bits} bits, el duty va de 0 a ${max} y aquí le diste ${duty}: se queda en ${duty < 0 ? 0 : max}.`);
+          duty = Math.min(max, Math.max(0, duty));
+        }
+        c.duty = duty;
+        A.ledcWrite(pin, duty);
+        return 1;
+      }
+      case 'ledcRead': {
+        const c = ledc[pinValido(args[0], L)];
+        return c ? c.duty : 0;
+      }
+      case 'ledcDetach': {
+        const pin = pinValido(args[0], L);
+        if (!ledc[pin]) return 0;
+        delete ledc[pin];
+        A.digitalWrite(pin, 0); // deja de sacar pulsos
+        return 1;
       }
       case 'touchRead': {
         const pin = pinValido(args[0], L);

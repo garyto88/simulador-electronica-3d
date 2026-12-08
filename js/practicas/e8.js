@@ -22,6 +22,7 @@ export function anguloDePulso(us) {
 
 export default {
   id: 'e8',
+  editable: true, // se puede programar en editor.html?p=e8
   placa: 'esp32',
   numero: 'E8',
   titulo: 'Servomotor con PWM',

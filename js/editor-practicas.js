@@ -12,10 +12,15 @@
 //                el LED apenas brilla)
 //   leerDigital(pin, estado, modo)  (opcional) lectura de un pin que depende de su pinMode;
 //                regresa undefined para usar la de la práctica
+//   textoPin(pin, estado, arduino)  (opcional) texto propio de un pin en la lista (en lugar del de la práctica)
+//   alPin(pin, valor, tipo, piezas, estado, arduino)  (opcional) mueve el 3D en lugar del alPin de la práctica
 //   ultrasonico  (opcional) { trig, echo }: hay un sensor HC-SR04 que contesta a pulseIn solo si
 //                TRIG le da la orden (ver js/comun/ultrasonico.js); el tiempo del eco sale de
 //                simulacion.pulseIn de la práctica
 // ==========================================================
+
+/** Ángulo de un SG90 según el pulso (µs): de 500 (0°) a 2400 (180°), como en la práctica E8. */
+const anguloDePulsoSG90 = (us) => Math.max(0, Math.min(180, ((us - 500) * 180) / (2400 - 500)));
 
 /** Un LED apenas encendido (pin sin pinMode OUTPUT). */
 const DEBIL = 0.07;
@@ -402,6 +407,31 @@ export const PRACTICAS_EDITOR = {
     textoPin: (pin, estado, arduino) => (pin === 4 && arduino ? `touchRead = ${arduino.A.touchRead(4)}` : null),
     pinDebil(pin, valor, piezas) {
       if (pin === 23) piezas.led.userData.setEncendido(0);
+    },
+  },
+
+  e8: {
+    cargar: () => import('./practicas/e8.js'),
+    corto: 'E8 · Servo PWM',
+    archivo: 'mi_servo_pwm.ino',
+    circuito: 'Microservo SG90 con la señal (cable naranja) en el GPIO 13. El ESP32 hace el PWM con ledcAttach(pin, frecuencia, bits) y ledcWrite(pin, duty). Con 50 Hz llega un pulso cada 20 ms; de 0.5 ms (0°) a 2.4 ms (180°).',
+    ideas: [
+      'Otros ángulos: agrega `moverServo(45);` y `moverServo(135);` con su `delay(1000);`.',
+      'Barrido suave: en loop, un `for` de 0 a 180 que llame `moverServo(angulo);` y espere `delay(15);`.',
+      'Calibra tu servo: si en tu mesa no llega bien a 0° o a 180°, cambia el 500 y el 2400 del `map` (por ejemplo, 600 y 2300). Mira la gráfica.',
+      'Menos bits: cambia `BITS` a 10 y el `65535` por `1023`. ¿Sigue funcionando? Mira el duty en el monitor serie: ahora cambia en pasos más grandes.',
+      'Con `BITS = 10`, mueve el servo de 1 en 1 grado y mira el duty: ¿cambia en cada grado? (Con menos bits, menos precisión.)',
+      'Error a propósito: cambia `FRECUENCIA` a 100 pero deja el 20000. ¿A dónde va el brazo? Ahora el periodo es de 10 ms, no de 20.',
+      'Muestra lo que guardó el ESP32: después de `ledcWrite`, escribe `Serial.println(ledcRead(SERVO));`.',
+      'Borra `ledcAttach(SERVO, FRECUENCIA, BITS);` y lee el aviso: sin ledcAttach el pin no saca pulsos.',
+    ],
+    // El ángulo sale del pulso de verdad, con la frecuencia y los bits que el alumno puso en ledcAttach.
+    alPin(pin, valor, tipo, piezas, estado, arduino) {
+      if (pin !== 13 || tipo !== 'ledc') return;
+      const c = arduino?.pines[13]?.ledc;
+      if (!c) return;
+      const us = (valor / 2 ** c.bits) * (1e6 / c.frecuencia);
+      piezas.servo.userData.objetivo = anguloDePulsoSG90(us);
     },
   },
 };

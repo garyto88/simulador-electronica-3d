@@ -86,7 +86,7 @@ export async function iniciarEditor(main) {
     : null;
   const sonido = crearSonido(false); // se activa cuando el programa usa tone()
   sonido.boton.hidden = true;
-  const graficaPwm = crearGraficaPwm(sim.graficaPwm, false);
+  const graficaPwm = crearGraficaPwm(sim.graficaPwm, esp);
   // Pantalla OLED (si la práctica tiene una): se ve aquí en grande y en el modelo 3D, como en la práctica.
   const lienzoOled = sim.oled ? el('canvas', { class: 'pantalla-oled', width: 128, height: 64, role: 'img', 'aria-label': 'Pantalla OLED simulada' }) : null;
   const oled = sim.oled ? crearOled((lienzo) => {
@@ -126,7 +126,7 @@ export async function iniciarEditor(main) {
     el('details', { class: 'detalle-guia' },
       el('summary', {}, '¿Qué instrucciones entiende este editor?'),
       el('ul', {},
-        el('li', {}, el('code', {}, `pinMode, digitalWrite, digitalRead, analogWrite, analogRead, delay, delayMicroseconds, millis, micros, map, constrain, min, max, abs, random, tone, noTone, pulseIn${esp ? ', touchRead' : ''}`)),
+        el('li', {}, el('code', {}, `pinMode, digitalWrite, digitalRead, analogWrite, analogRead, delay, delayMicroseconds, millis, micros, map, constrain, min, max, abs, random, tone, noTone, pulseIn${esp ? ', touchRead, ledcAttach, ledcWrite, ledcRead, ledcDetach' : ''}`)),
         el('li', {}, el('code', {}, 'Serial.begin, Serial.print, Serial.println')),
         el('li', {}, 'Variables ', el('code', {}, 'int, long, unsigned long, byte, bool, float'), ' (también ', el('code', {}, 'const'), ' y ', el('code', {}, '#define'), ').'),
         el('li', {}, 'Arreglos de una dimensión: ', el('code', {}, 'int luces[] = {12, 11, 10};'), ', ', el('code', {}, 'luces[i]'), ' y ',
@@ -247,6 +247,10 @@ export async function iniciarEditor(main) {
       else if (p.tipo === 'pwm') texto = `PWM ${p.valor} de 255 (${Math.round((p.valor / 255) * 100)} %)`;
       else if (p.tipo === 'tono') texto = p.valor ? `tono de ${p.valor} Hz` : 'sin tono';
       else if (p.tipo === 'servo') texto = `el brazo va a ${p.valor}°`;
+      else if (p.tipo === 'ledc') {
+        const c = arduino?.pines[pin]?.ledc;
+        texto = c ? `PWM (ledc): duty ${p.valor} de ${2 ** c.bits - 1}, ${c.frecuencia} Hz → pulso de ${((p.valor / 2 ** c.bits) * (1000 / c.frecuencia)).toFixed(2)} ms` : `PWM (ledc): duty ${p.valor}`;
+      }
       else if (esp) texto = p.valor ? (p.debil ? 'HIGH, pero sin pinMode OUTPUT el pin no sale (0 V)' : 'HIGH (3.3 V)') : 'LOW (0 V)';
       else texto = p.valor ? (p.debil ? 'HIGH débil (falta pinMode OUTPUT)' : 'HIGH (5 V)') : 'LOW (0 V)';
       const nombrePin = esp ? `GPIO ${pin}` : pin >= 14 ? `Pin A${pin - 14}` : `Pin ${pin}`;
@@ -346,7 +350,9 @@ export async function iniciarEditor(main) {
         alCambiarPin(pin, valor, tipo) {
           pinesSim[pin] = { valor, tipo };
           if (sim.seguirPin) sim.seguirPin(pin, valor, tipo, estadoControles);
-          if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estadoControles);
+          // La práctica mueve el 3D; el editor puede cambiarlo (conf.alPin recibe también el Arduino simulado).
+          const alPin = conf.alPin || sim.alPin;
+          if (vista3d && alPin) alPin(pin, valor, tipo, vista3d.piezas, estadoControles, arduino);
           // LED de la placa (pin 13 del UNO o GPIO 2 del ESP32) cuando la práctica no lo maneja.
           if (pin === PIN_LED_PLACA) ledPlaca(tipo === 'pwm' ? valor >= 128 : !!valor);
         },

@@ -1151,3 +1151,24 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     1366 px (84 revisiones): 0 errores y 0 desplazamiento horizontal. `sw.js` regenerado.
 - Sigue: S41b (ledcAttach y ledcWrite; editor para E8).
 
+### 2026-12-08 04:03 (hora de Ciudad de México) — S41b. PWM del ESP32 (ledc) en el editor; E8
+
+- Habilidades: `verification-before-completion`.
+- **Intérprete** (solo en el ESP32, como el núcleo 3): `ledcAttach(pin, frecuencia, bits)` (regresa false y avisa si
+  los bits no van de 1 a 20, si frecuencia × 2^bits pasa de 80 000 000 o si el pin es de solo entrada),
+  `ledcWrite(pin, duty)` (sin ledcAttach avisa y no saca pulsos; un duty fuera de 0…2^bits − 1 se recorta y avisa),
+  `ledcRead` y `ledcDetach`. `ledcSetup` y `ledcAttachPin` (del núcleo 2, que salen en muchos tutoriales viejos) dan un
+  error que explica el cambio. En el UNO, las funciones ledc dicen que solo existen en el ESP32.
+- **Editor para E8**: el brazo 3D se mueve según el pulso **real** (frecuencia y bits que el alumno ponga en
+  ledcAttach), no con los números fijos de la práctica; la lista de pines dice "PWM (ledc): duty 7864 de 65535,
+  50 Hz → pulso de 2.40 ms"; 8 ideas (ángulos, barrido, calibrar 500/2400, 10 bits, precisión, frecuencia de 100 Hz
+  sin cambiar el periodo, `ledcRead`, borrar `ledcAttach`).
+- **Arreglo:** en el editor, la gráfica PWM del ESP32 decía "5 V"; ahora dice 3.3 V como en la práctica.
+- Verificación: `node pruebas/mini-cpp.prueba.mjs` **111 bien, 0 con falla** (4 pruebas nuevas: E8 original con los
+  duty 1638, 4751 y 7864 —con int de 32 bits— y la configuración 50 Hz/16 bits, avisos de ledc, ledcRead/ledcDetach,
+  solo ESP32 y funciones del núcleo 2). Navegador: con FRECUENCIA = 100 la gráfica marca 10 ms y "pulso de 1.20 ms…
+  66°", y el brazo va a 66°. Regresión de 43 páginas a 390 y 1366 px (86 revisiones): 0 errores y 0 desplazamiento
+  horizontal. No compilé con el núcleo del ESP32 (descarga de más de 1 GB); E8 ya compilaba con los núcleos 3.3.4 y
+  4.0.0 en sesiones anteriores y las ideas no usan funciones nuevas.
+- Sigue: S41c (biblioteca DHT; editor para E3 y E4).
+
