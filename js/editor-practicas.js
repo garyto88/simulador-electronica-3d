@@ -362,4 +362,46 @@ export const PRACTICAS_EDITOR = {
     ultrasonico: { trig: 9, echo: 10 },
     pinDebil: ledDebil({ 5: 'led_verde', 6: 'led_amarillo', 7: 'led_rojo' }),
   },
+
+  // ---------- ESP32 ----------
+  e1: {
+    cargar: () => import('./practicas/e1.js'),
+    corto: 'E1 · ESP32',
+    archivo: 'mi_parpadeo_esp32.ino',
+    circuito: 'ESP32: el LED azul de la placa está en el GPIO 2 y el LED rojo de la protoboard en el GPIO 4 (con 220 Ω). Los pines del ESP32 dan 3.3 V. El monitor serie va a 115200.',
+    ideas: [
+      'Más rápido: cambia los dos `delay(500)` por `delay(150)`.',
+      'Los dos juntos: que los dos LEDs se prendan al mismo tiempo y luego se apaguen al mismo tiempo.',
+      'Usa el nombre que ya trae la placa: cambia `const int LED_AZUL = 2;` por `const int LED_AZUL = LED_BUILTIN;`. ¿Sigue igual?',
+      'Cuenta los parpadeos: crea arriba `int veces = 0;`, súmale 1 en cada vuelta y muéstralo con `Serial.println(veces);`.',
+      'Números grandes: en setup escribe `int grande = 30000 + 10000;` y `Serial.println(grande);`. En el ESP32 da 40000; en el Arduino UNO daría −25536 porque su int es más chico.',
+      'Latido: dos parpadeos cortos del LED rojo (100 ms) y luego una pausa larga (800 ms).',
+      'Cambia `const int LED_ROJO = 4;` por `const int LED_ROJO = 34;`. Lee el aviso: los GPIO 34 a 39 solo sirven de entrada.',
+      'Borra `pinMode(LED_ROJO, OUTPUT);` ¿Prende el LED rojo? En el ESP32, sin pinMode el pin ni siquiera cambia.',
+    ],
+    pinDebil(pin, valor, piezas) {
+      if (pin === 4) piezas.led.userData.setEncendido(0);
+    },
+  },
+
+  e2: {
+    cargar: () => import('./practicas/e2.js'),
+    corto: 'E2 · Táctil',
+    archivo: 'mi_sensor_tactil.ino',
+    circuito: 'ESP32: el cuadrito de aluminio está en el GPIO 4 (táctil T0) y el LED rojo en el GPIO 23. touchRead da unos 60 sin tocar y baja a unos 12 al tocarlo. Mantén presionado el botón para "tocar".',
+    ideas: [
+      'Más difícil de activar: cambia el `UMBRAL` a 15. ¿Todavía se prende al tocar?',
+      'Escribe "Tocado" o "Libre" en el monitor serie en lugar del número.',
+      'Usa el nombre del pin táctil: cambia `touchRead(TACTIL)` por `touchRead(T0)`. (T0 es el GPIO 4.)',
+      'Contador de toques: crea `int toques = 0;` y `bool antes = false;`. Cuenta solo cuando pasa de "libre" a "tocado" y muestra el número.',
+      'Interruptor: con cada toque, que el LED cambie (si estaba apagado se prende y al revés) y se quede así.',
+      'Brillo según qué tan fuerte tocas: `analogWrite(LED, map(constrain(valor, 10, 60), 60, 10, 0, 255));` (en el ESP32 analogWrite funciona en cualquier pin de salida).',
+      'Promedio de 5 lecturas con un `for` para que el número no tiemble.',
+      'Cambia `const int TACTIL = 4;` por `const int TACTIL = 5;`. ¿Qué dice el aviso? No todos los pines son táctiles.',
+    ],
+    textoPin: (pin, estado, arduino) => (pin === 4 && arduino ? `touchRead = ${arduino.A.touchRead(4)}` : null),
+    pinDebil(pin, valor, piezas) {
+      if (pin === 23) piezas.led.userData.setEncendido(0);
+    },
+  },
 };

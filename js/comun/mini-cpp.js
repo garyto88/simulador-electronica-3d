@@ -29,6 +29,10 @@
 // Los números se comportan como en el Arduino UNO: int es de 16 bits
 // (de −32768 a 32767), long de 32 bits, la división entre enteros
 // quita los decimales y float imprime 2 decimales.
+//
+// Con { placa: 'esp32' } (prepararPrograma(texto, { placa })) se porta como el ESP32: int de 32 bits,
+// pines GPIO (0 a 39, los 34 a 39 solo de entrada), LED_BUILTIN = 2, analogRead de 0 a 4095 solo en
+// pines con ADC, analogWrite en cualquier salida y touchRead en los pines táctiles.
 // ==========================================================
 
 export class ErrorPrograma extends Error {
@@ -66,8 +70,14 @@ const NO_SOPORTADO = {
   struct: 'struct no se puede usar en este editor.',
 };
 
+// Placa del programa que se revisa o ejecuta ('arduino' o 'esp32'). Se fija en prepararPrograma
+// y al empezar a ejecutar (el editor solo tiene un programa a la vez).
+let PLACA = 'arduino';
+const esESP32 = () => PLACA === 'esp32';
+
 function ajustar(v, tipo) {
-  const t = TIPOS[tipo];
+  // En el ESP32, int y unsigned int son de 32 bits (como long).
+  const t = esESP32() && (tipo === 'int' || tipo === 'uint') ? TIPOS[tipo === 'int' ? 'long' : 'ulong'] : TIPOS[tipo];
   if (!t) return v;
   if (t.flotante) return Math.fround(v);
   if (t.bits === 1) return v ? 1 : 0;
@@ -96,6 +106,25 @@ const CONSTANTES = {
   A0: ['int', 14], A1: ['int', 15], A2: ['int', 16], A3: ['int', 17], A4: ['int', 18], A5: ['int', 19],
   DEC: ['int', 10],
 };
+// Nombres que cambian en el ESP32 (null = no existe en el ESP32).
+const CONSTANTES_ESP32 = {
+  LED_BUILTIN: ['int', 2],
+  A0: ['int', 36], A1: null, A2: null, A3: ['int', 39], A4: ['int', 32], A5: ['int', 33], A6: ['int', 34], A7: ['int', 35],
+  A10: ['int', 4], A11: ['int', 0], A12: ['int', 2], A13: ['int', 15], A14: ['int', 13], A15: ['int', 12],
+  A16: ['int', 14], A17: ['int', 27], A18: ['int', 25], A19: ['int', 26],
+  T0: ['int', 4], T1: ['int', 0], T2: ['int', 2], T3: ['int', 15], T4: ['int', 13],
+  T5: ['int', 12], T6: ['int', 14], T7: ['int', 27], T8: ['int', 33], T9: ['int', 32],
+  DAC1: ['int', 25], DAC2: ['int', 26],
+};
+/** Constante de Arduino según la placa (o undefined). */
+function constante(nombre) {
+  if (esESP32() && nombre in CONSTANTES_ESP32) return CONSTANTES_ESP32[nombre] || undefined;
+  return CONSTANTES[nombre];
+}
+const ESP32_TACTILES = [4, 0, 2, 15, 13, 12, 14, 27, 33, 32];
+const ESP32_ADC = [36, 37, 38, 39, 32, 33, 34, 35, 4, 0, 2, 15, 13, 12, 14, 27, 25, 26];
+const ESP32_SOLO_ENTRADA = [34, 35, 36, 37, 38, 39];
+
 const MODOS = { 0: 'INPUT', 1: 'OUTPUT', 2: 'INPUT_PULLUP' };
 const PINES_PWM = new Set([3, 5, 6, 9, 10, 11]);
 
@@ -119,6 +148,7 @@ const FUNCIONES = {
   randomSeed: [1, 1, 'void', 'randomSeed necesita 1 dato.'],
   tone: [2, 3, 'void', 'tone necesita 2 o 3 datos: el pin, la frecuencia en Hz y (si quieres) la duración en ms.'],
   noTone: [1, 1, 'void', 'noTone necesita 1 dato: el pin.'],
+  touchRead: [1, 1, 'int', 'touchRead necesita 1 dato: el pin táctil. Ejemplo: touchRead(4)'],
   pulseIn: [2, 3, 'ulong', 'pulseIn necesita 2 o 3 datos: el pin, HIGH o LOW y (si quieres) cuántos microsegundos esperar como máximo. Ejemplo: pulseIn(ECHO, HIGH)'],
 };
 // Métodos de un Servo: [mínimo de datos, máximo, tipo que regresa, ayuda]
@@ -190,9 +220,13 @@ const SERIAL = {
 const SIMBOLOS = ['<<=', '>>=', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '%=', '::', '->',
   '+', '-', '*', '/', '%', '=', '<', '>', '!', '(', ')', '{', '}', '[', ']', ';', ',', '.', '?', ':', '&', '|', '^', '~'];
 const SIMBOLOS_NO = { '&': '&', '|': '|', '^': '^', '~': '~', '::': '::', '->': '->', '<<=': '<<=', '>>=': '>>=' };
-const BYTES = { bool: 1, byte: 1, int: 2, uint: 2, long: 4, ulong: 4, float: 4 };
+const BYTES_UNO = { bool: 1, byte: 1, int: 2, uint: 2, long: 4, ulong: 4, float: 4 };
+const BYTES_ESP32 = { ...BYTES_UNO, int: 4, uint: 4 };
+const BYTES = new Proxy({}, { get: (_, k) => (esESP32() ? BYTES_ESP32 : BYTES_UNO)[k] });
 /** El Arduino UNO tiene 2048 bytes de memoria para variables; un arreglo más grande que esto no cabría junto con lo demás. */
 const MAX_BYTES_ARREGLO = 1500;
+/** El ESP32 tiene unos 320 KB; aquí se pone un límite generoso para avisar de arreglos exagerados. */
+const MAX_BYTES_ARREGLO_ESP32 = 100000;
 
 function separar(texto) {
   const piezas = [];
@@ -630,7 +664,7 @@ function crearParser(piezas) {
         revisarNoSoportado();
         return declaracionDespuesDeNombre(t, nombre('el nombre de la variable'), linea);
       }
-      if (ver(1).t === 'id' && !CONSTANTES[p.v]) {
+      if (ver(1).t === 'id' && !constante(p.v)) {
         const s = sugerir(p.v, Object.keys(PALABRAS_TIPO));
         if (s) throw new ErrorPrograma(`no conozco el tipo «${p.v}».${s}`, linea);
         throw new ErrorPrograma(`falta algo entre «${p.v}» y «${ver(1).v}» (¿un punto y coma, un operador o un paréntesis?).`, linea);
@@ -725,7 +759,7 @@ function crearParser(piezas) {
       else if (p.sufijo.includes('U') && p.sufijo.includes('L')) tipo = 'ulong';
       else if (p.sufijo.includes('L')) tipo = p.v <= 2147483647 ? 'long' : 'ulong';
       else if (p.sufijo.includes('U')) tipo = p.v <= 65535 ? 'uint' : 'ulong';
-      else tipo = p.v <= 32767 ? 'int' : p.v <= 2147483647 ? 'long' : 'ulong';
+      else tipo = p.v <= (esESP32() ? 2147483647 : 32767) ? 'int' : p.v <= 2147483647 ? 'long' : 'ulong';
       return { clase: 'num', valor: ajustar(p.v, tipo), tipo, linea: p.linea };
     }
     if (p.t === 'texto') { tomar(); return { clase: 'texto', valor: p.v, tipo: 'texto', linea: p.linea }; }
@@ -853,7 +887,7 @@ function revisar(elementos, bibliotecas = new Set()) {
     const ambito = ambitos[ambitos.length - 1];
     d.vars.forEach((v) => {
       if (ambito.has(v.nombre)) throw new ErrorPrograma(`la variable ${v.nombre} ya existe aquí: usa otro nombre.`, v.linea);
-      if (CONSTANTES[v.nombre] || FUNCIONES[v.nombre] || v.nombre === 'Serial') {
+      if (constante(v.nombre) || FUNCIONES[v.nombre] || v.nombre === 'Serial') {
         throw new ErrorPrograma(`${v.nombre} ya es un nombre de Arduino: ponle otro nombre a tu variable.`, v.linea);
       }
       if (v.arreglo) { declararArreglo(d, v, ambitos); return; }
@@ -894,8 +928,10 @@ function revisar(elementos, bibliotecas = new Set()) {
       if (!tamano) n = valores.length;
     }
     const bytes = n * BYTES[d.tipo];
-    if (bytes > MAX_BYTES_ARREGLO) {
-      throw new ErrorPrograma(`el arreglo ${v.nombre} ocuparía ${bytes} bytes y el Arduino UNO solo tiene 2048 bytes para todas sus variables. Hazlo más chico.`, v.linea);
+    if (bytes > (esESP32() ? MAX_BYTES_ARREGLO_ESP32 : MAX_BYTES_ARREGLO)) {
+      throw new ErrorPrograma(esESP32()
+        ? `el arreglo ${v.nombre} ocuparía ${bytes} bytes: es demasiado grande. Hazlo más chico.`
+        : `el arreglo ${v.nombre} ocuparía ${bytes} bytes y el Arduino UNO solo tiene 2048 bytes para todas sus variables. Hazlo más chico.`, v.linea);
     }
     v.arreglo.n = n;
     const info = { tipo: d.tipo, constante: d.constante, arreglo: true, tamano: n };
@@ -916,7 +952,10 @@ function revisar(elementos, bibliotecas = new Set()) {
     switch (e.clase) {
       case 'num': case 'texto': return e.tipo;
       case 'var': {
-        if (CONSTANTES[e.nombre]) { e.constante = CONSTANTES[e.nombre]; e.tipo = e.constante[0]; return e.tipo; }
+        if (constante(e.nombre)) { e.constante = constante(e.nombre); e.tipo = e.constante[0]; return e.tipo; }
+        if (esESP32() && e.nombre in CONSTANTES_ESP32 && !buscar(e.nombre, ambitos)) {
+          throw new ErrorPrograma(`${e.nombre} no existe en el ESP32: usa el número de GPIO (por ejemplo, analogRead(34)).`, e.linea);
+        }
         const v = buscar(e.nombre, ambitos);
         if (!v && CONSTANTES_OLED[e.nombre]) {
           if (!bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma(`${e.nombre} es de la biblioteca de la pantalla: escribe #include <Adafruit_SSD1306.h> arriba.`, e.linea);
@@ -960,7 +999,7 @@ function revisar(elementos, bibliotecas = new Set()) {
       }
       case 'sizeof': {
         const x = e.valor;
-        if (x.clase === 'var' && !CONSTANTES[x.nombre]) {
+        if (x.clase === 'var' && !constante(x.nombre)) {
           const v = buscar(x.nombre, ambitos);
           if (v && v.arreglo) { e.bytes = v.tamano * BYTES[v.tipo]; e.tipo = 'uint'; return e.tipo; }
         }
@@ -1060,6 +1099,9 @@ function revisar(elementos, bibliotecas = new Set()) {
           throw new ErrorPrograma(`no conozco la función «${e.nombre}».${sugerir(e.nombre, [...Object.keys(FUNCIONES), ...Object.keys(funciones)])}`, e.linea);
         }
         const tipos = e.args.map((a) => { const t = tipoDe(a, ambitos); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); return t; });
+        if (nativa && e.nombre === 'touchRead' && !esESP32()) {
+          throw new ErrorPrograma('touchRead solo existe en el ESP32: el Arduino UNO no tiene pines táctiles.', e.linea);
+        }
         if (nativa) {
           const [mn, mx, ret, ayuda] = nativa;
           if (e.args.length < mn || e.args.length > mx) throw new ErrorPrograma(ayuda, e.linea);
@@ -1124,10 +1166,11 @@ function revisar(elementos, bibliotecas = new Set()) {
 
   elementos.forEach((e) => {
     if (e.clase === 'servo') {
+      if (esESP32()) throw new ErrorPrograma('la biblioteca Servo.h es del Arduino y no funciona en el ESP32: mueve el servo con ledcAttach y ledcWrite (como en la práctica E8).', e.linea);
       if (!bibliotecas.has('Servo')) throw new ErrorPrograma('Servo es de la biblioteca Servo.h: escribe #include <Servo.h> en la primera línea del programa.', e.linea);
       e.vars.forEach((v) => {
         if (globales.has(v.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${v.nombre}: usa otro nombre para el servo.`, v.linea);
-        if (CONSTANTES[v.nombre] || FUNCIONES[v.nombre] || funciones[v.nombre] || v.nombre === 'Serial') {
+        if (constante(v.nombre) || FUNCIONES[v.nombre] || funciones[v.nombre] || v.nombre === 'Serial') {
           throw new ErrorPrograma(`${v.nombre} ya es un nombre de Arduino o de una función: ponle otro nombre al servo.`, v.linea);
         }
         globales.set(v.nombre, { servo: true });
@@ -1136,7 +1179,7 @@ function revisar(elementos, bibliotecas = new Set()) {
     if (e.clase === 'oled') {
       if (!bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma('Adafruit_SSD1306 es de la biblioteca de la pantalla: escribe #include <Adafruit_SSD1306.h> arriba (con Wire.h y Adafruit_GFX.h).', e.linea);
       if (globales.has(e.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${e.nombre}: usa otro nombre para la pantalla.`, e.linea);
-      if (CONSTANTES[e.nombre] || FUNCIONES[e.nombre] || funciones[e.nombre] || e.nombre === 'Serial') {
+      if (constante(e.nombre) || FUNCIONES[e.nombre] || funciones[e.nombre] || e.nombre === 'Serial') {
         throw new ErrorPrograma(`${e.nombre} ya es un nombre de Arduino o de una función: ponle otro nombre a la pantalla.`, e.linea);
       }
       const [w, h, twi, rst] = e.args;
@@ -1152,7 +1195,7 @@ function revisar(elementos, bibliotecas = new Set()) {
     if (e.clase === 'stepper') {
       if (!bibliotecas.has('Stepper')) throw new ErrorPrograma('Stepper es de la biblioteca Stepper.h: escribe #include <Stepper.h> en la primera línea del programa.', e.linea);
       if (globales.has(e.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${e.nombre}: usa otro nombre para el motor.`, e.linea);
-      if (CONSTANTES[e.nombre] || FUNCIONES[e.nombre] || funciones[e.nombre] || e.nombre === 'Serial') {
+      if (constante(e.nombre) || FUNCIONES[e.nombre] || funciones[e.nombre] || e.nombre === 'Serial') {
         throw new ErrorPrograma(`${e.nombre} ya es un nombre de Arduino o de una función: ponle otro nombre al motor.`, e.linea);
       }
       if (e.args.length !== 5) {
@@ -1214,6 +1257,13 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
   };
 
   function pinValido(pin, linea, analogico) {
+    if (esESP32()) {
+      if (!Number.isInteger(pin) || pin < 0 || pin > 39 || [20, 24, 28, 29, 30, 31].includes(pin)) {
+        throw new ErrorPrograma(`el GPIO ${pin} no existe en el ESP32 (van del 0 al 39, sin el 20, el 24 ni del 28 al 31).`, linea);
+      }
+      if (pin >= 6 && pin <= 11) throw new ErrorPrograma(`los GPIO 6 al 11 están conectados a la memoria del ESP32 (flash): si los usas, se traba. Usa otro pin.`, linea);
+      return pin;
+    }
     if (analogico && pin >= 0 && pin <= 5) return pin + 14;
     if (!Number.isInteger(pin) || pin < 0 || pin > 19) throw new ErrorPrograma(`el pin ${pin} no existe en el Arduino UNO (son del 0 al 13 y A0 a A5).`, linea);
     return pin;
@@ -1236,14 +1286,23 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         const pin = pinValido(args[0], L);
         const modo = MODOS[args[1]];
         if (!modo) throw new ErrorPrograma('el modo de pinMode debe ser OUTPUT, INPUT o INPUT_PULLUP.', L);
+        if (esESP32() && ESP32_SOLO_ENTRADA.includes(pin)) {
+          if (modo === 'OUTPUT') avisarUnaVez(`soloEntrada${pin}`, L, `el GPIO ${pin} solo puede ser entrada (del 34 al 39 no tienen salida): ahí no puedes prender un LED. Usa otro pin, por ejemplo el 23.`);
+          if (modo === 'INPUT_PULLUP') avisarUnaVez(`sinPullup${pin}`, L, `los GPIO 34 a 39 no tienen resistencia interna: con INPUT_PULLUP el pin queda "al aire". Pon una resistencia de 10 kΩ a 3.3 V o usa otro pin.`);
+        }
         modos[pin] = modo;
         A.pinMode(pin, A[modo]);
         return 0;
       }
       case 'digitalWrite': {
         const pin = pinValido(args[0], L);
-        if (modos[pin] !== 'OUTPUT') {
-          avisarUnaVez(`dw${pin}`, L, `usaste digitalWrite(${pin}, …) sin pinMode(${pin}, OUTPUT) en setup. En el Arduino real el pin no da toda la corriente: un LED apenas brillaría.`);
+        const soloEntrada = esESP32() && ESP32_SOLO_ENTRADA.includes(pin);
+        if (soloEntrada) {
+          avisarUnaVez(`soloEntrada${pin}`, L, `el GPIO ${pin} solo puede ser entrada (del 34 al 39 no tienen salida): digitalWrite no lo prende. Usa otro pin, por ejemplo el 23.`);
+        } else if (modos[pin] !== 'OUTPUT') {
+          avisarUnaVez(`dw${pin}`, L, esESP32()
+            ? `usaste digitalWrite(${pin}, …) sin pinMode(${pin}, OUTPUT) en setup. En el ESP32 el pin no cambia: el LED no prende.`
+            : `usaste digitalWrite(${pin}, …) sin pinMode(${pin}, OUTPUT) en setup. En el Arduino real el pin no da toda la corriente: un LED apenas brillaría.`);
         }
         const nivel = args[1] ? 1 : 0;
         if (nivel !== (niveles[pin] || 0)) {
@@ -1251,7 +1310,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         }
         niveles[pin] = nivel;
         A.digitalWrite(pin, nivel);
-        if (modos[pin] !== 'OUTPUT' && opciones.alPinDebil) opciones.alPinDebil(pin, args[1] ? 1 : 0);
+        if ((soloEntrada || modos[pin] !== 'OUTPUT') && opciones.alPinDebil) opciones.alPinDebil(pin, args[1] ? 1 : 0);
         return 0;
       }
       case 'digitalRead': return A.digitalRead(pinValido(args[0], L));
@@ -1259,6 +1318,12 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         const pin = pinValido(args[0], L);
         if (args[1] < 0 || args[1] > 255) {
           avisarUnaVez(`awr${pin}`, L, `analogWrite acepta de 0 a 255 y aquí le diste ${args[1]}. Este editor lo recorta (a ${args[1] < 0 ? 0 : 255}), pero el Arduino real no: daría un brillo o una velocidad que no esperas. Usa map o constrain para no pasarte.`);
+        }
+        if (esESP32()) {
+          // En el ESP32 (núcleo 3) analogWrite funciona en cualquier pin de salida.
+          if (ESP32_SOLO_ENTRADA.includes(pin)) avisarUnaVez(`soloEntrada${pin}`, L, `el GPIO ${pin} solo puede ser entrada (del 34 al 39 no tienen salida): analogWrite no hace nada ahí.`);
+          else A.analogWrite(pin, args[1]);
+          return 0;
         }
         if (!PINES_PWM.has(pin)) {
           avisarUnaVez(`aw${pin}`, L, `el pin ${pin} no tiene ~ (PWM): analogWrite solo lo prende (128 o más) o lo apaga. Los pines con ~ son 3, 5, 6, 9, 10 y 11.`);
@@ -1270,8 +1335,23 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
       }
       case 'analogRead': {
         const pin = pinValido(args[0], L, true);
+        if (esESP32()) {
+          if (!ESP32_ADC.includes(pin)) {
+            avisarUnaVez(`adc${pin}`, L, `el GPIO ${pin} no puede medir voltajes (no tiene ADC) y analogRead da 0. Usa uno de estos: 32 a 39, 4, 0, 2, 15, 13, 12, 14, 27, 25 o 26.`);
+            return 0;
+          }
+          return A.analogRead(pin);
+        }
         if (pin < 14) throw new ErrorPrograma(`analogRead solo funciona con los pines A0 a A5 (escribiste ${args[0]}).`, L);
         return A.analogRead(pin);
+      }
+      case 'touchRead': {
+        const pin = pinValido(args[0], L);
+        if (!ESP32_TACTILES.includes(pin)) {
+          avisarUnaVez(`touch${pin}`, L, `el GPIO ${pin} no es táctil y touchRead da 0. Los pines táctiles son 4, 0, 2, 15, 13, 12, 14, 27, 33 y 32 (T0 a T9).`);
+          return 0;
+        }
+        return A.touchRead(pin);
       }
       case 'delay': {
         if (args[0] < 0) throw new ErrorPrograma('delay no acepta números negativos.', L);
@@ -1669,6 +1749,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
 
   return {
     *setup(arduino) {
+      PLACA = opciones.placa || 'arduino';
       A = arduino;
       // Primero las variables globales y los servos, en el orden en que están escritos.
       let servos = 0;
@@ -1692,6 +1773,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
       yield* llamarPropia(funciones.setup, []);
     },
     *loop(arduino) {
+      PLACA = opciones.placa || 'arduino';
       A = arduino;
       yield* llamarPropia(funciones.loop, []);
     },
@@ -1702,7 +1784,9 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
  * Revisa el programa completo. Si tiene un error lanza ErrorPrograma (con .linea).
  * @returns {{ avisos: {linea:number, mensaje:string}[], crear: (op?) => { setup, loop } }}
  */
-export function prepararPrograma(texto) {
+export function prepararPrograma(texto, op = {}) {
+  PLACA = op.placa === 'esp32' ? 'esp32' : 'arduino';
+  const placa = PLACA;
   const { piezas, defines, bibliotecas } = separar(String(texto));
   const elementos = crearParser(expandirDefines(piezas, defines)).programa();
   const { funciones, avisos } = revisar(elementos, bibliotecas);
@@ -1714,7 +1798,7 @@ export function prepararPrograma(texto) {
      *   us: lo que regresa pulseIn (0 = no hubo pulso); espera: µs que tarda en regresar;
      *   motivo: por qué no hubo pulso (sale como aviso); flancos[pin] = { subida, bajada } en µs.
      */
-    crear: (op) => crearEjecutor(elementos, funciones, op),
+    crear: (op) => crearEjecutor(elementos, funciones, { ...op, placa }),
   };
 }
 

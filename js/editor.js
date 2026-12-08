@@ -35,6 +35,7 @@ export async function iniciarEditor(main) {
   const original = `${def.codigo.bloques.flatMap((b) => b.lineas.map((l) => l[0])).join('\n')}\n`;
   const CLAVE = `sim3d-editor-${def.id}`;
   const sim = def.simulacion || {};
+  const esp = def.placa === 'esp32';
   document.title = `Editor de código: ${def.numero} · Simulador de Electrónica 3D`;
 
   // ---------- Encabezado ----------
@@ -55,7 +56,7 @@ export async function iniciarEditor(main) {
       el('a', { href: `practicas/${def.id}.html#codigo` }, `← Práctica ${def.numero}. ${def.titulo}`)),
     el('h1', {}, 'Programa tú mismo'),
     el('p', { class: 'objetivo' }, 'Cambia el programa, presiona ', el('strong', {}, '▶ Ejecutar'),
-      ' y mira qué hace el Arduino. Si algo está mal escrito, aquí te dice en qué línea. ', conf.circuito)));
+      ` y mira qué hace ${esp ? 'el ESP32' : 'el Arduino'}. Si algo está mal escrito, aquí te dice en qué línea. `, conf.circuito)));
 
   // ---------- Editor ----------
   const numeros = el('pre', { class: 'editor-numeros', 'aria-hidden': 'true' });
@@ -125,14 +126,17 @@ export async function iniciarEditor(main) {
     el('details', { class: 'detalle-guia' },
       el('summary', {}, '¿Qué instrucciones entiende este editor?'),
       el('ul', {},
-        el('li', {}, el('code', {}, 'pinMode, digitalWrite, digitalRead, analogWrite, analogRead, delay, delayMicroseconds, millis, micros, map, constrain, min, max, abs, random, tone, noTone, pulseIn')),
+        el('li', {}, el('code', {}, `pinMode, digitalWrite, digitalRead, analogWrite, analogRead, delay, delayMicroseconds, millis, micros, map, constrain, min, max, abs, random, tone, noTone, pulseIn${esp ? ', touchRead' : ''}`)),
         el('li', {}, el('code', {}, 'Serial.begin, Serial.print, Serial.println')),
         el('li', {}, 'Variables ', el('code', {}, 'int, long, unsigned long, byte, bool, float'), ' (también ', el('code', {}, 'const'), ' y ', el('code', {}, '#define'), ').'),
         el('li', {}, 'Arreglos de una dimensión: ', el('code', {}, 'int luces[] = {12, 11, 10};'), ', ', el('code', {}, 'luces[i]'), ' y ',
           el('code', {}, 'sizeof(luces) / sizeof(luces[0])'), '. Si pides una casilla que no existe, te avisa (el Arduino real no avisaría).'),
         el('li', {}, el('code', {}, 'if / else, for, while, do-while, break, continue'), ' y tus propias funciones con ', el('code', {}, 'return'), '.'),
-        el('li', {}, 'Los números se portan como en el Arduino UNO: ', el('code', {}, 'int'), ' llega hasta 32767 (si te pasas, da la vuelta a negativos) y ',
-          el('code', {}, '7 / 2'), ' da 3 porque quita los decimales.'),
+        esp
+          ? el('li', {}, 'Los números se portan como en el ESP32: ', el('code', {}, 'int'), ' llega hasta 2147483647 (en el Arduino UNO solo hasta 32767) y ',
+            el('code', {}, '7 / 2'), ' da 3 porque quita los decimales. ', el('code', {}, 'analogRead'), ' da de 0 a 4095.')
+          : el('li', {}, 'Los números se portan como en el Arduino UNO: ', el('code', {}, 'int'), ' llega hasta 32767 (si te pasas, da la vuelta a negativos) y ',
+            el('code', {}, '7 / 2'), ' da 3 porque quita los decimales.'),
         el('li', {}, 'La biblioteca ', el('code', {}, '#include <Servo.h>'), ': ', el('code', {}, 'Servo brazo;'), ', ', el('code', {}, 'brazo.attach(9); brazo.write(90); brazo.read();'),
           ' y también ', el('code', {}, 'writeMicroseconds, attached, detach'), '.'),
         el('li', {}, 'La biblioteca ', el('code', {}, '#include <Stepper.h>'), ' (motor de 4 cables): ', el('code', {}, 'Stepper motor(2048, 8, 10, 9, 11);'), ', ',
@@ -206,7 +210,15 @@ export async function iniciarEditor(main) {
   let avisosFijos = [];
   let ultrasonico = null; // sensor HC-SR04 simulado (si la práctica lo tiene)
   const nombres = Object.fromEntries(Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {}));
-  const practicaUsa13 = (Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {})).some(([p]) => Number(p) === 13);
+  const pinesPractica = (Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {})).map(([p]) => Number(p));
+  // LED de la placa: "L" en el pin 13 del UNO; azul en el GPIO 2 del ESP32.
+  const PIN_LED_PLACA = esp ? 2 : 13;
+  const practicaUsaLedPlaca = pinesPractica.includes(PIN_LED_PLACA);
+  const ledPlaca = (encendido) => {
+    if (!vista3d || practicaUsaLedPlaca) return;
+    if (esp) vista3d.piezas.esp?.userData?.setLedAzul?.(encendido);
+    else vista3d.piezas.uno?.userData?.setLedL?.(encendido);
+  };
 
   const leerDigitalSim = (pin) => {
     const propia = conf.leerDigital ? conf.leerDigital(pin, estadoControles, arduino?.pines[pin]?.modo) : undefined;
@@ -225,19 +237,22 @@ export async function iniciarEditor(main) {
       const modo = arduino?.pines[pin]?.modo;
       let texto;
       // La práctica puede describir un pin a su manera (motor, sensor de temperatura…).
-      const propio = arduino && !(p && p.debil) && sim.textoPin ? sim.textoPin(pin, estadoControles, arduino, p) : null;
+      const textoPropio = conf.textoPin || sim.textoPin;
+      const propio = arduino && !(p && p.debil) && textoPropio ? textoPropio(pin, estadoControles, arduino, p) : null;
       if (propio) texto = propio;
       else if (!p && !arduino) texto = 'esperando ▶ Ejecutar';
-      else if (!p && pin >= 14 && nombres[pin]) texto = `analogRead = ${arduino.A.analogRead(pin)}`;
+      else if (!p && !esp && pin >= 14 && nombres[pin]) texto = `analogRead = ${arduino.A.analogRead(pin)}`;
       else if (!p && modo && modo.startsWith('INPUT')) texto = `modo ${modo}, lee ${arduino.A.digitalRead(pin) ? 'HIGH' : 'LOW'}`;
       else if (!p) texto = modo ? `modo ${modo}` : 'el programa no lo usa';
       else if (p.tipo === 'pwm') texto = `PWM ${p.valor} de 255 (${Math.round((p.valor / 255) * 100)} %)`;
       else if (p.tipo === 'tono') texto = p.valor ? `tono de ${p.valor} Hz` : 'sin tono';
       else if (p.tipo === 'servo') texto = `el brazo va a ${p.valor}°`;
+      else if (esp) texto = p.valor ? (p.debil ? 'HIGH, pero sin pinMode OUTPUT el pin no sale (0 V)' : 'HIGH (3.3 V)') : 'LOW (0 V)';
       else texto = p.valor ? (p.debil ? 'HIGH débil (falta pinMode OUTPUT)' : 'HIGH (5 V)') : 'LOW (0 V)';
-      const nombrePin = pin >= 14 ? `A${pin - 14}` : String(pin);
-      listaPines.append(el('li', { class: p && p.valor ? 'activo' : '' },
-        el('strong', {}, `Pin ${nombrePin}`), nombres[pin] ? ` · ${nombres[pin]}` : (pin === 13 ? ' · LED "L" de la placa' : ' · (no hay nada conectado)'), `: ${texto}`));
+      const nombrePin = esp ? `GPIO ${pin}` : pin >= 14 ? `Pin A${pin - 14}` : `Pin ${pin}`;
+      const etiquetaPlaca = esp ? (pin === 2 ? ' · LED azul de la placa' : null) : (pin === 13 ? ' · LED "L" de la placa' : null);
+      listaPines.append(el('li', { class: p && p.valor && !p.debil ? 'activo' : '' },
+        el('strong', {}, nombrePin), nombres[pin] ? ` · ${nombres[pin]}` : (etiquetaPlaca || ' · (no hay nada conectado)'), `: ${texto}`));
     });
     // Sensor ultrasónico: lo que midió el último pulseIn.
     if (conf.ultrasonico && arduino) {
@@ -271,7 +286,7 @@ export async function iniciarEditor(main) {
     reloj.textContent = 'Tiempo: 0.0 s';
     if (sim.reiniciarEstado) sim.reiniciarEstado(estadoControles);
     if (vista3d && sim.reiniciar) sim.reiniciar(vista3d.piezas);
-    if (vista3d && !practicaUsa13) vista3d.piezas.uno?.userData?.setLedL?.(false);
+    ledPlaca(false);
     aplicarControles();
     pintarPines();
   }
@@ -299,7 +314,7 @@ export async function iniciarEditor(main) {
     if (!arduino) {
       let preparado;
       try {
-        preparado = prepararPrograma(area.value);
+        preparado = prepararPrograma(area.value, { placa: def.placa });
       } catch (e) {
         if (!(e instanceof ErrorPrograma)) { console.error(e); mostrarEstado('error', 'No pude leer el programa.'); return; }
         mostrarEstado('error', `Hay un error. ${e.message}`, e.linea);
@@ -313,6 +328,8 @@ export async function iniciarEditor(main) {
         duracion: () => sim.pulseIn(conf.ultrasonico.echo, 1, estadoControles),
       }) : null;
       arduino = crearArduino({
+        placa: def.placa,
+        leerTactil: (pin) => (sim.leerTactil ? sim.leerTactil(pin, estadoControles) : 60),
         programa: preparado.crear({
           alAviso: (a) => {
             avisosEjecucion.push(a);
@@ -321,6 +338,8 @@ export async function iniciarEditor(main) {
           alPinDebil: (pin, valor) => {
             if (pinesSim[pin]) pinesSim[pin].debil = true;
             if (vista3d && conf.pinDebil) conf.pinDebil(pin, valor, vista3d.piezas);
+            // En el ESP32, sin pinMode OUTPUT el pin no sale: el LED azul de la placa no prende.
+            if (vista3d && esp && pin === 2) vista3d.piezas.esp?.userData?.setLedAzul?.(false);
           },
           pulseIn: ultrasonico ? ultrasonico.medir : undefined,
         }),
@@ -328,8 +347,8 @@ export async function iniciarEditor(main) {
           pinesSim[pin] = { valor, tipo };
           if (sim.seguirPin) sim.seguirPin(pin, valor, tipo, estadoControles);
           if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estadoControles);
-          // LED "L" de la placa (pin 13) cuando la práctica no lo maneja.
-          if (vista3d && pin === 13 && !practicaUsa13) vista3d.piezas.uno?.userData?.setLedL?.(tipo === 'pwm' ? valor >= 128 : !!valor);
+          // LED de la placa (pin 13 del UNO o GPIO 2 del ESP32) cuando la práctica no lo maneja.
+          if (pin === PIN_LED_PLACA) ledPlaca(tipo === 'pwm' ? valor >= 128 : !!valor);
         },
         leerDigital: leerDigitalSim,
         leerAnalogico: leerAnalogicoSim,

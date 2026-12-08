@@ -8,6 +8,7 @@
 
 export default {
   id: 'e1',
+  editable: true, // se puede programar en editor.html?p=e1
   placa: 'esp32',
   numero: 'E1',
   titulo: 'Parpadeo de LED con ESP32',

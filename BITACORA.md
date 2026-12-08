@@ -1119,3 +1119,35 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     regenerado.
 - **S40 terminado.** Sigue: S41 (editor en las prácticas de ESP32 que no usan WiFi ni Bluetooth: E1–E4 y E8).
 
+### 2026-12-08 03:56 (hora de Ciudad de México) — S41a. Modo ESP32 en el editor; E1 y E2
+
+- Habilidades: `verification-before-completion` (también encontré un error mío —una comilla mal cerrada en
+  `editor.js` que `node --check` no detectó y el navegador sí— al revisar la página antes de marcar nada).
+- **Decisión:** S41 se dividió en S41a (modo ESP32, E1 y E2), S41b (`ledcAttach`/`ledcWrite`, E8) y S41c (biblioteca
+  DHT, E3 y E4).
+- **Intérprete** (`prepararPrograma(texto, { placa: 'esp32' })`): `int` y `unsigned int` de 32 bits (30000 + 10000 da
+  40000; `sizeof(int)` = 4), números sin sufijo hasta 2147483647 son `int`, `LED_BUILTIN` = 2, `A0` = 36 (A1 y A2 no
+  existen en el ESP32 y lo dice), `T0`–`T9`, GPIO del 0 al 39 (error en los que no existen y en los 6 a 11 de la
+  memoria flash), avisos para los GPIO 34 a 39 (solo entrada, sin resistencia interna), `analogRead` de 0 a 4095 solo
+  en pines con ADC (en los demás avisa y da 0), `analogWrite` en cualquier salida (núcleo 3), `touchRead` (solo en
+  el ESP32; en un pin que no es táctil avisa y da 0) y `Servo.h` da error (en el ESP32 se usa ledc, como en E8). Sin
+  `pinMode(…, OUTPUT)` el aviso dice que en el ESP32 el pin no cambia (no "brilla poquito" como en el UNO). El
+  Arduino UNO sigue igual (las 100 pruebas anteriores pasan sin cambios).
+- **Editor:** usa la placa de la práctica; en el ESP32 la lista dice "GPIO 4" y "HIGH (3.3 V)", el LED azul de la placa
+  (GPIO 2) se prende aunque la práctica no lo use, y los textos de ayuda hablan del ESP32 (int hasta 2147483647,
+  analogRead hasta 4095, touchRead).
+- **E1 y E2 en el editor** con 8 ideas cada una (E1: más rápido, `LED_BUILTIN`, contar, `30000 + 10000` = 40000,
+  latido, GPIO 34, borrar pinMode; E2: umbral, "Tocado/Libre", `T0`, contador de toques, interruptor, brillo con
+  `analogWrite`, promedio y un pin que no es táctil). Botón en las dos prácticas; menú ("18 prácticas"), Guía y README.
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **107 bien, 0 con falla** (7 pruebas nuevas del ESP32: E1 y E2 originales
+    con sus tiempos y el toque, int de 32 bits contra el UNO, pines y avisos, analogRead/analogWrite, touchRead y
+    Servo.h).
+  - No compilé con el núcleo del ESP32 en esta sesión (se descarga más de 1 GB); las ideas solo usan funciones del
+    núcleo 3 que ya compilaron en sesiones anteriores (`touchRead`, `analogWrite`, `LED_BUILTIN`, `T0`).
+  - Navegador a 390 y 1366 px: E1 alterna GPIO 2 y GPIO 4 con "Azul / Rojo"; sin pinMode salen los dos avisos y la
+    lista dice "sin pinMode OUTPUT el pin no sale"; E2 da touchRead ≈ 62 y al "tocar" 12 con el LED del GPIO 23
+    prendido. Las prácticas del UNO siguen diciendo "Pin 13", "Pin A0" y 5 V. Regresión de 42 páginas a 390 y
+    1366 px (84 revisiones): 0 errores y 0 desplazamiento horizontal. `sw.js` regenerado.
+- Sigue: S41b (ledcAttach y ledcWrite; editor para E8).
+

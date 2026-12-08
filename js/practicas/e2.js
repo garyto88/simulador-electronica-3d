@@ -14,6 +14,7 @@ export function lecturaTactil(tocando) {
 
 export default {
   id: 'e2',
+  editable: true, // se puede programar en editor.html?p=e2
   placa: 'esp32',
   numero: 'E2',
   titulo: 'Sensor táctil',

@@ -19,7 +19,7 @@ function igual(a, b, que = '') {
 
 /** Ejecuta un programa `ms` milisegundos virtuales y regresa lo que pasó. */
 function correr(texto, ms = 1000, op = {}) {
-  const r = prepararPrograma(texto);
+  const r = prepararPrograma(texto, { placa: op.placa });
   const cambios = [];
   const serie = [];
   const avisos = [...r.avisos];
@@ -30,6 +30,8 @@ function correr(texto, ms = 1000, op = {}) {
     leerDigital: op.leerDigital,
     leerAnalogico: op.leerAnalogico,
     oled: op.oled,
+    placa: op.placa,
+    leerTactil: op.leerTactil,
   });
   for (let t = 0; t < ms; t += 10) {
     if (op.cada) op.cada(ard.reloj);
@@ -38,10 +40,10 @@ function correr(texto, ms = 1000, op = {}) {
   return { cambios, serie, avisos, ard };
 }
 /** Debe fallar con un ErrorPrograma cuyo texto contenga `parte` (y en esa línea, si se da). */
-function error(texto, parte, linea) {
+function error(texto, parte, linea, placa) {
   try {
-    const r = prepararPrograma(texto);
-    const ard = crearArduino({ programa: r.crear({}), alCambiarPin() {}, alImprimir() {} });
+    const r = prepararPrograma(texto, { placa });
+    const ard = crearArduino({ programa: r.crear({}), alCambiarPin() {}, alImprimir() {}, placa });
     ard.avanzar(2000);
   } catch (e) {
     if (!(e instanceof ErrorPrograma)) throw new Error(`no fue ErrorPrograma: ${e.stack}`);
@@ -938,6 +940,59 @@ prueba('OLED: Wire.begin() y #define con el tamaño', () => {
   const r = correr(t, 100, { oled: p.api });
   igual(r.avisos, []);
   igual(p.mostrado, 'Hola\n');
+});
+
+// ---------- S41a: modo ESP32 (E1 y E2) ----------
+P.e1 = await codigoDe('e1');
+P.e2 = await codigoDe('e2');
+const inoEsp = (n) => readFileSync(new URL(`../codigos/esp32/${n}`, import.meta.url), 'utf8');
+const esp = (texto, ms, op = {}) => correr(texto, ms, { ...op, placa: 'esp32' });
+
+prueba('E1 y E2: el código del editor es el mismo que el .ino', () => {
+  igual(P.e1.texto.trim(), inoEsp('e1_parpadeo_esp32.ino').trim());
+  igual(P.e2.texto.trim(), inoEsp('e2_sensor_tactil.ino').trim());
+});
+prueba('E1 original: azul y rojo por turnos cada 500 ms', () => {
+  const { cambios, serie, avisos } = esp(P.e1.texto, 2100);
+  igual(avisos, []);
+  igual([valorEn(cambios, 2, 100), valorEn(cambios, 4, 100), valorEn(cambios, 2, 600), valorEn(cambios, 4, 600)], [1, 0, 0, 1]);
+  igual(serie.slice(0, 3), ['Azul', 'Rojo', 'Azul']);
+});
+prueba('ESP32: int de 32 bits, sizeof(int) = 4 y LED_BUILTIN = 2', () => {
+  const t = prog('Serial.begin(115200);\nint grande = 30000 + 10000;\nSerial.println(grande);\nint x = 2000000000;\nSerial.println(x + x);\nSerial.println(sizeof(int));\nSerial.println(LED_BUILTIN);\nSerial.println(A0);', 'delay(1000);');
+  igual(esp(t, 100).serie, ['40000', '-294967296', '4', '2', '36']);
+  igual(correr(prog('Serial.begin(9600);\nint grande = 30000 + 10000;\nSerial.println(grande);\nSerial.println(sizeof(int));\nSerial.println(LED_BUILTIN);', ''), 100).serie, ['-25536', '2', '13'], 'el UNO sigue igual');
+});
+prueba('ESP32: pines que no existen, flash, solo entrada y sin pinMode', () => {
+  error(prog('pinMode(40, OUTPUT);', ''), 'no existe en el ESP32', 3, 'esp32');
+  error(prog('pinMode(7, OUTPUT);', ''), 'memoria del ESP32 (flash)', 3, 'esp32');
+  error(prog('int x = analogRead(A1);', ''), 'A1 no existe en el ESP32', 3, 'esp32');
+  const a = esp(prog('pinMode(34, OUTPUT);', 'digitalWrite(34, HIGH);\ndelay(100);'), 200);
+  tiene(a.avisos, 'solo puede ser entrada');
+  const b = esp(prog('', 'digitalWrite(23, HIGH);\ndelay(100);'), 200);
+  tiene(b.avisos, 'En el ESP32 el pin no cambia');
+  tiene(esp(prog('pinMode(35, INPUT_PULLUP);', 'delay(100);'), 200).avisos, 'no tienen resistencia interna');
+});
+prueba('ESP32: analogRead de 0 a 4095 solo con ADC; analogWrite en cualquier salida', () => {
+  const r = esp(prog('Serial.begin(115200);', 'Serial.println(analogRead(34));\nSerial.println(analogRead(5));\nanalogWrite(23, 128);\ndelay(1000);'), 100, { leerAnalogico: (pin) => (pin === 34 ? 5000 : 777) });
+  igual(r.serie, ['4095', '0']);
+  tiene(r.avisos, 'no puede medir voltajes');
+  igual(r.avisos.length, 1, 'analogWrite(23) sin aviso');
+  igual(valorEn(r.cambios, 23, 50), 128);
+});
+prueba('E2 original: tocar prende el LED; touchRead y sus avisos', () => {
+  const sim = P.e2.def.simulacion;
+  const estado = {};
+  const { cambios, avisos } = esp(P.e2.texto, 1000, { leerTactil: (pin) => sim.leerTactil(pin, estado), cada: (t) => { estado.tocar = t >= 300 && t < 600; } });
+  igual(avisos, []);
+  igual([valorEn(cambios, 23, 250), valorEn(cambios, 23, 550), valorEn(cambios, 23, 900)], [0, 1, 0]);
+  const t0 = esp(P.e2.texto.replace('touchRead(TACTIL)', 'touchRead(T0)'), 300, { leerTactil: () => 12 });
+  igual(valorEn(t0.cambios, 23, 250), 1);
+  tiene(esp(P.e2.texto.replace('const int TACTIL = 4;', 'const int TACTIL = 5;'), 300, { leerTactil: () => 12 }).avisos, 'no es táctil');
+  error(prog('', 'int x = touchRead(4);'), 'solo existe en el ESP32', 6);
+});
+prueba('ESP32: Servo.h no funciona (usa ledc)', () => {
+  error('#include <Servo.h>\nServo brazo;\nvoid setup() {}\nvoid loop() {}\n', 'no funciona en el ESP32', 2, 'esp32');
 });
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
