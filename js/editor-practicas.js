@@ -292,6 +292,23 @@ export const PRACTICAS_EDITOR = {
     pinDebil: ledDebil({ 13: 'led' }),
   },
 
+  a13: {
+    cargar: () => import('./practicas/a13.js'),
+    corto: 'A13 · Paso a paso',
+    archivo: 'mi_motor_paso_a_paso.ino',
+    circuito: 'Motor 28BYJ-48 con su driver ULN2003: IN1 al pin 8, IN2 al 9, IN3 al 10 e IN4 al 11. Los LEDs A, B, C y D del driver muestran qué bobinas están prendidas. Usa la biblioteca Stepper.h (en el programa los pines van en el orden 8, 10, 9, 11).',
+    ideas: [
+      'Media vuelta: cambia `motor.step(PASOS_POR_VUELTA);` por `motor.step(1024);`.',
+      'Más rápido: `motor.setSpeed(15);`. ¿Cuántos segundos tarda ahora la vuelta completa? (60 ÷ 15).',
+      'Al revés: que la primera vuelta sea hacia el otro lado con `motor.step(-PASOS_POR_VUELTA);`.',
+      'Segundero de reloj: borra lo de loop y escribe `motor.step(PASOS_POR_VUELTA / 60);` y `delay(1000);`. Después de un minuto, ¿regresa exacto al inicio? (2048 ÷ 60 da 34 con enteros).',
+      'Cuenta las vueltas: crea arriba `int vueltas = 0;`, súmale 1 después de cada vuelta y muéstralo con `Serial.println(vueltas);`.',
+      'Función para girar grados: `void girar(int grados) { motor.step(grados * PASOS_POR_VUELTA / 360); }` y en loop `girar(90);`. ¿Por qué gira poquito y al revés? Arréglalo con `(long)grados`.',
+      'Cambia el orden de los pines a `8, 9, 10, 11` en la línea de `Stepper`. ¿Qué hace el motor? Mira los LEDs del driver.',
+      'Borra `motor.setSpeed(10);` y lee el aviso: sin velocidad, la biblioteca manda los pasos tan rápido que el motor real no alcanza a seguirlos.',
+    ],
+  },
+
   a15: {
     cargar: () => import('./practicas/a15.js'),
     corto: 'A15 · Fuerza',

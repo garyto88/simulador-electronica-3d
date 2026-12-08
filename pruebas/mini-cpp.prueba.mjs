@@ -790,11 +790,67 @@ prueba('Servo: errores en español con su línea', () => {
   error(conServo('brazo.write();', ''), 'brazo.write necesita 1 dato', 5);
   error(conServo('brazo.attach(9, 1000);', ''), 'attach lleva 1 dato', 5);
   error(conServo('pinza.write(90);', ''), 'Servo pinza;', 5);
-  error(conServo('', '', 'int x = 3;\nvoid mover() { x.write(4); }'), 'es una variable, no un servo', 4);
-  error('#include <Stepper.h>\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende la biblioteca Servo.h', 1);
+  error(conServo('', '', 'int x = 3;\nvoid mover() { x.write(4); }'), 'es una variable, no un objeto', 4);
+  error('#include <Wire.h>\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende las bibliotecas Servo.h y Stepper.h', 1);
   error('#include <Servo.h>\nServo brazo;\nint brazo = 3;\nvoid setup() {}\nvoid loop() {}\n', 'ya existe', 3);
   error('#include <Servo.h>\nServo brazo;\nvoid setup() { brazo.attach(9, 2000, 1000); }\nvoid loop() {}\n', 'debe ser menor', 3);
   error('#include <Servo.h>\nservo brazo;\nvoid setup() {}\nvoid loop() {}\n', '¿Quisiste decir Servo?', 2);
+});
+
+// ---------- S40d: biblioteca Stepper (A13) ----------
+P.a13 = await codigoDe('a13');
+const { seguirBobina } = await import('../js/practicas/a13.js');
+/** Pasa los cambios de los pines 8–11 por el modelo del motor de la práctica: { pasos, vibra } a los `t` ms. */
+const motorEn = (cambios, t) => {
+  const estado = {};
+  cambios.forEach((c) => { if (c[0] <= t) seguirBobina(estado, c[1], c[2]); });
+  return { pasos: estado.pasos || 0, vibra: estado.vibra || 0 };
+};
+const conStepper = (setup, loop, arriba = '') => prog(setup, loop, `#include <Stepper.h>\nStepper motor(2048, 8, 10, 9, 11);\n${arriba}`);
+
+prueba('A13: el código del editor es el mismo que el .ino', () => igual(P.a13.texto.trim(), ino('a13_motor_paso_a_paso.ino').trim()));
+prueba('A13 original: una vuelta en unos 6 s y regresa en 4 cuartos', () => {
+  const { cambios, serie, avisos } = correr(P.a13.texto, 16500);
+  igual(avisos, []);
+  // 2048 pasos × 2.929 ms = 6.0 s
+  igual(motorEn(cambios, 3000).pasos > 1000 && motorEn(cambios, 3000).pasos < 1050, true, 'a la mitad del tiempo, media vuelta');
+  igual(motorEn(cambios, 6100), { pasos: 2048, vibra: 0 });
+  igual(motorEn(cambios, 15500), { pasos: 0, vibra: 0 });
+  igual(serie.slice(0, 3), ['Una vuelta completa', 'Cuarto de vuelta de regreso: 1', 'Cuarto de vuelta de regreso: 2']);
+});
+prueba('A13: con los pines en orden 8, 9, 10, 11 el motor vibra', () => {
+  const { cambios } = correr(P.a13.texto.replace('(PASOS_POR_VUELTA, 8, 10, 9, 11)', '(PASOS_POR_VUELTA, 8, 9, 10, 11)'), 3000);
+  if (motorEn(cambios, 3000).vibra === 0) throw new Error('no vibró');
+});
+prueba('A13: avisos de setSpeed (falta o muy rápido) y error con 0', () => {
+  tiene(correr(conStepper('', 'motor.step(100);\ndelay(100);'), 300).avisos, 'sin motor.setSpeed(10)');
+  tiene(correr(conStepper('motor.setSpeed(20);', 'motor.step(100);'), 300).avisos, 'unas 15 vueltas por minuto');
+  error(conStepper('motor.setSpeed(0);', 'motor.step(10);'), 'mayor que 0', 5);
+});
+prueba('A13: step es int (40000 da la vuelta) y la idea de girar grados', () => {
+  const a = correr(conStepper('motor.setSpeed(15);', 'motor.step(40000);\ndelay(100000);'), 100000);
+  igual(motorEn(a.cambios, 100000).pasos, 40000 - 65536);
+  // 90 * 2048 no cabe en int: sin (long) da −34 pasos; con (long) da 512
+  const sin = correr(conStepper('motor.setSpeed(10);', 'girar(90);\ndelay(5000);', 'void girar(int grados) {\n  motor.step(grados * 2048 / 360);\n}'), 3000);
+  igual(motorEn(sin.cambios, 3000).pasos, -34);
+  const con = correr(conStepper('motor.setSpeed(10);', 'girar(90);\ndelay(5000);', 'void girar(int grados) {\n  motor.step((long)grados * 2048 / 360);\n}'), 3000);
+  igual(motorEn(con.cambios, 3000).pasos, 512);
+});
+prueba('A13 idea: segundero de 34 pasos por segundo', () => {
+  const { cambios } = correr(conStepper('motor.setSpeed(10);', 'motor.step(2048 / 60);\ndelay(1000);'), 3500);
+  igual(motorEn(cambios, 3500).pasos, 34 * 4);
+});
+prueba('Stepper: errores en español con su línea', () => {
+  error('Stepper motor(2048, 8, 10, 9, 11);\nvoid setup() {}\nvoid loop() {}\n', '#include <Stepper.h>', 1);
+  error('#include <Stepper.h>\nStepper motor;\nvoid setup() {}\nvoid loop() {}\n', 'van entre paréntesis', 2);
+  error('#include <Stepper.h>\nStepper motor(2048, 8, 9);\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende el motor de 4 cables', 2);
+  error('#include <Stepper.h>\nStepper motor(8, 10, 9, 11);\nvoid setup() {}\nvoid loop() {}\n', 'lleva 5 datos', 2);
+  error('#include <Stepper.h>\nStepper motor(2048, 8, 8, 9, 11);\nvoid setup() {}\nvoid loop() {}\n', 'deben ser distintos', 2);
+  error('#include <Stepper.h>\nvoid setup() {\n  Stepper motor(2048, 8, 10, 9, 11);\n}\nvoid loop() {}\n', 'arriba de setup', 3);
+  error(conStepper('motor.paso(5);', ''), 'no entiende paso', 5);
+  error(conStepper('motor.Step(5);', ''), 'se escribe motor.step', 5);
+  error(conStepper('int x = motor;', ''), 'es un motor paso a paso, no un número', 5);
+  error(conStepper('motor.step();', ''), 'motor.step necesita 1 dato', 5);
 });
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);

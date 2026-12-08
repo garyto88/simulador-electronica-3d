@@ -18,6 +18,7 @@
 //
 // Biblioteca Servo.h: #include <Servo.h>, Servo brazo; (global) y brazo.attach(9), write(90),
 // read(), writeMicroseconds(1500), readMicroseconds(), attached() y detach(), como la real.
+// Biblioteca Stepper.h (motor de 4 cables): Stepper motor(2048, 8, 10, 9, 11); setSpeed(rpm) y step(n).
 //
 // pulseIn: el sensor que contesta lo da quien ejecuta (op.pulseIn, ver crear abajo); sin él,
 // se usa A.pulseIn del simulador. delayMicroseconds sí avanza el reloj (en fracciones de ms).
@@ -127,6 +128,11 @@ const SERVO = {
   attached: [0, 0, 'bool', 'attached() no lleva datos: dice si el servo ya tiene su pin (attach).'],
   detach: [0, 0, 'void', 'detach() no lleva datos: deja de mandar pulsos al servo.'],
 };
+// Métodos de un Stepper (motor paso a paso de 4 cables)
+const STEPPER = {
+  setSpeed: [1, 1, 'void', 'setSpeed necesita 1 dato: las vueltas por minuto. Ejemplo: motor.setSpeed(10);'],
+  step: [1, 1, 'void', 'step necesita 1 dato: cuántos pasos da (con signo − gira al revés). Ejemplo: motor.step(512);'],
+};
 /** Pulsos de la biblioteca Servo del UNO: 544 µs = 0° y 2400 µs = 180°. */
 const SERVO_MIN = 544;
 const SERVO_MAX = 2400;
@@ -169,9 +175,9 @@ function separar(texto) {
       const m = /^#\s*(\w+)\s*(.*)$/.exec(dir);
       if (m && m[1] === 'include') {
         const lib = /^[<"]\s*([\w.]+)\s*[>"]$/.exec(m[2].trim());
-        if (lib && lib[1] === 'Servo.h') bibliotecas.add('Servo');
+        if (lib && (lib[1] === 'Servo.h' || lib[1] === 'Stepper.h')) bibliotecas.add(lib[1].slice(0, -2));
         else if (!lib || lib[1] !== 'Arduino.h') {
-          throw new ErrorPrograma(`este editor solo entiende la biblioteca Servo.h; todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
+          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h y Stepper.h; todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
         }
       } else if (m && m[1] === 'define') {
         const d = /^([A-Za-z_]\w*)\s+(.+)$/.exec(m[2]);
@@ -343,9 +349,10 @@ function crearParser(piezas) {
       }
       if (p.t === 'op' && p.v === '}') throw new ErrorPrograma('sobra esta llave }: no hay ninguna { abierta.', p.linea);
       if (p.t === 'id' && p.v === 'Servo') { elementos.push(declaracionServo()); continue; }
+      if (p.t === 'id' && p.v === 'Stepper') { elementos.push(declaracionStepper()); continue; }
       if (!empiezaTipo()) {
         if (p.t === 'id' && ver(1).t === 'id') {
-          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo']);
+          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo', 'Stepper']);
           throw new ErrorPrograma(`no conozco el tipo «${p.v}».${s}`, p.linea);
         }
         if (p.t === 'id') {
@@ -401,6 +408,17 @@ function crearParser(piezas) {
     }
     esperar(';');
     return { clase: 'servo', vars, linea };
+  }
+
+  /** Stepper motor(2048, 8, 10, 9, 11);  (pasos por vuelta y los 4 pines; arriba de setup) */
+  function declaracionStepper() {
+    const linea = tomar().linea; // Stepper
+    const nom = nombre('el nombre del motor (por ejemplo: Stepper motor(2048, 8, 10, 9, 11);)');
+    if (!es('(')) throw new ErrorPrograma(`después de Stepper ${nom} van entre paréntesis los pasos por vuelta y los 4 pines. Ejemplo: Stepper ${nom}(2048, 8, 10, 9, 11);`, linea);
+    const args = argumentos(`Stepper ${nom}`);
+    if (es(',')) throw new ErrorPrograma('declara un motor paso a paso en cada línea.', linea);
+    esperar(';');
+    return { clase: 'stepper', nombre: nom, args, linea };
   }
 
   function declaracionDespuesDeNombre(tipo, primerNombre, linea) {
@@ -522,6 +540,9 @@ function crearParser(piezas) {
         case 'else': throw new ErrorPrograma('este else no tiene su if (revisa que no sobre un ; o una } antes).', linea);
         case 'Servo':
           if (ver(1).t === 'id') throw new ErrorPrograma(`escribe Servo ${ver(1).v}; arriba de setup, fuera de las funciones: así el servo existe en todo el programa.`, linea);
+          break;
+        case 'Stepper':
+          if (ver(1).t === 'id') throw new ErrorPrograma(`escribe Stepper ${ver(1).v}(…); arriba de setup, fuera de las funciones: así el motor existe en todo el programa.`, linea);
           break;
         default:
       }
@@ -823,6 +844,9 @@ function revisar(elementos, bibliotecas = new Set()) {
           if (funciones[e.nombre] || FUNCIONES[e.nombre]) throw new ErrorPrograma(`a ${e.nombre} le faltan los paréntesis: ${e.nombre}( )`, e.linea);
           throw new ErrorPrograma(`no conozco «${e.nombre}»: no es una variable ni una palabra de Arduino.${sugerir(e.nombre, conocidos(ambitos))}`, e.linea);
         }
+        if (v.stepper) {
+          throw new ErrorPrograma(`${e.nombre} es un motor paso a paso, no un número. Para moverlo usa ${e.nombre}.step(512);`, e.linea);
+        }
         if (v.servo) {
           throw new ErrorPrograma(`${e.nombre} es un servo, no un número. Para moverlo usa ${e.nombre}.write(90); y para saber su ángulo, ${e.nombre}.read()`, e.linea);
         }
@@ -922,12 +946,14 @@ function revisar(elementos, bibliotecas = new Set()) {
             if (e.objeto.toLowerCase() === 'serial') throw new ErrorPrograma(`se escribe Serial, con S mayúscula (escribiste ${e.objeto}).`, e.linea);
             throw new ErrorPrograma(`no conozco «${e.objeto}».${sugerir(e.objeto, conocidos(ambitos))} Si es un servo, escribe arriba de setup: Servo ${e.objeto};`, e.linea);
           }
-          if (!o.servo) throw new ErrorPrograma(`${e.objeto} es una variable, no un servo: solo los servos y Serial llevan punto.`, e.linea);
-          const m = SERVO[e.metodo];
+          if (!o.servo && !o.stepper) throw new ErrorPrograma(`${e.objeto} es una variable, no un objeto: solo los servos, los motores paso a paso y Serial llevan punto.`, e.linea);
+          const tabla = o.servo ? SERVO : STEPPER;
+          const m = tabla[e.metodo];
           if (!m) {
-            const parecido = Object.keys(SERVO).find((k) => k.toLowerCase() === e.metodo.toLowerCase());
+            const parecido = Object.keys(tabla).find((k) => k.toLowerCase() === e.metodo.toLowerCase());
             if (parecido) throw new ErrorPrograma(`se escribe ${e.objeto}.${parecido}: las mayúsculas y minúsculas cuentan.`, e.linea);
-            throw new ErrorPrograma(`un servo no entiende ${e.metodo}. Entiende attach, write, read, writeMicroseconds, readMicroseconds, attached y detach.${sugerir(e.metodo, Object.keys(SERVO))}`, e.linea);
+            const que = o.servo ? 'un servo' : 'un motor paso a paso';
+            throw new ErrorPrograma(`${que} no entiende ${e.metodo}. Entiende ${Object.keys(tabla).join(', ').replace(/, ([^,]*)$/, ' y $1')}.${sugerir(e.metodo, Object.keys(tabla))}`, e.linea);
           }
           e.args.forEach((a) => { const t = tipoDe(a, ambitos); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
           if (e.args.length < m[0] || e.args.length > m[1]) throw new ErrorPrograma(`${e.objeto}.${m[3]}`, e.linea);
@@ -1013,6 +1039,20 @@ function revisar(elementos, bibliotecas = new Set()) {
         }
         globales.set(v.nombre, { servo: true });
       });
+    }
+    if (e.clase === 'stepper') {
+      if (!bibliotecas.has('Stepper')) throw new ErrorPrograma('Stepper es de la biblioteca Stepper.h: escribe #include <Stepper.h> en la primera línea del programa.', e.linea);
+      if (globales.has(e.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${e.nombre}: usa otro nombre para el motor.`, e.linea);
+      if (CONSTANTES[e.nombre] || FUNCIONES[e.nombre] || funciones[e.nombre] || e.nombre === 'Serial') {
+        throw new ErrorPrograma(`${e.nombre} ya es un nombre de Arduino o de una función: ponle otro nombre al motor.`, e.linea);
+      }
+      if (e.args.length !== 5) {
+        throw new ErrorPrograma(e.args.length === 3 || e.args.length === 6
+          ? `este editor solo entiende el motor de 4 cables: Stepper ${e.nombre}(pasos por vuelta, pin1, pin2, pin3, pin4);`
+          : `Stepper ${e.nombre}( ) lleva 5 datos: los pasos por vuelta y los 4 pines. Ejemplo: Stepper ${e.nombre}(2048, 8, 10, 9, 11);`, e.linea);
+      }
+      e.args.forEach((a) => { const t = tipoDe(a, [globales]); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
+      globales.set(e.nombre, { stepper: true });
     }
     if (e.clase === 'declaracion') declarar(e, [globales]);
     if (e.clase === 'funcion') {
@@ -1241,6 +1281,33 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
     }
   }
 
+  /**
+   * Métodos de un Stepper, como la biblioteca Stepper.h: setSpeed(rpm) fija la espera entre pasos
+   * (60 000 000 / (pasos por vuelta × rpm) µs) y step(n) da n pasos y no regresa hasta terminar.
+   */
+  function* llamarStepper(e, args, m) {
+    const L = e.linea;
+    const nombre = e.objeto;
+    if (e.metodo === 'setSpeed') {
+      const rpm = Math.trunc(args[0]);
+      if (rpm <= 0) throw new ErrorPrograma(`${nombre}.setSpeed necesita un número mayor que 0 (las vueltas por minuto). Con ${rpm}, la biblioteca dividiría entre cero.`, L);
+      if (m.pasosVuelta === 2048 && rpm > 15) {
+        avisarUnaVez(`stepper-rapido-${nombre}`, L, `el motor 28BYJ-48 da como máximo unas 15 vueltas por minuto. Con ${rpm}, el motor real se salta pasos o solo vibra (en este simulador sí gira).`);
+      }
+      m.rpm = rpm;
+      m.sim.setSpeed(rpm);
+      return 0;
+    }
+    // step(n): n es int, como en la biblioteca (step(40000) da la vuelta a negativo).
+    const n = ajustar(args[0], 'int');
+    if (m.rpm === null && n !== 0) {
+      avisarUnaVez(`stepper-sin-velocidad-${nombre}`, L, `usaste ${nombre}.step sin ${nombre}.setSpeed(10) en setup: la biblioteca manda los pasos lo más rápido que puede y el motor real no alcanza a seguirlos (solo vibra). En este simulador sí gira.`);
+    }
+    pasos = 0;
+    yield* m.sim.step(n);
+    return 0;
+  }
+
   function* evaluar(e, ambitos) {
     switch (e.clase) {
       case 'num': case 'texto': return e.valor;
@@ -1292,7 +1359,10 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
           if (e.serial === 'print') A.Serial.print(txt); else A.Serial.println(txt);
           return 0;
         }
-        if (e.objeto) return llamarServo(e, args, buscar(e.objeto, ambitos));
+        if (e.objeto) {
+          const o = buscar(e.objeto, ambitos);
+          return o.servo ? llamarServo(e, args, o) : yield* llamarStepper(e, args, o);
+        }
         if (FUNCIONES[e.nombre]) return yield* llamarNativa(e, args, e.args.map((a) => a.tipo));
         return yield* llamarPropia(e.funcion, args);
       }
@@ -1445,6 +1515,15 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
       let servos = 0;
       for (const e of elementos) {
         if (e.clase === 'declaracion') yield* declarar(e, globales, [globales]);
+        if (e.clase === 'stepper') {
+          const v = [];
+          for (const a of e.args) v.push(Math.trunc(yield* evaluar(a, [globales])));
+          const [pasosVuelta, ...pinesM] = v;
+          if (pasosVuelta <= 0) throw new ErrorPrograma(`el primer dato de Stepper ${e.nombre}( ) son los pasos por vuelta y debe ser mayor que 0 (el 28BYJ-48 da 2048).`, e.linea);
+          pinesM.forEach((p) => { pinValido(p, e.linea); modos[p] = 'OUTPUT'; });
+          if (new Set(pinesM).size < 4) throw new ErrorPrograma(`los 4 pines de Stepper ${e.nombre}( ) deben ser distintos.`, e.linea);
+          globales.set(e.nombre, { stepper: true, pasosVuelta, rpm: null, sim: A.crearStepper(pasosVuelta, ...pinesM) });
+        }
         if (e.clase === 'servo') {
           // Pulso inicial: 1500 µs; la biblioteca lo reporta como 1502 (readMicroseconds) y 93° (read).
           e.vars.forEach((v) => globales.set(v.nombre, { servo: true, indice: servos++, us: 1502, min: SERVO_MIN, max: SERVO_MAX, unido: false, sim: null }));

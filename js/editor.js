@@ -123,7 +123,9 @@ export async function iniciarEditor(main) {
         el('li', {}, 'Los números se portan como en el Arduino UNO: ', el('code', {}, 'int'), ' llega hasta 32767 (si te pasas, da la vuelta a negativos) y ',
           el('code', {}, '7 / 2'), ' da 3 porque quita los decimales.'),
         el('li', {}, 'La biblioteca ', el('code', {}, '#include <Servo.h>'), ': ', el('code', {}, 'Servo brazo;'), ', ', el('code', {}, 'brazo.attach(9); brazo.write(90); brazo.read();'),
-          ' y también ', el('code', {}, 'writeMicroseconds, attached, detach'), '.')),
+          ' y también ', el('code', {}, 'writeMicroseconds, attached, detach'), '.'),
+        el('li', {}, 'La biblioteca ', el('code', {}, '#include <Stepper.h>'), ' (motor de 4 cables): ', el('code', {}, 'Stepper motor(2048, 8, 10, 9, 11);'), ', ',
+          el('code', {}, 'motor.setSpeed(10); motor.step(512);'), '.')),
       el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, char, switch ni arreglos de dos dimensiones. '
         + 'Este editor interpreta el programa en el navegador para que funcione en cualquier celular y sin internet; '
         + 'el Arduino de verdad lo compila con el IDE de Arduino, que es más estricto y entiende todo el lenguaje C++.')));

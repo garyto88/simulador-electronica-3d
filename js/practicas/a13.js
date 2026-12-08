@@ -39,6 +39,7 @@ const angulo = (pasos) => (pasos * 360) / PASOS_POR_VUELTA;
 
 export default {
   id: 'a13',
+  editable: true, // se puede programar en editor.html?p=a13
   placa: 'arduino',
   numero: 'A13',
   titulo: 'Motor paso a paso',
