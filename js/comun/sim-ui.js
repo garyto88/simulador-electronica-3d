@@ -60,6 +60,8 @@ export function crearControles(controles, estado, alCambiar) {
       caja.append(el('div', { class: 'control' }, el('label', { for: `control-${c.id}` }, `${c.etiqueta}: `, salida), input));
     } else if (c.tipo === 'palanca') {
       caja.append(crearPalanca(c, estado, alCambiar));
+    } else if (c.tipo === 'teclado') {
+      caja.append(crearTeclado(c, estado, alCambiar));
     }
   });
   return caja;
@@ -229,4 +231,46 @@ export function crearGraficaPwm(conf, esp32) {
         Se prende y se apaga unas ${rapido ? 980 : 490} veces por segundo; el ojo solo nota el promedio.</figcaption>`}`;
   }
   return { elemento: grafica, pintar };
+}
+
+/**
+ * Teclado de un control remoto (o cualquier grupo de teclas que se mantienen presionadas).
+ * c.teclas = [[nombre, fila, columna], ...]. Guarda en `estado[c.id]`:
+ *   { tecla: nombre o null (la que está presionada ahora), nombre: la última que se presionó,
+ *     desde: ms en que se presionó, hasta: ms en que se soltó (null si sigue presionada) }
+ * (ms de performance.now()). alCambiar(c, nombre o null) se llama al presionar y al soltar.
+ */
+function crearTeclado(c, estado, alCambiar) {
+  estado[c.id] = { tecla: null, nombre: null, desde: 0, hasta: null };
+  const columnas = Math.max(...c.teclas.map((t) => t[2])) + 1;
+  const caja = el('div', { class: 'teclado-control', role: 'group', 'aria-label': c.etiqueta, style: `grid-template-columns: repeat(${columnas}, 1fr)` });
+  let actual = null;
+  const soltar = () => {
+    if (!actual) return;
+    actual.setAttribute('aria-pressed', 'false');
+    actual = null;
+    estado[c.id] = { ...estado[c.id], tecla: null, hasta: performance.now() };
+    alCambiar(c, null);
+  };
+  c.teclas.forEach(([nombre, fila, col]) => {
+    const b = el('button', {
+      type: 'button', class: `tecla-control${c.especiales?.[nombre] ? ` ${c.especiales[nombre]}` : ''}`, 'aria-pressed': 'false',
+      style: `grid-row: ${fila + 1}; grid-column: ${col + 1}`, 'aria-label': c.nombreTecla ? c.nombreTecla(nombre) : `Tecla ${nombre}`,
+    }, nombre);
+    const presionar = () => {
+      if (actual === b) return;
+      soltar();
+      actual = b;
+      b.setAttribute('aria-pressed', 'true');
+      estado[c.id] = { tecla: nombre, nombre, desde: performance.now(), hasta: null };
+      alCambiar(c, nombre);
+    };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); presionar(); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => b.addEventListener(ev, () => { if (actual === b) soltar(); }));
+    b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); presionar(); } });
+    b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (actual === b) soltar(); } });
+    b.addEventListener('blur', () => { if (actual === b) soltar(); });
+    caja.append(b);
+  });
+  return el('div', { class: 'control control-teclado' }, el('span', { class: 'etiqueta-control' }, c.etiqueta), caja);
 }

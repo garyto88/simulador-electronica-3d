@@ -1026,3 +1026,20 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
 .palanca-zona.movida .palanca-perilla { transition: none; }
 @media (prefers-reduced-motion: reduce) { .palanca-perilla { transition: none; } }
 :root[data-proyector="si"] .palanca-zona { width: min(280px, 75vw); }
+
+/* Teclado de control remoto de la simulación (A20): teclas redondas sobre un control negro. */
+.control-teclado { display: grid; justify-items: center; gap: 6px; }
+.control-teclado .etiqueta-control { font-weight: 700; justify-self: stretch; }
+.teclado-control {
+  display: grid; gap: 10px; padding: 18px 20px 22px; width: min(250px, 80vw);
+  background: #1a1b1f; border-radius: 22px; box-shadow: var(--sombra);
+}
+.tecla-control {
+  aspect-ratio: 1; min-width: 48px; border-radius: 50%; border: 0; cursor: pointer;
+  background: #8c9098; color: #111; font: 800 1.15rem/1 system-ui, sans-serif;
+  box-shadow: 0 3px 0 #5d6168; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.tecla-control.tecla-ok { background: #c23a3a; color: #fff; box-shadow: 0 3px 0 #8a2424; font-size: 0.95rem; }
+.tecla-control[aria-pressed="true"] { transform: translateY(3px); box-shadow: 0 0 0 #5d6168; filter: brightness(0.85); }
+.tecla-control:focus-visible { outline: 3px solid var(--color-acento); outline-offset: 2px; }
+:root[data-proyector="si"] .teclado-control { width: min(300px, 85vw); }

@@ -1233,6 +1233,175 @@ export function joystickKy023() {
 }
 
 // ==========================================================
+// Receptor infrarrojo KY-022 (sensor VS1838B en una plaquita)
+// ==========================================================
+/**
+ * De pie, con el sensor mirando hacia enfrente (+Z) y sus 3 pines hacia abajo, de izquierda a derecha:
+ * S (señal), + (5V, el de en medio) y − (GND). userData.pines: S, VCC, GND (puntas de los pines).
+ * setRecibiendo(si): se prende el LED rojo de la plaquita (parpadea cuando llega una señal).
+ */
+export function receptorIr() {
+  const g = new THREE.Group();
+  const ANCHO = 15, ALTO = 18.5, GROSOR = 1.6;
+  const Y0 = 10.5; // orilla de abajo de la placa (arriba de la tira negra de los pines)
+  const ZP = -0.8; // la placa queda un poco atrás de los pines
+  // Cara de enfrente con letras.
+  const { c, ctx } = lienzoMM(ANCHO, ALTO, 24);
+  ctx.fillStyle = '#1f5fa8'; ctx.fillRect(0, 0, ANCHO, ALTO);
+  texto(ctx, 'S', ANCHO / 2 - 2.54, ALTO - 1.6, 1.6, '#fff');
+  texto(ctx, '−', ANCHO / 2 + 2.54, ALTO - 1.6, 2, '#fff');
+  ctx.fillStyle = '#d9b45a';
+  ctx.beginPath(); ctx.arc(ANCHO - 2.4, 2.4, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0b1a33'; ctx.beginPath(); ctx.arc(ANCHO - 2.4, 2.4, 0.8, 0, Math.PI * 2); ctx.fill();
+  const canto = new THREE.MeshStandardMaterial({ color: 0x1a5292, roughness: 0.7 });
+  const frente = new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.65 });
+  // Orden de caras: +x, −x, +y, −y, +z (frente), −z
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(ANCHO * MM, ALTO * MM, GROSOR * MM), [canto, canto, canto, canto, frente, canto]);
+  pcb.position.set(0, (Y0 + ALTO / 2) * MM, ZP * MM);
+  g.add(pcb);
+  const zFrente = ZP + GROSOR / 2;
+
+  // Sensor VS1838B: cuerpo negro con su "ventana" redonda que mira hacia enfrente.
+  const negro = new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.35 });
+  const yS = Y0 + ALTO - 6.5;
+  g.add(caja(6, 7, 3.2, negro, 0, yS, zFrente + 1.6));
+  const ventana = new THREE.Mesh(new THREE.SphereGeometry(2.6 * MM, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), negro);
+  ventana.rotation.x = Math.PI / 2;
+  ventana.position.set(0, yS * MM, (zFrente + 3.2) * MM);
+  g.add(ventana);
+  // Patitas del sensor que bajan a la placa.
+  g.add(cajasUnidas([-1.8, 0, 1.8].map((x) => [0.45, 3, 0.45, x, yS - 5, zFrente + 1.2]), MAT.metal));
+  // Resistencia y LED (SMD) de la plaquita.
+  g.add(caja(2, 0.6, 1.2, MAT.chip, -3.5, Y0 + 3.5, zFrente + 0.3));
+  const ledApagado = new THREE.MeshStandardMaterial({ color: 0x7a1d1d, roughness: 0.4, emissive: 0xff2a1a, emissiveIntensity: 0 });
+  g.add(caja(1.6, 1, 0.8, ledApagado, 3.5, Y0 + 3.5, zFrente + 0.4));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaResplandor(), color: 0xff3a2a, transparent: true, opacity: 0, depthWrite: false }));
+  halo.scale.set(7 * MM, 7 * MM, 1);
+  halo.position.set(3.5 * MM, (Y0 + 3.5) * MM, (zFrente + 3) * MM);
+  g.add(halo);
+
+  // Tira negra y 3 pines hacia abajo.
+  g.add(caja(7.62, 2.5, 2.5, MAT.plasticoNegro, 0, Y0 - 1.25, 0));
+  g.add(cajasUnidas([-2.54, 0, 2.54].map((x) => pata(Y0 + 0.5, x, 0, 0.64)), MAT.dorado));
+
+  g.userData = {
+    nombre: 'Receptor infrarrojo KY-022',
+    pines: {
+      S: new THREE.Vector3(-2.54 * MM, 0, 0),
+      VCC: new THREE.Vector3(0, 0, 0),
+      GND: new THREE.Vector3(2.54 * MM, 0, 0),
+    },
+    recibiendo: false,
+    setRecibiendo(si) {
+      g.userData.recibiendo = !!si;
+      ledApagado.emissiveIntensity = si ? 1.4 : 0;
+      halo.material.opacity = si ? 0.85 : 0;
+    },
+  };
+  return g;
+}
+
+// ==========================================================
+// Control remoto infrarrojo de 17 teclas (el que viene en muchos kits de Arduino)
+// ==========================================================
+/** Teclas del control, de arriba hacia abajo: [nombre, fila, columna]. */
+export const TECLAS_CONTROL = [
+  ['▲', 0, 1], ['◀', 1, 0], ['OK', 1, 1], ['▶', 1, 2], ['▼', 2, 1],
+  ['1', 3, 0], ['2', 3, 1], ['3', 3, 2], ['4', 4, 0], ['5', 4, 1], ['6', 4, 2],
+  ['7', 5, 0], ['8', 5, 1], ['9', 5, 2], ['*', 6, 0], ['0', 6, 1], ['#', 6, 2],
+];
+/**
+ * Acostado sobre la mesa con las teclas hacia arriba. Su punta (con el LED infrarrojo) apunta hacia −Z.
+ * setTecla(nombre | null): esa tecla se hunde y el LED manda luz infrarroja (se dibuja morada: así la
+ * ven muchas cámaras de celular, aunque el ojo no la ve).
+ */
+export function controlRemoto() {
+  const g = new THREE.Group();
+  const ANCHO = 40, LARGO = 86, ALTO = 6.5;
+  const negro = new THREE.MeshStandardMaterial({ color: 0x1a1b1f, roughness: 0.55 });
+  // Cuerpo con orillas redondeadas (caja + cilindros en las esquinas).
+  const R = 4;
+  g.add(caja(ANCHO - 2 * R, ALTO, LARGO, negro, 0, ALTO / 2, 0));
+  g.add(caja(ANCHO, ALTO, LARGO - 2 * R, negro, 0, ALTO / 2, 0));
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => g.add(cilindro(R, ALTO, negro, sx * (ANCHO / 2 - R), ALTO / 2, sz * (LARGO / 2 - R), 16)));
+  // Cara de arriba: letrero y marcas de las teclas.
+  const { c, ctx } = lienzoMM(ANCHO - 2, LARGO - 2, 16);
+  ctx.fillStyle = '#1a1b1f'; ctx.fillRect(0, 0, ANCHO - 2, LARGO - 2);
+  const xT = (col) => (col - 1) * 11;
+  const zT = (fila) => -27 + fila * 10.5;
+  ctx.strokeStyle = '#3a3d44'; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.arc((ANCHO - 2) / 2, (LARGO - 2) / 2 + zT(1), 13.5, 0, Math.PI * 2); ctx.stroke();
+  const arriba = new THREE.Mesh(new THREE.PlaneGeometry((ANCHO - 2) * MM, (LARGO - 2) * MM), new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.6 }));
+  arriba.rotation.x = -Math.PI / 2;
+  arriba.position.y = (ALTO + 0.02) * MM;
+  g.add(arriba);
+  // Teclas de hule gris con su letra (cada tecla es un cilindro con su propia etiqueta arriba).
+  const teclas = {};
+  const gris = new THREE.MeshStandardMaterial({ color: 0x8c9098, roughness: 0.7 });
+  TECLAS_CONTROL.forEach(([nombre, fila, col]) => {
+    const t = new THREE.Group();
+    const flecha = nombre.length === 1 && '▲▼◀▶'.includes(nombre);
+    t.add(cilindro(flecha || nombre === 'OK' ? 3.6 : 4, 1.6, nombre === 'OK' ? new THREE.MeshStandardMaterial({ color: 0xc23a3a, roughness: 0.6 }) : gris, 0, 0.8, 0, 20));
+    const { c: cl, ctx: cx } = lienzoMM(8, 8, 24);
+    cx.fillStyle = nombre === 'OK' ? '#c23a3a' : '#8c9098'; cx.fillRect(0, 0, 8, 8);
+    texto(cx, nombre, 4, 4.2, nombre === 'OK' ? 3 : 4.4, '#111', '800');
+    const etiqueta = new THREE.Mesh(new THREE.CircleGeometry(3.4 * MM, 20), new THREE.MeshBasicMaterial({ map: texturaDe(cl) }));
+    etiqueta.rotation.x = -Math.PI / 2;
+    etiqueta.position.y = 1.62 * MM;
+    t.add(etiqueta);
+    t.position.set(xT(col) * MM, ALTO * MM, zT(fila) * MM);
+    t.userData.y0 = t.position.y;
+    g.add(t);
+    teclas[nombre] = t;
+  });
+  // LED infrarrojo en la punta (−Z) y su luz "morada".
+  const led = new THREE.Mesh(new THREE.SphereGeometry(2.2 * MM, 16, 10), new THREE.MeshStandardMaterial({ color: 0x9fb4c8, roughness: 0.15, transparent: true, opacity: 0.85 }));
+  led.position.set(0, (ALTO / 2) * MM, (-LARGO / 2 - 0.6) * MM);
+  g.add(led);
+  const luz = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaResplandor(), color: 0xb04cff, transparent: true, opacity: 0, depthWrite: false }));
+  luz.scale.set(16 * MM, 16 * MM, 1);
+  luz.position.copy(led.position);
+  g.add(luz);
+  // Ondas que salen hacia enfrente mientras una tecla está presionada.
+  const ondas = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const o = new THREE.Mesh(new THREE.TorusGeometry(5 * MM, 0.5 * MM, 6, 28, Math.PI),
+      new THREE.MeshBasicMaterial({ color: 0xb04cff, transparent: true, opacity: 0, depthWrite: false }));
+    o.rotation.x = Math.PI / 2;
+    ondas.add(o);
+  }
+  ondas.visible = false;
+  g.add(ondas);
+
+  g.userData = {
+    nombre: 'Control remoto infrarrojo',
+    pines: {},
+    tecla: null,
+    teclas: TECLAS_CONTROL.map((t) => t[0]),
+    setTecla(nombre) {
+      Object.values(teclas).forEach((t) => { t.position.y = t.userData.y0; });
+      const t = nombre ? teclas[nombre] : null;
+      if (t) t.position.y = t.userData.y0 - 1 * MM;
+      g.userData.tecla = t ? nombre : null;
+      luz.material.opacity = t ? 0.9 : 0;
+      ondas.visible = !!t;
+    },
+    /** Llamar en cada cuadro: las ondas avanzan mientras se presiona una tecla. */
+    actualizar(dt, tiempo) {
+      if (!ondas.visible) return;
+      ondas.children.forEach((o, i) => {
+        const fase = (tiempo * 1.6 + i / 3) % 1;
+        o.position.set(0, (ALTO / 2) * MM, (-LARGO / 2 - 4 - fase * 30) * MM);
+        o.scale.setScalar(0.6 + fase * 1.6);
+        o.material.opacity = 0.75 * (1 - fase);
+      });
+      luz.material.opacity = 0.6 + 0.35 * Math.abs(Math.sin(tiempo * 25));
+    },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -2397,5 +2566,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
   sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
-  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir, lcd1602I2c, joystickKy023,
+  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir, lcd1602I2c, joystickKy023, receptorIr, controlRemoto,
 };
