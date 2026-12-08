@@ -81,7 +81,7 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
   - [x] **S40a.** Editor en las que el intérprete ya entiende: A6 (LDR), A9 (LED RGB), A10 (mini piano), A11 (motor),
     A12 (LM35) y A15 (FSR), con sus controles, ideas para probar y textos propios de pines.
   - [x] **S40b.** Agregar `pulseIn` al intérprete y llevar el editor a A8 (ultrasónico) y A16 (alarma de estacionamiento).
-  - [ ] **S40c.** Agregar la biblioteca Servo al intérprete (`#include <Servo.h>`, `Servo s; s.attach(9); s.write(90);`) y llevar el editor a A7.
+  - [x] **S40c.** Agregar la biblioteca Servo al intérprete (`#include <Servo.h>`, `Servo s; s.attach(9); s.write(90);`) y llevar el editor a A7.
   - [ ] **S40d.** A13 (Stepper) y A14 (OLED): decidir si el intérprete puede imitar esas bibliotecas; hacerlo o documentar por qué no.
 - [ ] **S41. Editor de código en las prácticas de ESP32** que se puedan simular sin WiFi ni Bluetooth (E1–E4, E8).
 

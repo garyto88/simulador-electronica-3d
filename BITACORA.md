@@ -1024,3 +1024,35 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     cargan y miden. `sw.js` regenerado (135 archivos).
 - Sigue: S40c (biblioteca Servo en el intérprete y editor para A7).
 
+### 2026-12-08 03:27 (hora de Ciudad de México) — S40c. Biblioteca Servo en el editor; A7
+
+- Habilidades: `verification-before-completion`.
+- **Intérprete** (`js/comun/mini-cpp.js`): entiende `#include <Servo.h>` (cualquier otra biblioteca sigue dando un error
+  claro: "este editor solo entiende la biblioteca Servo.h"), `Servo brazo;` y `Servo brazo, pinza;` arriba de setup, y
+  los métodos `attach(pin)`, `attach(pin, mín, máx)`, `write`, `read`, `writeMicroseconds`, `readMicroseconds`,
+  `attached` y `detach`. Copié el comportamiento de la biblioteca real (Servo 1.3.0, revisé su código):
+  `write` de 0 a 180 son grados y de 544 en adelante son microsegundos; fuera de 0–180 se recorta;
+  `read()` = map(pulso + 1, 544, 2400, 0, 180), así que sin ningún write da 93 (igual que el real); hasta `attach` no
+  salen pulsos y al hacer `attach` el brazo va al último ángulo pedido.
+  - Avisos: write sin attach ("el servo no recibe pulsos y no se mueve"), después de detach, ángulo fuera de 0–180,
+    write con 544 o más (microsegundos) y writeMicroseconds fuera de rango.
+  - Errores con su línea: falta `#include <Servo.h>`, `Servo brazo();`, servo dentro de una función, usar el servo
+    como número (`brazo = 5`, `int x = brazo`), método mal escrito (`brazo.wirte` → "¿Quisiste decir write?",
+    `brazo.Write`), datos de más o de menos, servo que no existe, punto en una variable, nombre repetido y
+    `servo brazo;` en minúsculas.
+- **Editor para A7** (`editor.html?p=a7`): el brazo 3D sigue al programa; la lista de pines dice "el brazo va a 180°";
+  8 ideas (ángulos, más lento, subir despacio, pluma de estacionamiento, `read()` en el monitor serie,
+  `writeMicroseconds(1000)` y `(2000)`, `write(200)` y borrar `attach`). Botón en la práctica, menú ("14 prácticas"),
+  lista "¿Qué instrucciones entiende?", README y Guía para el maestro actualizados.
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **86 bien, 0 con falla** (8 pruebas nuevas: A7 original con sus tiempos,
+    read() de 0 a 180 sin diferencias, write antes de attach, write(200), write(1500), writeMicroseconds, detach,
+    attach con rango, dos servos y 15 mensajes de error con su línea).
+  - arduino-cli con Servo 1.3.0: compilan las soluciones de las ideas (subir despacio, read() en el monitor, pulsos,
+    pluma, dos servos con attach(10, 1000, 2000), write(200) y detach); `attach(9, 1000)` tampoco compila en el IDE
+    (el editor da el mismo error en español).
+  - Navegador a 390 y 1366 px: el brazo 3D apunta a 180° a los 2.5 s; sin attach sale el aviso (línea 13) y el brazo
+    no se mueve; `#include <Stepper.h>` da el error de la línea 4. Regresión de 38 páginas a 390 y 1366 px (76
+    revisiones): 0 errores y 0 desplazamiento horizontal. `sw.js` regenerado.
+- Sigue: S40d (A13 Stepper y A14 OLED: decidir si el intérprete las puede imitar).
+
