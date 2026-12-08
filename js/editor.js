@@ -7,6 +7,7 @@ import { iniciarModoProyector } from './comun/ui.js';
 import { prepararPrograma, ErrorPrograma } from './comun/mini-cpp.js';
 import { crearArduino } from './comun/arduino-sim.js';
 import { crearUltrasonico } from './comun/ultrasonico.js';
+import { crearOled } from './comun/oled-sim.js';
 import { PRACTICAS_EDITOR } from './editor-practicas.js';
 import { crearControles, crearSonido, crearGraficaPwm, tonoActual } from './comun/sim-ui.js';
 
@@ -85,6 +86,14 @@ export async function iniciarEditor(main) {
   const sonido = crearSonido(false); // se activa cuando el programa usa tone()
   sonido.boton.hidden = true;
   const graficaPwm = crearGraficaPwm(sim.graficaPwm, false);
+  // Pantalla OLED (si la práctica tiene una): se ve aquí en grande y en el modelo 3D, como en la práctica.
+  const lienzoOled = sim.oled ? el('canvas', { class: 'pantalla-oled', width: 128, height: 64, role: 'img', 'aria-label': 'Pantalla OLED simulada' }) : null;
+  const oled = sim.oled ? crearOled((lienzo) => {
+    const c = lienzoOled.getContext('2d');
+    c.fillStyle = '#000'; c.fillRect(0, 0, 128, 64);
+    if (lienzo) c.drawImage(lienzo, 0, 0);
+    if (vista3d && vista3d.piezas[sim.oled.pieza]) vista3d.piezas[sim.oled.pieza].userData.setPantalla(lienzo);
+  }) : null;
 
   main.append(el('div', { class: 'editor-rejilla' },
     el('section', { class: 'editor-columna', 'aria-labelledby': 'titulo-codigo' },
@@ -97,6 +106,8 @@ export async function iniciarEditor(main) {
       el('h2', { id: 'titulo-sim' }, 'Así se ve'),
       escena,
       el('div', { class: 'banco-acciones' }, reloj, sonido.boton),
+      lienzoOled ? el('h3', {}, 'Pantalla OLED') : null,
+      lienzoOled,
       controles ? el('h3', {}, 'Controles') : null,
       controles ? el('p', { class: 'nota' }, 'Úsalos mientras el programa corre.') : null,
       controles,
@@ -125,8 +136,10 @@ export async function iniciarEditor(main) {
         el('li', {}, 'La biblioteca ', el('code', {}, '#include <Servo.h>'), ': ', el('code', {}, 'Servo brazo;'), ', ', el('code', {}, 'brazo.attach(9); brazo.write(90); brazo.read();'),
           ' y también ', el('code', {}, 'writeMicroseconds, attached, detach'), '.'),
         el('li', {}, 'La biblioteca ', el('code', {}, '#include <Stepper.h>'), ' (motor de 4 cables): ', el('code', {}, 'Stepper motor(2048, 8, 10, 9, 11);'), ', ',
-          el('code', {}, 'motor.setSpeed(10); motor.step(512);'), '.')),
-      el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, char, switch ni arreglos de dos dimensiones. '
+          el('code', {}, 'motor.setSpeed(10); motor.step(512);'), '.'),
+        el('li', {}, 'La pantalla OLED (', el('code', {}, 'Adafruit_SSD1306.h'), '): ', el('code', {}, 'begin, clearDisplay, setTextSize, setTextColor, setCursor, print, println, display'),
+          ', figuras (', el('code', {}, 'drawPixel, drawLine, drawRect, fillRect, drawCircle, fillCircle, drawTriangle…'), '), ', el('code', {}, 'invertDisplay'), ' y ', el('code', {}, 'F("texto")'), '.')),
+      el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, char, switch, arreglos de dos dimensiones ni girar la pantalla (setRotation). '
         + 'Este editor interpreta el programa en el navegador para que funcione en cualquier celular y sin internet; '
         + 'el Arduino de verdad lo compila con el IDE de Arduino, que es más estricto y entiende todo el lenguaje C++.')));
 
@@ -251,6 +264,7 @@ export async function iniciarEditor(main) {
     detener();
     arduino = null;
     ultrasonico = null;
+    if (oled) oled.apagar();
     pinesSim = {};
     lineasMonitor = [];
     monitor.textContent = '(Aquí aparece lo que el programa manda con Serial.print y Serial.println)';
@@ -319,6 +333,7 @@ export async function iniciarEditor(main) {
         },
         leerDigital: leerDigitalSim,
         leerAnalogico: leerAnalogicoSim,
+        oled: oled ? oled.api : null,
         alImprimir(t) {
           lineasMonitor.push(t);
           if (lineasMonitor.length > 80) lineasMonitor.shift();

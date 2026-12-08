@@ -994,6 +994,7 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
 .seccion-ideas { margin-top: 24px; }
 .seccion-ideas ol { padding-left: 22px; }
 .seccion-ideas li { margin: 6px 0; }
+.seccion-ideas code { overflow-wrap: anywhere; } /* el código largo se parte en el celular */
 .editor-pagina .detalle-guia { margin-top: 16px; }
 /* Lista de prácticas que se pueden programar (arriba del editor). */
 .editor-pagina > nav { margin-top: 16px; }

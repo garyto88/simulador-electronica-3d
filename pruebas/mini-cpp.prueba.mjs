@@ -29,6 +29,7 @@ function correr(texto, ms = 1000, op = {}) {
     alImprimir: (t) => serie.push(t),
     leerDigital: op.leerDigital,
     leerAnalogico: op.leerAnalogico,
+    oled: op.oled,
   });
   for (let t = 0; t < ms; t += 10) {
     if (op.cada) op.cada(ard.reloj);
@@ -791,7 +792,7 @@ prueba('Servo: errores en español con su línea', () => {
   error(conServo('brazo.attach(9, 1000);', ''), 'attach lleva 1 dato', 5);
   error(conServo('pinza.write(90);', ''), 'Servo pinza;', 5);
   error(conServo('', '', 'int x = 3;\nvoid mover() { x.write(4); }'), 'es una variable, no un objeto', 4);
-  error('#include <Wire.h>\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende las bibliotecas Servo.h y Stepper.h', 1);
+  error('#include <LiquidCrystal_I2C.h>\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende las bibliotecas Servo.h, Stepper.h', 1);
   error('#include <Servo.h>\nServo brazo;\nint brazo = 3;\nvoid setup() {}\nvoid loop() {}\n', 'ya existe', 3);
   error('#include <Servo.h>\nServo brazo;\nvoid setup() { brazo.attach(9, 2000, 1000); }\nvoid loop() {}\n', 'debe ser menor', 3);
   error('#include <Servo.h>\nservo brazo;\nvoid setup() {}\nvoid loop() {}\n', '¿Quisiste decir Servo?', 2);
@@ -851,6 +852,92 @@ prueba('Stepper: errores en español con su línea', () => {
   error(conStepper('motor.Step(5);', ''), 'se escribe motor.step', 5);
   error(conStepper('int x = motor;', ''), 'es un motor paso a paso, no un número', 5);
   error(conStepper('motor.step();', ''), 'motor.step necesita 1 dato', 5);
+});
+
+// ---------- S40d2: pantalla OLED (A14) ----------
+P.a14 = await codigoDe('a14');
+/** Pantalla falsa: guarda las órdenes y lo que se "ve" (el texto del último display). */
+function oledFalsa() {
+  const o = { ordenes: [], encendida: false, texto: '', mostrado: null, buf: '' };
+  const api = new Proxy({}, {
+    get: (_, k) => (...a) => {
+      o.ordenes.push([k, ...a]);
+      if (k === 'begin') o.encendida = true;
+      if (k === 'clearDisplay') o.buf = '';
+      if (k === 'print') o.buf += a[0];
+      if (k === 'println') o.buf += `${a[0]}\n`;
+      if (k === 'display' && o.encendida) o.mostrado = o.buf;
+      if (k === 'getCursorX' || k === 'getCursorY') return 0;
+      return undefined;
+    },
+  });
+  o.api = api;
+  return o;
+}
+const conOled = (setup, loop, arriba = '') => prog(setup, loop, `#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 pantalla(128, 64, &Wire, -1);\n${arriba}`);
+
+prueba('A14: el código del editor es el mismo que el .ino', () => igual(P.a14.texto.trim(), ino('a14_planta_inteligente.ino').trim()));
+prueba('A14 original: porcentaje, mensaje y barra en la pantalla', () => {
+  const sim = P.a14.def.simulacion;
+  const pant = oledFalsa();
+  const seca = correr(P.a14.texto, 1500, { oled: pant.api, leerAnalogico: (pin) => sim.leerAnalogico(pin, { humedad: 10 }) });
+  igual(seca.avisos, []);
+  if (!/^Mi planta\n\d+%\nRiegame, por favor!\n$/.test(pant.mostrado)) throw new Error(JSON.stringify(pant.mostrado));
+  if (!seca.serie[0].startsWith('Lectura: ')) throw new Error(seca.serie[0]);
+  igual(pant.ordenes.filter((o) => o[0] === 'display').length, 2, 'un display por segundo');
+  const barra = pant.ordenes.filter((o) => o[0] === 'fillRect').pop();
+  igual(barra.slice(0, 3), ['fillRect', 0, 54]);
+  const pant2 = oledFalsa();
+  correr(P.a14.texto, 500, { oled: pant2.api, leerAnalogico: (pin) => sim.leerAnalogico(pin, { humedad: 80 }) });
+  if (!pant2.mostrado.endsWith('Estoy bien :)\n')) throw new Error(pant2.mostrado);
+  igual(pant.ordenes.find((o) => o[0] === 'drawLine'), ['drawLine', 0, 10, 127, 10, 1]);
+});
+prueba('OLED: sin display no se ve nada; sin begin avisa; dirección 0x3D', () => {
+  const p1 = oledFalsa();
+  correr(P.a14.texto.replace('  pantalla.display();  // ahora sí se ve\n', ''), 1500, { oled: p1.api, leerAnalogico: () => 400 });
+  igual(p1.mostrado, null);
+  const p2 = oledFalsa();
+  const r2 = correr(conOled('', 'pantalla.clearDisplay();\npantalla.display();\ndelay(100);'), 300, { oled: p2.api });
+  tiene(r2.avisos, 'antes de pantalla.begin');
+  igual(p2.ordenes.length, 0);
+  const p3 = oledFalsa();
+  const r3 = correr(P.a14.texto.replace('0x3C', '0x3D'), 1500, { oled: p3.api, leerAnalogico: () => 400 });
+  tiene(r3.avisos, 'dirección 0x3C y aquí escribiste 0x3D');
+  igual(p3.mostrado, null);
+  const p4 = oledFalsa();
+  tiene(correr(conOled('pantalla.begin(SSD1306_SWITCHCAPVCC);', 'delay(100);'), 200, { oled: p4.api }).avisos, 'sin la dirección, begin usa 0x3D');
+});
+prueba('OLED: print con números, F(), colores, figuras e invertDisplay', () => {
+  const p = oledFalsa();
+  const r = correr(conOled('pantalla.begin(SSD1306_SWITCHCAPVCC, 0x3C);', 'pantalla.clearDisplay();\npantalla.setTextColor(SSD1306_BLACK, SSD1306_WHITE);\npantalla.print(F("T: "));\npantalla.print(23.456, 1);\npantalla.println(7 / 2);\npantalla.drawCircle(110, 28, 10, SSD1306_WHITE);\npantalla.fillTriangle(0, 0, 5, 5, 0, 5, WHITE);\npantalla.invertDisplay(true);\npantalla.display();\ndelay(100);'), 150, { oled: p.api });
+  igual(r.avisos, []);
+  igual(p.mostrado, 'T: 23.53\n'); // print(23.456, 1) → 23.5 y luego println(7 / 2) → 3
+  igual(p.ordenes.find((o) => o[0] === 'setTextColor'), ['setTextColor', 0, 1]);
+  igual(p.ordenes.find((o) => o[0] === 'drawCircle'), ['drawCircle', 110, 28, 10, 1]);
+  igual(p.ordenes.find((o) => o[0] === 'invertDisplay'), ['invertDisplay', 1]);
+});
+prueba('OLED: en una práctica sin pantalla, avisa', () => {
+  tiene(correr(conOled('pantalla.begin(SSD1306_SWITCHCAPVCC, 0x3C);', 'pantalla.display();\ndelay(100);'), 200).avisos, 'no hay ninguna pantalla');
+});
+prueba('OLED: errores en español con su línea', () => {
+  error('Adafruit_SSD1306 pantalla(128, 64, &Wire, -1);\nvoid setup() {}\nvoid loop() {}\n', '#include <Adafruit_SSD1306.h>', 1);
+  error(conOled('', '', '').replace('(128, 64, &Wire, -1)', '(128, 32, &Wire, -1)'), '128 × 64', 4);
+  error(conOled('', '', '').replace('(128, 64, &Wire, -1)', '(128, 64, Wire, -1)'), '&Wire', 4);
+  error(conOled('pantalla.drawLine(0, 10, 127, 10);', ''), 'drawLine necesita 5 datos', 7);
+  error(conOled('pantalla.setcursor(0, 0);', ''), 'se escribe pantalla.setCursor', 7);
+  error(conOled('pantalla.drawStar(1, 2);', ''), 'la pantalla no entiende drawStar', 7);
+  error(conOled('pantalla.print(F(23));', ''), 'F( ) solo sirve con texto', 7);
+  error(conOled('pantalla.setCursor("a", 0);', ''), 'texto entre comillas', 7);
+  error(conOled('int x = pantalla;', ''), 'es la pantalla, no un número', 7);
+  error(prog('int c = SSD1306_WHITE;', ''), '#include <Adafruit_SSD1306.h>', 3);
+  error(conOled('Wire.write(5);', ''), 'solo entiende Wire.begin()', 7);
+});
+prueba('OLED: Wire.begin() y #define con el tamaño', () => {
+  const p = oledFalsa();
+  const t = '#include <SPI.h>\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n#define ANCHO 128\n#define ALTO 64\nAdafruit_SSD1306 display(ANCHO, ALTO, &Wire, -1);\nvoid setup() {\n  Wire.begin();\n  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);\n  display.clearDisplay();\n  display.setTextSize(2);\n  display.setTextColor(WHITE);\n  display.setCursor(0, 0);\n  display.println("Hola");\n  display.display();\n}\nvoid loop() {\n}\n';
+  const r = correr(t, 100, { oled: p.api });
+  igual(r.avisos, []);
+  igual(p.mostrado, 'Hola\n');
 });
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);

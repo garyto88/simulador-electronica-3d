@@ -19,6 +19,9 @@
 // Biblioteca Servo.h: #include <Servo.h>, Servo brazo; (global) y brazo.attach(9), write(90),
 // read(), writeMicroseconds(1500), readMicroseconds(), attached() y detach(), como la real.
 // Biblioteca Stepper.h (motor de 4 cables): Stepper motor(2048, 8, 10, 9, 11); setSpeed(rpm) y step(n).
+// Pantalla OLED (Adafruit_SSD1306 + Adafruit_GFX): Adafruit_SSD1306 pantalla(128, 64, &Wire, -1);
+// begin, clearDisplay, setTextSize, setTextColor, setCursor, print, println, figuras y display (A.oled).
+// F("texto") se acepta (en el Arduino guarda el texto en la memoria del programa).
 //
 // pulseIn: el sensor que contesta lo da quien ejecuta (op.pulseIn, ver crear abajo); sin él,
 // se usa A.pulseIn del simulador. delayMicroseconds sí avanza el reloj (en fracciones de ms).
@@ -133,6 +136,46 @@ const STEPPER = {
   setSpeed: [1, 1, 'void', 'setSpeed necesita 1 dato: las vueltas por minuto. Ejemplo: motor.setSpeed(10);'],
   step: [1, 1, 'void', 'step necesita 1 dato: cuántos pasos da (con signo − gira al revés). Ejemplo: motor.step(512);'],
 };
+// Métodos de la pantalla OLED (Adafruit_SSD1306 + Adafruit_GFX)
+const OLED = {
+  begin: [0, 4, 'bool', 'begin lleva el modo de voltaje y la dirección. Ejemplo: pantalla.begin(SSD1306_SWITCHCAPVCC, 0x3C)'],
+  clearDisplay: [0, 0, 'void', 'clearDisplay() no lleva datos: borra todo el dibujo.'],
+  display: [0, 0, 'void', 'display() no lleva datos: manda el dibujo a la pantalla.'],
+  setTextSize: [1, 2, 'void', 'setTextSize necesita 1 dato: el tamaño de la letra (1, 2, 3…).'],
+  setTextColor: [1, 2, 'void', 'setTextColor necesita el color: SSD1306_WHITE o SSD1306_BLACK (y si quieres, el color del fondo).'],
+  setCursor: [2, 2, 'void', 'setCursor necesita 2 datos: x (de 0 a 127) y y (de 0 a 63). Ejemplo: pantalla.setCursor(0, 16);'],
+  print: [1, 2, 'void', 'print necesita 1 dato: lo que quieres escribir.'],
+  println: [0, 2, 'void', 'println lleva 1 dato (o ninguno, para bajar de renglón).'],
+  drawPixel: [3, 3, 'void', 'drawPixel necesita 3 datos: x, y y el color. Ejemplo: pantalla.drawPixel(10, 20, SSD1306_WHITE);'],
+  drawLine: [5, 5, 'void', 'drawLine necesita 5 datos: x0, y0, x1, y1 y el color. Ejemplo: pantalla.drawLine(0, 10, 127, 10, SSD1306_WHITE);'],
+  drawRect: [5, 5, 'void', 'drawRect necesita 5 datos: x, y, ancho, alto y el color.'],
+  fillRect: [5, 5, 'void', 'fillRect necesita 5 datos: x, y, ancho, alto y el color.'],
+  drawRoundRect: [6, 6, 'void', 'drawRoundRect necesita 6 datos: x, y, ancho, alto, radio de las esquinas y el color.'],
+  fillRoundRect: [6, 6, 'void', 'fillRoundRect necesita 6 datos: x, y, ancho, alto, radio de las esquinas y el color.'],
+  drawCircle: [4, 4, 'void', 'drawCircle necesita 4 datos: x y y del centro, el radio y el color. Ejemplo: pantalla.drawCircle(64, 32, 10, SSD1306_WHITE);'],
+  fillCircle: [4, 4, 'void', 'fillCircle necesita 4 datos: x y y del centro, el radio y el color.'],
+  drawTriangle: [7, 7, 'void', 'drawTriangle necesita 7 datos: las 3 esquinas (x, y) y el color.'],
+  fillTriangle: [7, 7, 'void', 'fillTriangle necesita 7 datos: las 3 esquinas (x, y) y el color.'],
+  fillScreen: [1, 1, 'void', 'fillScreen necesita 1 dato: el color.'],
+  invertDisplay: [1, 1, 'void', 'invertDisplay necesita 1 dato: true (invertida) o false (normal).'],
+  setTextWrap: [1, 1, 'void', 'setTextWrap necesita 1 dato: true o false.'],
+  dim: [1, 1, 'void', 'dim necesita 1 dato: true (menos brillo) o false.'],
+  width: [0, 0, 'int', 'width() no lleva datos.'],
+  height: [0, 0, 'int', 'height() no lleva datos.'],
+  getCursorX: [0, 0, 'int', 'getCursorX() no lleva datos.'],
+  getCursorY: [0, 0, 'int', 'getCursorY() no lleva datos.'],
+};
+const CONSTANTES_OLED = {
+  SSD1306_SWITCHCAPVCC: ['int', 2], SSD1306_EXTERNALVCC: ['int', 1],
+  SSD1306_WHITE: ['int', 1], SSD1306_BLACK: ['int', 0], SSD1306_INVERSE: ['int', 2],
+  WHITE: ['int', 1], BLACK: ['int', 0], INVERSE: ['int', 2],
+};
+/** Bibliotecas que entiende el editor (#include) → nombre corto. Wire, SPI y Adafruit_GFX vienen con la OLED. */
+const BIBLIOTECAS = {
+  'Servo.h': 'Servo', 'Stepper.h': 'Stepper', 'Adafruit_SSD1306.h': 'Adafruit_SSD1306',
+  'Adafruit_GFX.h': 'Adafruit_GFX', 'Wire.h': 'Wire', 'SPI.h': 'SPI', 'Arduino.h': 'Arduino',
+};
+
 /** Pulsos de la biblioteca Servo del UNO: 544 µs = 0° y 2400 µs = 180°. */
 const SERVO_MIN = 544;
 const SERVO_MAX = 2400;
@@ -175,9 +218,9 @@ function separar(texto) {
       const m = /^#\s*(\w+)\s*(.*)$/.exec(dir);
       if (m && m[1] === 'include') {
         const lib = /^[<"]\s*([\w.]+)\s*[>"]$/.exec(m[2].trim());
-        if (lib && (lib[1] === 'Servo.h' || lib[1] === 'Stepper.h')) bibliotecas.add(lib[1].slice(0, -2));
-        else if (!lib || lib[1] !== 'Arduino.h') {
-          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h y Stepper.h; todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
+        if (lib && BIBLIOTECAS[lib[1]]) bibliotecas.add(BIBLIOTECAS[lib[1]]);
+        else {
+          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h, Stepper.h y la de la pantalla OLED (Wire.h, Adafruit_GFX.h y Adafruit_SSD1306.h); todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
         }
       } else if (m && m[1] === 'define') {
         const d = /^([A-Za-z_]\w*)\s+(.+)$/.exec(m[2]);
@@ -350,9 +393,10 @@ function crearParser(piezas) {
       if (p.t === 'op' && p.v === '}') throw new ErrorPrograma('sobra esta llave }: no hay ninguna { abierta.', p.linea);
       if (p.t === 'id' && p.v === 'Servo') { elementos.push(declaracionServo()); continue; }
       if (p.t === 'id' && p.v === 'Stepper') { elementos.push(declaracionStepper()); continue; }
+      if (p.t === 'id' && p.v === 'Adafruit_SSD1306') { elementos.push(declaracionOled()); continue; }
       if (!empiezaTipo()) {
         if (p.t === 'id' && ver(1).t === 'id') {
-          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo', 'Stepper']);
+          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo', 'Stepper', 'Adafruit_SSD1306']);
           throw new ErrorPrograma(`no conozco el tipo «${p.v}».${s}`, p.linea);
         }
         if (p.t === 'id') {
@@ -419,6 +463,29 @@ function crearParser(piezas) {
     if (es(',')) throw new ErrorPrograma('declara un motor paso a paso en cada línea.', linea);
     esperar(';');
     return { clase: 'stepper', nombre: nom, args, linea };
+  }
+
+  /** Adafruit_SSD1306 pantalla(128, 64, &Wire, -1);  (arriba de setup) */
+  function declaracionOled() {
+    const linea = tomar().linea; // Adafruit_SSD1306
+    const nom = nombre('el nombre de la pantalla (por ejemplo: Adafruit_SSD1306 pantalla(128, 64, &Wire, -1);)');
+    if (!es('(')) throw new ErrorPrograma(`después de Adafruit_SSD1306 ${nom} van entre paréntesis el ancho, el alto, &Wire y -1. Ejemplo: Adafruit_SSD1306 ${nom}(128, 64, &Wire, -1);`, linea);
+    tomar();
+    const args = [];
+    while (!es(')')) {
+      if (ver().t === 'fin' || es(';') || es('{')) esperar(')');
+      if (es('&')) {
+        const amp = tomar();
+        if (ver().v !== 'Wire') throw new ErrorPrograma('aquí solo va &Wire (los cables SDA y SCL de la pantalla).', amp.linea);
+        tomar();
+        args.push({ clase: 'wire', linea: amp.linea });
+      } else args.push(expresion());
+      if (!es(')')) esperar(',', `entre los datos de Adafruit_SSD1306 ${nom}( ) va una coma.`);
+      if (es(',')) tomar();
+    }
+    tomar();
+    esperar(';');
+    return { clase: 'oled', nombre: nom, args, linea };
   }
 
   function declaracionDespuesDeNombre(tipo, primerNombre, linea) {
@@ -543,6 +610,9 @@ function crearParser(piezas) {
           break;
         case 'Stepper':
           if (ver(1).t === 'id') throw new ErrorPrograma(`escribe Stepper ${ver(1).v}(…); arriba de setup, fuera de las funciones: así el motor existe en todo el programa.`, linea);
+          break;
+        case 'Adafruit_SSD1306':
+          if (ver(1).t === 'id') throw new ErrorPrograma(`escribe Adafruit_SSD1306 ${ver(1).v}(128, 64, &Wire, -1); arriba de setup, fuera de las funciones.`, linea);
           break;
         default:
       }
@@ -679,6 +749,14 @@ function crearParser(piezas) {
         if (!SERIAL[metodo.v]) throw new ErrorPrograma(`no conozco Serial.${metodo.v}.${sugerir(metodo.v, Object.keys(SERIAL))}`, metodo.linea);
         if (!es('(')) throw new ErrorPrograma(`después de Serial.${metodo.v} van paréntesis ( ).`, metodo.linea);
         return { clase: 'llamar', nombre: `Serial.${metodo.v}`, serial: metodo.v, args: argumentos(`Serial.${metodo.v}`), linea: p.linea };
+      }
+      if (p.v === 'F' && es('(')) {
+        tomar();
+        const t = ver();
+        if (t.t !== 'texto') throw new ErrorPrograma('F( ) solo sirve con texto entre comillas. Ejemplo: F("Hola")', p.linea);
+        tomar();
+        esperar(')', 'después del texto de F( va el paréntesis ). Ejemplo: F("Hola")');
+        return { clase: 'texto', valor: t.v, tipo: 'texto', linea: p.linea };
       }
       if (p.v === 'sizeof') {
         esperar('(', 'después de sizeof va un paréntesis. Ejemplo: sizeof(luces)');
@@ -840,9 +918,16 @@ function revisar(elementos, bibliotecas = new Set()) {
       case 'var': {
         if (CONSTANTES[e.nombre]) { e.constante = CONSTANTES[e.nombre]; e.tipo = e.constante[0]; return e.tipo; }
         const v = buscar(e.nombre, ambitos);
+        if (!v && CONSTANTES_OLED[e.nombre]) {
+          if (!bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma(`${e.nombre} es de la biblioteca de la pantalla: escribe #include <Adafruit_SSD1306.h> arriba.`, e.linea);
+          e.constante = CONSTANTES_OLED[e.nombre]; e.tipo = e.constante[0]; return e.tipo;
+        }
         if (!v) {
           if (funciones[e.nombre] || FUNCIONES[e.nombre]) throw new ErrorPrograma(`a ${e.nombre} le faltan los paréntesis: ${e.nombre}( )`, e.linea);
           throw new ErrorPrograma(`no conozco «${e.nombre}»: no es una variable ni una palabra de Arduino.${sugerir(e.nombre, conocidos(ambitos))}`, e.linea);
+        }
+        if (v.oled) {
+          throw new ErrorPrograma(`${e.nombre} es la pantalla, no un número. Para escribir en ella usa ${e.nombre}.print(…) y ${e.nombre}.display();`, e.linea);
         }
         if (v.stepper) {
           throw new ErrorPrograma(`${e.nombre} es un motor paso a paso, no un número. Para moverlo usa ${e.nombre}.step(512);`, e.linea);
@@ -940,22 +1025,30 @@ function revisar(elementos, bibliotecas = new Set()) {
           });
           return (e.tipo = 'void');
         }
+        if (e.objeto === 'Wire' && !buscar('Wire', ambitos)) {
+          if (!bibliotecas.has('Wire') && !bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma('Wire es de la biblioteca Wire.h: escribe #include <Wire.h> arriba.', e.linea);
+          if (!['begin', 'setClock'].includes(e.metodo)) throw new ErrorPrograma(`este editor solo entiende Wire.begin() (la pantalla lo hace sola en begin).`, e.linea);
+          e.args.forEach((a) => tipoDe(a, ambitos));
+          return (e.tipo = 'void');
+        }
         if (e.objeto) {
           const o = buscar(e.objeto, ambitos);
           if (!o) {
             if (e.objeto.toLowerCase() === 'serial') throw new ErrorPrograma(`se escribe Serial, con S mayúscula (escribiste ${e.objeto}).`, e.linea);
             throw new ErrorPrograma(`no conozco «${e.objeto}».${sugerir(e.objeto, conocidos(ambitos))} Si es un servo, escribe arriba de setup: Servo ${e.objeto};`, e.linea);
           }
-          if (!o.servo && !o.stepper) throw new ErrorPrograma(`${e.objeto} es una variable, no un objeto: solo los servos, los motores paso a paso y Serial llevan punto.`, e.linea);
-          const tabla = o.servo ? SERVO : STEPPER;
+          if (!o.servo && !o.stepper && !o.oled) throw new ErrorPrograma(`${e.objeto} es una variable, no un objeto: solo los servos, los motores paso a paso, la pantalla y Serial llevan punto.`, e.linea);
+          const tabla = o.servo ? SERVO : o.stepper ? STEPPER : OLED;
           const m = tabla[e.metodo];
           if (!m) {
             const parecido = Object.keys(tabla).find((k) => k.toLowerCase() === e.metodo.toLowerCase());
             if (parecido) throw new ErrorPrograma(`se escribe ${e.objeto}.${parecido}: las mayúsculas y minúsculas cuentan.`, e.linea);
-            const que = o.servo ? 'un servo' : 'un motor paso a paso';
+            const que = o.servo ? 'un servo' : o.stepper ? 'un motor paso a paso' : 'la pantalla';
+            if (o.oled) throw new ErrorPrograma(`la pantalla no entiende ${e.metodo} en este editor.${sugerir(e.metodo, Object.keys(tabla))} Entiende begin, clearDisplay, display, setTextSize, setTextColor, setCursor, print, println y figuras (drawPixel, drawLine, drawRect, fillRect, drawCircle, fillCircle…).`, e.linea);
             throw new ErrorPrograma(`${que} no entiende ${e.metodo}. Entiende ${Object.keys(tabla).join(', ').replace(/, ([^,]*)$/, ' y $1')}.${sugerir(e.metodo, Object.keys(tabla))}`, e.linea);
           }
-          e.args.forEach((a) => { const t = tipoDe(a, ambitos); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
+          const conTexto = o.oled && (e.metodo === 'print' || e.metodo === 'println');
+          e.args.forEach((a, i) => { const t = tipoDe(a, ambitos); if (!(conTexto && i === 0)) revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
           if (e.args.length < m[0] || e.args.length > m[1]) throw new ErrorPrograma(`${e.objeto}.${m[3]}`, e.linea);
           if (e.metodo === 'attach' && e.args.length === 2) throw new ErrorPrograma(`attach lleva 1 dato (el pin) o 3 (pin, pulso mínimo y pulso máximo en µs). Ejemplo: ${e.objeto}.attach(9);`, e.linea);
           e.tipo = m[2];
@@ -1039,6 +1132,22 @@ function revisar(elementos, bibliotecas = new Set()) {
         }
         globales.set(v.nombre, { servo: true });
       });
+    }
+    if (e.clase === 'oled') {
+      if (!bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma('Adafruit_SSD1306 es de la biblioteca de la pantalla: escribe #include <Adafruit_SSD1306.h> arriba (con Wire.h y Adafruit_GFX.h).', e.linea);
+      if (globales.has(e.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${e.nombre}: usa otro nombre para la pantalla.`, e.linea);
+      if (CONSTANTES[e.nombre] || FUNCIONES[e.nombre] || funciones[e.nombre] || e.nombre === 'Serial') {
+        throw new ErrorPrograma(`${e.nombre} ya es un nombre de Arduino o de una función: ponle otro nombre a la pantalla.`, e.linea);
+      }
+      const [w, h, twi, rst] = e.args;
+      if (e.args.length < 2 || e.args.length > 4) throw new ErrorPrograma(`Adafruit_SSD1306 ${e.nombre}( ) lleva el ancho, el alto, &Wire y el pin de reinicio. Ejemplo: Adafruit_SSD1306 ${e.nombre}(128, 64, &Wire, -1);`, e.linea);
+      [w, h].forEach((a) => { if (a.clase !== 'wire') { tipoDe(a, [globales]); revisarTexto(a); } });
+      if (w.clase === 'wire' || h.clase === 'wire' || valorFijo(w) !== 128 || valorFijo(h) !== 64) {
+        throw new ErrorPrograma(`la pantalla de esta práctica es de 128 × 64 pixeles: escribe Adafruit_SSD1306 ${e.nombre}(128, 64, &Wire, -1);`, e.linea);
+      }
+      if (twi && twi.clase !== 'wire') throw new ErrorPrograma(`el tercer dato es &Wire (la pantalla usa los cables SDA y SCL): Adafruit_SSD1306 ${e.nombre}(128, 64, &Wire, -1);`, e.linea);
+      if (rst) { if (rst.clase === 'wire') throw new ErrorPrograma('&Wire va en el tercer lugar.', e.linea); tipoDe(rst, [globales]); revisarTexto(rst); }
+      globales.set(e.nombre, { oled: true });
     }
     if (e.clase === 'stepper') {
       if (!bibliotecas.has('Stepper')) throw new ErrorPrograma('Stepper es de la biblioteca Stepper.h: escribe #include <Stepper.h> en la primera línea del programa.', e.linea);
@@ -1308,6 +1417,54 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
     return 0;
   }
 
+  /**
+   * Métodos de la pantalla OLED (Adafruit_SSD1306): se dibuja en la memoria del Arduino y solo se ve
+   * con display(). Sin begin no hay nada; begin sin dirección usa 0x3D (la pantalla de la práctica es 0x3C).
+   */
+  function llamarOled(e, args, o) {
+    const L = e.linea;
+    const nombre = e.objeto;
+    const pant = A.oled;
+    if (!pant) {
+      avisarUnaVez('oled-sin-pantalla', L, 'en esta práctica no hay ninguna pantalla OLED conectada: no se verá nada.');
+      return e.metodo === 'begin' ? 1 : e.metodo === 'width' ? 128 : e.metodo === 'height' ? 64 : 0;
+    }
+    if (e.metodo === 'begin') {
+      const direccion = args.length > 1 ? args[1] : 0x3D;
+      o.iniciada = true;
+      o.direccionMala = direccion !== 0x3C;
+      if (o.direccionMala) {
+        avisarUnaVez('oled-direccion', L, args.length > 1
+          ? `la pantalla de la práctica tiene la dirección 0x3C y aquí escribiste 0x${direccion.toString(16).toUpperCase()}: los mensajes no le llegan y se queda apagada.`
+          : `sin la dirección, begin usa 0x3D para pantallas de 128 × 64, pero la de la práctica es 0x3C: escribe ${nombre}.begin(SSD1306_SWITCHCAPVCC, 0x3C)`);
+      } else pant.begin();
+      return 1; // la biblioteca solo regresa false si no hay memoria para el dibujo
+    }
+    if (e.metodo === 'width') return 128;
+    if (e.metodo === 'height') return 64;
+    if (!o.iniciada) {
+      avisarUnaVez('oled-sin-begin', L, `usaste ${nombre}.${e.metodo} antes de ${nombre}.begin(SSD1306_SWITCHCAPVCC, 0x3C): la pantalla no está preparada y no se verá nada.`);
+      return 0;
+    }
+    const n = args.map((v) => Math.trunc(v));
+    switch (e.metodo) {
+      case 'print': case 'println': {
+        const txt = args.length ? textoSerial(args[0], e.args[0].tipo, args[1]) : '';
+        if (e.metodo === 'print') pant.print(txt); else pant.println(txt);
+        return 0;
+      }
+      case 'getCursorX': return pant.getCursorX ? pant.getCursorX() : 0;
+      case 'getCursorY': return pant.getCursorY ? pant.getCursorY() : 0;
+      case 'display':
+        o.mostrada = true;
+        if (!o.direccionMala) pant.display();
+        return 0;
+      default:
+        if (typeof pant[e.metodo] === 'function') pant[e.metodo](...n);
+        return 0;
+    }
+  }
+
   function* evaluar(e, ambitos) {
     switch (e.clase) {
       case 'num': case 'texto': return e.valor;
@@ -1361,6 +1518,8 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         }
         if (e.objeto) {
           const o = buscar(e.objeto, ambitos);
+          if (!o) return 0; // Wire.begin(): la pantalla ya lo hace en begin
+          if (o.oled) return llamarOled(e, args, o);
           return o.servo ? llamarServo(e, args, o) : yield* llamarStepper(e, args, o);
         }
         if (FUNCIONES[e.nombre]) return yield* llamarNativa(e, args, e.args.map((a) => a.tipo));
@@ -1515,6 +1674,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
       let servos = 0;
       for (const e of elementos) {
         if (e.clase === 'declaracion') yield* declarar(e, globales, [globales]);
+        if (e.clase === 'oled') globales.set(e.nombre, { oled: true, iniciada: false, direccionMala: false });
         if (e.clase === 'stepper') {
           const v = [];
           for (const a of e.args) v.push(Math.trunc(yield* evaluar(a, [globales])));

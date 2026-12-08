@@ -309,6 +309,23 @@ export const PRACTICAS_EDITOR = {
     ],
   },
 
+  a14: {
+    cargar: () => import('./practicas/a14.js'),
+    corto: 'A14 · Planta',
+    archivo: 'mi_planta_inteligente.ino',
+    circuito: 'Sensor de humedad capacitivo en A0 (más agua = número más bajo). Pantalla OLED de 128 × 64 por I2C: SDA en A4 y SCL en A5, dirección 0x3C. Se dibuja en la memoria y se ve hasta display(). Mueve "Humedad de la tierra".',
+    ideas: [
+      'Ponle nombre a tu planta: cambia `F("Mi planta")` por el nombre que quieras (máximo 21 letras en tamaño 1).',
+      'Número más grande: `pantalla.setTextSize(4);` ¿Todavía cabe "100%"? Cada letra mide 6 × 8 pixeles por el tamaño.',
+      'Letras negras sobre blanco: antes del mensaje escribe `pantalla.fillRect(0, 42, 128, 11, SSD1306_WHITE);` y `pantalla.setTextColor(SSD1306_BLACK);` (y después del mensaje, regrésalo a `SSD1306_WHITE`).',
+      'Carita: `pantalla.drawCircle(110, 28, 10, SSD1306_WHITE);` y dos ojos con `pantalla.drawPixel(106, 25, SSD1306_WHITE);` y `pantalla.drawPixel(114, 25, SSD1306_WHITE);`.',
+      'Alerta que parpadea: si la humedad es menor que `MINIMO`, después de `display()` escribe `pantalla.invertDisplay(true);`, `delay(300);` y `pantalla.invertDisplay(false);`.',
+      'Borra `pantalla.clearDisplay();` y mueve la humedad. ¿Qué les pasa a los números? (Se dibujan encima de los de antes.)',
+      'Borra `pantalla.display();` ¿Por qué no se ve nada? El dibujo se queda en la memoria del Arduino.',
+      'Cambia `0x3C` por `0x3D` en `begin`. ¿Qué pasa? Cada pantalla tiene su dirección I2C; si no es la correcta, no le llegan los mensajes.',
+    ],
+  },
+
   a15: {
     cargar: () => import('./practicas/a15.js'),
     corto: 'A15 · Fuerza',

@@ -43,6 +43,7 @@ export function porcentaje(lectura) {
 
 export default {
   id: 'a14',
+  editable: true, // se puede programar en editor.html?p=a14
   placa: 'arduino',
   numero: 'A14',
   titulo: 'Planta inteligente',
