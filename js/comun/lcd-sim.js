@@ -73,6 +73,8 @@ export function crearMemoriaLcd(op = {}) {
   const limpiarMemoria = () => m.memoria.forEach((f) => f.fill(ESPACIO));
 
   const api = {
+    /** Dirección del módulo de la práctica (para que el editor avise si el programa usa otra). */
+    direccionDelModulo: () => direccionModulo(),
     /** LiquidCrystal_I2C lcd(direccion, columnas, filas); */
     conectar(direccion, columnas = 16, filas = 2) {
       m.direccion = Number(direccion);

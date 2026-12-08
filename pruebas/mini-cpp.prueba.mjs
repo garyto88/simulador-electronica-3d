@@ -795,7 +795,7 @@ prueba('Servo: errores en español con su línea', () => {
   error(conServo('brazo.attach(9, 1000);', ''), 'attach lleva 1 dato', 5);
   error(conServo('pinza.write(90);', ''), 'Servo pinza;', 5);
   error(conServo('', '', 'int x = 3;\nvoid mover() { x.write(4); }'), 'es una variable, no un objeto', 4);
-  error('#include <LiquidCrystal_I2C.h>\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende las bibliotecas Servo.h, Stepper.h', 1);
+  error('#include <IRremote.h>\nvoid setup() {}\nvoid loop() {}\n', 'solo entiende las bibliotecas Servo.h, Stepper.h', 1);
   error('#include <Servo.h>\nServo brazo;\nint brazo = 3;\nvoid setup() {}\nvoid loop() {}\n', 'ya existe', 3);
   error('#include <Servo.h>\nServo brazo;\nvoid setup() { brazo.attach(9, 2000, 1000); }\nvoid loop() {}\n', 'debe ser menor', 3);
   error('#include <Servo.h>\nservo brazo;\nvoid setup() {}\nvoid loop() {}\n', '¿Quisiste decir Servo?', 2);
@@ -1222,6 +1222,76 @@ prueba('LCD: setCursor como la biblioteca (fila 2 = columna 20 de arriba, fila 5
     igual(correr18(0x3F, 24).texto(), ['████████████████', '']);
   });
 }
+
+// ---------- S43b: LiquidCrystal_I2C en el intérprete (A18) ----------
+P.a18 = await codigoDe('a18');
+const { lecturaLm35: lm35 } = await import('../js/practicas/a12.js');
+/** Corre un programa con la pantalla LCD (módulo en `modulo`) y el LM35 a `gradosC` (puede cambiar con `cada`). */
+const conLcd = (texto, ms, { modulo = 0x27, gradosC = 24, cada } = {}) => {
+  const lcd = crearMemoriaLcd({ direccionModulo: () => modulo });
+  lcd.encender();
+  const estado = { gradosC };
+  const r = prepararPrograma(texto, {});
+  const avisos = [...r.avisos];
+  const serie = [];
+  const ard = crearArduino({
+    programa: r.crear({ alAviso: (x) => avisos.push(x) }), alCambiarPin() {}, alImprimir: (x) => serie.push(x),
+    lcd: lcd.api, leerAnalogico: (pin) => (pin === 14 ? lm35(estado.gradosC) : 0),
+  });
+  for (let t = 0; t < ms; t += 10) { if (cada) cada(ard.reloj, estado); ard.avanzar(10); }
+  return { lcd, avisos, serie };
+};
+prueba('A18: el código del editor es el mismo que el .ino', () => {
+  igual(P.a18.texto.trim(), ino('a18_pantalla_lcd_i2c.ino').trim());
+});
+prueba('A18 en el intérprete: igual que la traducción a JavaScript', () => {
+  const r = conLcd(P.a18.texto, 1500);
+  igual(r.avisos, []);
+  igual(r.lcd.texto(), ['Termometro LM35 ', 'Temp: 23.9°C    ']);
+  igual(r.lcd.estado.luz, true);
+});
+prueba('A18 ideas: sin espacios queda una C pegada; "°" y acentos salen raros con aviso', () => {
+  const sin = conLcd(P.a18.texto.replace('lcd.print("C   ");', 'lcd.print("C");'), 3000, { gradosC: 12, cada: (t, e) => { if (t > 1500) e.gradosC = 5; } });
+  igual(sin.lcd.texto()[1], 'Temp: 4.9°CC    ');
+  const grado = conLcd(P.a18.texto.replace('lcd.print((char)223);', 'lcd.print("°");').replace('"Termometro LM35"', '"Termómetro"'), 1500);
+  igual(grado.lcd.texto(), ['Term▒▒metro     ', 'Temp: 23.9▒▒C   ']);
+  tiene(grado.avisos, 'no tiene acentos');
+});
+prueba('A18: sin backlight la luz queda apagada; con 0x3F avisa y salen cuadritos', () => {
+  igual(conLcd(P.a18.texto.replace('  lcd.backlight();  // prende la luz de fondo\n', ''), 1500).lcd.estado.luz, false);
+  const mal = conLcd(P.a18.texto, 1500, { modulo: 0x3F });
+  tiene(mal.avisos, 'tiene la dirección 0x3F y tu programa usa 0x27');
+  igual(mal.lcd.texto(), ['████████████████', '']);
+  igual(conLcd(P.a18.texto.replace('lcd(0x27', 'lcd(0x3F'), 1500, { modulo: 0x3F }).avisos, []);
+});
+prueba('LCD en el intérprete: println, setCursor fuera, antes de init y (char) en Serial', () => {
+  const base = (setup, loop = '') => prog(setup, loop, '#include <Wire.h>\n#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, 16, 2);');
+  const r1 = conLcd(base('  lcd.init();\n  lcd.backlight();\n  lcd.println("Hola");\n  lcd.setCursor(0, 2);\n  lcd.print("X");\n  Serial.begin(9600);\n  Serial.print((char)65);\n  Serial.println((char)66);'), 300);
+  tiene(r1.avisos, 'fin de línea');
+  tiene(r1.avisos, 'columnas 0 a 15');
+  igual(r1.lcd.texto()[0], 'Hola▒▒          ');
+  igual(r1.serie, ['AB']);
+  const r2 = conLcd(base('  lcd.print("Hola");\n  lcd.init();'), 300);
+  tiene(r2.avisos, 'antes de lcd.init()');
+  igual(r2.lcd.texto()[0], ' '.repeat(16));
+  const r3 = conLcd(base('  lcd.init();\n  lcd.backlight();\n  lcd.write(223);\n  lcd.print(3.14159, 3);\n  lcd.print(7);'), 300);
+  igual(r3.lcd.texto()[0], '°3.1427         ');
+});
+prueba('LCD en el intérprete: errores con explicación', () => {
+  error('LiquidCrystal_I2C lcd(0x27, 16, 2);\nvoid setup() {}\nvoid loop() {}\n', '#include <LiquidCrystal_I2C.h>', 1);
+  error('#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27);\nvoid setup() {}\nvoid loop() {}\n', 'lleva 3 datos', 2);
+  error('#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nvoid setup() { lcd.prin("x"); }\nvoid loop() {}\n', 'no entiende prin', 3);
+  error('#include <LiquidCrystal_I2C.h>\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nvoid setup() { lcd.setcursor(0, 1); }\nvoid loop() {}\n', 'lcd.setCursor', 3);
+  error('#include <LiquidCrystal_I2C.h>\nvoid setup() { LiquidCrystal_I2C lcd(0x27, 16, 2); }\nvoid loop() {}\n', 'arriba de setup', 2);
+  error(prog('  char c = 65;', ''), 'char todavía no', 3);
+});
+prueba('A18 reto: temperatura máxima en la fila de arriba', () => {
+  const t = P.a18.texto.replace('const int SENSOR = A0;', 'const int SENSOR = A0;\nfloat maxima = 0;')
+    .replace('  lcd.setCursor(0, 1);  // columna 0, fila 1 (la de abajo)', '  if (grados > maxima) {\n    maxima = grados;\n  }\n  lcd.setCursor(0, 0);\n  lcd.print("Max: ");\n  lcd.print(maxima, 1);\n  lcd.print("       ");\n  lcd.setCursor(0, 1);');
+  const r = conLcd(t, 4000, { gradosC: 30, cada: (tt, e) => { if (tt > 2000) e.gradosC = 20; } });
+  igual(r.avisos, []);
+  igual(r.lcd.texto(), ['Max: 29.8       ', 'Temp: 19.5°C    ']);
+});
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));

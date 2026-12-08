@@ -8,6 +8,7 @@ import { prepararPrograma, ErrorPrograma } from './comun/mini-cpp.js';
 import { crearArduino } from './comun/arduino-sim.js';
 import { crearUltrasonico } from './comun/ultrasonico.js';
 import { crearOled } from './comun/oled-sim.js';
+import { crearLcd } from './comun/lcd-sim.js';
 import { PRACTICAS_EDITOR } from './editor-practicas.js';
 import { crearControles, crearSonido, crearGraficaPwm, tonoActual } from './comun/sim-ui.js';
 
@@ -82,7 +83,7 @@ export async function iniciarEditor(main) {
   const estadoControles = {};
   let vista3d = null;
   const controles = sim.controles && sim.controles.length
-    ? crearControles(sim.controles, estadoControles, (c, v) => { if (vista3d && c.alCambiar) c.alCambiar(v, vista3d.piezas, vista3d); })
+    ? crearControles(sim.controles, estadoControles, (c, v) => { if (vista3d && c.alCambiar) c.alCambiar(v, vista3d.piezas, vista3d); if (lcd) lcd.refrescar(); })
     : null;
   const sonido = crearSonido(false); // se activa cuando el programa usa tone()
   sonido.boton.hidden = true;
@@ -94,6 +95,18 @@ export async function iniciarEditor(main) {
     c.fillStyle = '#000'; c.fillRect(0, 0, 128, 64);
     if (lienzo) c.drawImage(lienzo, 0, 0);
     if (vista3d && vista3d.piezas[sim.oled.pieza]) vista3d.piezas[sim.oled.pieza].userData.setPantalla(lienzo);
+  }) : null;
+  // Pantalla LCD 16x2 con módulo I2C (si la práctica tiene una), con su perilla de contraste y su dirección.
+  const lienzoLcd = sim.lcd ? el('canvas', { class: 'pantalla-lcd', role: 'img', 'aria-label': 'Pantalla LCD apagada' }) : null;
+  const lcd = sim.lcd ? crearLcd({
+    contraste: () => (sim.lcd.contraste ? estadoControles[sim.lcd.contraste] ?? 50 : 50),
+    direccionModulo: () => (sim.lcd.direccion ? sim.lcd.direccion(estadoControles) : 0x27),
+    alDibujar(lienzo) {
+      lienzoLcd.width = lienzo.width; lienzoLcd.height = lienzo.height;
+      lienzoLcd.getContext('2d').drawImage(lienzo, 0, 0);
+      lienzoLcd.setAttribute('aria-label', lienzo.getAttribute('aria-label') || 'Pantalla LCD');
+      if (vista3d && vista3d.piezas[sim.lcd.pieza]) vista3d.piezas[sim.lcd.pieza].userData.setPantalla(lienzo);
+    },
   }) : null;
 
   main.append(el('div', { class: 'editor-rejilla' },
@@ -109,6 +122,8 @@ export async function iniciarEditor(main) {
       el('div', { class: 'banco-acciones' }, reloj, sonido.boton),
       lienzoOled ? el('h3', {}, 'Pantalla OLED') : null,
       lienzoOled,
+      lienzoLcd ? el('h3', {}, 'Pantalla LCD') : null,
+      lienzoLcd,
       controles ? el('h3', {}, 'Controles') : null,
       controles ? el('p', { class: 'nota' }, 'Úsalos mientras el programa corre.') : null,
       controles,
@@ -144,8 +159,10 @@ export async function iniciarEditor(main) {
         el('li', {}, 'El sensor ', el('code', {}, '#include <DHT.h>'), ': ', el('code', {}, 'DHT dht(4, DHT11); dht.begin(); dht.readTemperature(); dht.readHumidity();'), ', ',
           el('code', {}, 'computeHeatIndex'), ' e ', el('code', {}, 'isnan'), '.'),
         el('li', {}, 'La pantalla OLED (', el('code', {}, 'Adafruit_SSD1306.h'), '): ', el('code', {}, 'begin, clearDisplay, setTextSize, setTextColor, setCursor, print, println, display'),
-          ', figuras (', el('code', {}, 'drawPixel, drawLine, drawRect, fillRect, drawCircle, fillCircle, drawTriangle…'), '), ', el('code', {}, 'invertDisplay'), ' y ', el('code', {}, 'F("texto")'), '.')),
-      el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, char, switch, arreglos de dos dimensiones ni girar la pantalla (setRotation). '
+          ', figuras (', el('code', {}, 'drawPixel, drawLine, drawRect, fillRect, drawCircle, fillCircle, drawTriangle…'), '), ', el('code', {}, 'invertDisplay'), ' y ', el('code', {}, 'F("texto")'), '.'),
+        el('li', {}, 'La pantalla LCD (', el('code', {}, 'LiquidCrystal_I2C.h'), '): ', el('code', {}, 'LiquidCrystal_I2C lcd(0x27, 16, 2); init, backlight, noBacklight, clear, home, setCursor, print, write, cursor, blink, noDisplay, scrollDisplayLeft'),
+          ' y ', el('code', {}, '(char)223'), ' para escribir una letra de la tabla de la pantalla.')),
+      el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, variables char, switch, arreglos de dos dimensiones ni girar la pantalla (setRotation). '
         + 'Este editor interpreta el programa en el navegador para que funcione en cualquier celular y sin internet; '
         + 'el Arduino de verdad lo compila con el IDE de Arduino, que es más estricto y entiende todo el lenguaje C++.')));
 
@@ -286,6 +303,7 @@ export async function iniciarEditor(main) {
     arduino = null;
     ultrasonico = null;
     if (oled) oled.apagar();
+    if (lcd) lcd.apagar();
     pinesSim = {};
     lineasMonitor = [];
     monitor.textContent = '(Aquí aparece lo que el programa manda con Serial.print y Serial.println)';
@@ -310,6 +328,7 @@ export async function iniciarEditor(main) {
       return;
     }
     reloj.textContent = `Tiempo: ${(arduino.reloj / 1000).toFixed(1)} s`;
+    if (lcd) lcd.refrescar();
     pintarPines();
     sonido.sonar(tonoActual(pinesSim));
     idCuadro = requestAnimationFrame(cuadro);
@@ -363,6 +382,7 @@ export async function iniciarEditor(main) {
         leerDigital: leerDigitalSim,
         leerAnalogico: leerAnalogicoSim,
         oled: oled ? oled.api : null,
+        lcd: lcd ? lcd.api : null,
         alImprimir(t) {
           lineasMonitor.push(t);
           if (lineasMonitor.length > 80) lineasMonitor.shift();
@@ -370,6 +390,7 @@ export async function iniciarEditor(main) {
           monitor.scrollTop = monitor.scrollHeight;
         },
       });
+      if (lcd) lcd.encender(); // la pantalla recibe corriente al arrancar el Arduino
       mostrarEstado('bien', '✔ El programa está corriendo.', 0, avisosFijos);
       if (vista3d) vista3d.mostrarSimulacion();
       // El botón de sonido aparece si el programa usa tone().

@@ -33,7 +33,7 @@ export const aGrados = (lectura) => (lectura * 500.0) / 1024.0;
 
 export default {
   id: 'a18',
-  editable: false,
+  editable: true, // se puede programar en editor.html?p=a18
   placa: 'arduino',
   numero: 'A18',
   titulo: 'Pantalla LCD 16x2 con módulo I2C',
@@ -226,6 +226,6 @@ export default {
   ],
   reto: {
     texto: 'Guarda la temperatura más alta que ha medido y muéstrala en la fila de arriba: "Max: 26.5" (en lugar del título).',
-    pista: 'Antes del setup: float maxima = 0; En el loop: if (grados > maxima) { maxima = grados; } y luego lcd.setCursor(0, 0); lcd.print("Max: "); lcd.print(maxima, 1); lcd.print("    ");',
+    pista: 'Antes del setup: float maxima = 0; En el loop: if (grados > maxima) { maxima = grados; } y luego lcd.setCursor(0, 0); lcd.print("Max: "); lcd.print(maxima, 1); lcd.print("       "); (7 espacios: el título tenía 15 letras y "Max: 9.5" solo 8, así que hay que tapar hasta 7).',
   },
 };

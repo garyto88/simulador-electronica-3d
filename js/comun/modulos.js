@@ -41,7 +41,7 @@ export const SECCIONES = [
       {
         id: 'editor', pagina: 'editor.html?p=a1', listo: true, icono: 'codigo',
         titulo: 'Programa tú mismo',
-        texto: 'Cambia el código de 22 prácticas (A1 a A17, E1 a E4 y E8), ejecútalo y mira qué pasa. Te dice en qué línea está el error.',
+        texto: 'Cambia el código de 23 prácticas (A1 a A18, E1 a E4 y E8), ejecútalo y mira qué pasa. Te dice en qué línea está el error.',
       },
       {
         id: 'esp32', pagina: 'esp32.html', listo: true, icono: 'esp32',

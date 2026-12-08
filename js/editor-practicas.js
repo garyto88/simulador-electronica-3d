@@ -388,6 +388,23 @@ export const PRACTICAS_EDITOR = {
     pinDebil: ledDebil({ 12: 'led' }),
   },
 
+  a18: {
+    cargar: () => import('./practicas/a18.js'),
+    corto: 'A18 · LCD',
+    archivo: 'mi_termometro_lcd.ino',
+    circuito: 'Pantalla LCD 16x2 con módulo I2C (dirección 0x27): SDA en A4 y SCL en A5. Sensor LM35 con su salida en A0. Con los controles cambias la temperatura, la perilla de contraste y la dirección del módulo.',
+    ideas: [
+      'Tu nombre: cambia el título por tu nombre (sin acentos ni ñ: la pantalla no los tiene). ¿Qué pasa si tiene más de 16 letras?',
+      'Escribe "Termómetro" con acento en el título. ¿Qué sale en lugar de la ó? Lee el aviso.',
+      'Borra `lcd.backlight();` y ejecuta. ¿Se ven las letras?',
+      'Borra los espacios de `"C   "` (deja `"C"`), ejecuta con 12 °C y baja el cuarto a 5 °C. ¿Qué letra se queda pegada?',
+      'Cambia `lcd.print((char)223);` por `lcd.print("°");`. ¿Qué sale y por qué?',
+      'Grados Fahrenheit: `float f = grados * 9.0 / 5.0 + 32.0;` y muéstralo en lugar de los Celsius (con "F" al final).',
+      'Reto de la práctica: `float maxima = 0;` arriba y muestra "Max: " con la temperatura más alta en la fila de arriba.',
+      'Cambia `0x27` por `0x3F` y ejecuta. Después activa el control "Mi módulo tiene la dirección 0x3F". ¿Qué cambia?',
+    ],
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

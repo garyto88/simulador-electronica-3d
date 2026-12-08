@@ -22,6 +22,8 @@
 // Pantalla OLED (Adafruit_SSD1306 + Adafruit_GFX): Adafruit_SSD1306 pantalla(128, 64, &Wire, -1);
 // begin, clearDisplay, setTextSize, setTextColor, setCursor, print, println, figuras y display (A.oled).
 // F("texto") se acepta (en el Arduino guarda el texto en la memoria del programa).
+// Pantalla LCD 16x2 con módulo I2C (LiquidCrystal_I2C.h de Frank de Brabander): LiquidCrystal_I2C lcd(0x27, 16, 2);
+// init, backlight, setCursor, print, write, clear… (A.lcd, ver lcd-sim.js). char solo como (char)223 para escribir una letra.
 // Sensor DHT (biblioteca DHT.h de Adafruit): DHT dht(4, DHT11); begin, readTemperature, readHumidity,
 // computeHeatIndex; isnan(x). El sensor de la práctica lo da quien ejecuta (op.dht = { pin, tipo }).
 //
@@ -55,6 +57,7 @@ const TIPOS = {
   long: { bits: 32 },
   ulong: { bits: 32, sinSigno: true },
   float: { flotante: true },
+  char: { bits: 8 }, // solo para (char)n: una letra de la tabla de la pantalla o del monitor serie
 };
 /** Palabras con que se escribe cada tipo. */
 const PALABRAS_TIPO = {
@@ -62,11 +65,11 @@ const PALABRAS_TIPO = {
   bool: 'bool', boolean: 'bool', byte: 'byte', word: 'uint',
   uint8_t: 'byte', int16_t: 'int', uint16_t: 'uint', int32_t: 'long', uint32_t: 'ulong',
 };
-const NOMBRE_TIPO = { int: 'int', uint: 'unsigned int', long: 'long', ulong: 'unsigned long', float: 'float', bool: 'bool', byte: 'byte', void: 'void' };
+const NOMBRE_TIPO = { char: 'char', int: 'int', uint: 'unsigned int', long: 'long', ulong: 'unsigned long', float: 'float', bool: 'bool', byte: 'byte', void: 'void' };
 const MODIFICADORES = new Set(['const', 'static', 'volatile', 'unsigned', 'signed']);
 const NO_SOPORTADO = {
   String: 'String (texto) todavía no se puede usar en este editor. Para mostrar texto usa Serial.print("...").',
-  char: 'char todavía no se puede usar en este editor.',
+  char: 'char todavía no se puede usar en este editor (solo (char)223, dentro de print, para escribir una letra).',
   switch: 'switch todavía no se puede usar en este editor: usa if y else if.',
   goto: 'goto no se puede usar.',
   class: 'class no se puede usar en este editor.',
@@ -92,7 +95,7 @@ function ajustar(v, tipo) {
   return v;
 }
 /** byte y bool se vuelven int al hacer cuentas (como en C++). */
-const promover = (t) => (t === 'bool' || t === 'byte' ? 'int' : t);
+const promover = (t) => (t === 'bool' || t === 'byte' || t === 'char' ? 'int' : t);
 function tipoComun(a, b) {
   if (a === 'float' || b === 'float') return 'float';
   a = promover(a); b = promover(b);
@@ -225,12 +228,34 @@ const DHT_METODOS = {
   convertCtoF: [1, 1, 'float', 'convertCtoF necesita 1 dato: los grados Celsius.'],
   convertFtoC: [1, 1, 'float', 'convertFtoC necesita 1 dato: los grados Fahrenheit.'],
 };
+// Métodos de la pantalla LCD 16x2 con módulo I2C (LiquidCrystal_I2C de Frank de Brabander)
+const LCD = {
+  init: [0, 0, 'void', 'init() no lleva datos: prepara la pantalla. Ejemplo: lcd.init();'],
+  begin: [0, 3, 'void', 'begin prepara la pantalla, como init(). Ejemplo: lcd.begin(16, 2);'],
+  backlight: [0, 0, 'void', 'backlight() no lleva datos: prende la luz de fondo.'],
+  noBacklight: [0, 0, 'void', 'noBacklight() no lleva datos: apaga la luz de fondo.'],
+  setBacklight: [1, 1, 'void', 'setBacklight necesita 1 dato: 1 (prendida) o 0 (apagada).'],
+  clear: [0, 0, 'void', 'clear() no lleva datos: borra toda la pantalla.'],
+  home: [0, 0, 'void', 'home() no lleva datos: regresa el cursor a la columna 0 de la fila 0.'],
+  setCursor: [2, 2, 'void', 'setCursor necesita 2 datos: la columna (0 a 15) y la fila (0 o 1). Ejemplo: lcd.setCursor(0, 1);'],
+  print: [1, 2, 'int', 'print necesita 1 dato: lo que quieres escribir (y, si es float, cuántos decimales).'],
+  println: [0, 2, 'int', 'println lleva 1 dato (en la pantalla es mejor usar print y setCursor).'],
+  write: [1, 1, 'int', 'write necesita 1 dato: el número de la letra. Ejemplo: lcd.write(223); escribe °'],
+  cursor: [0, 0, 'void', 'cursor() no lleva datos: muestra una rayita donde va la siguiente letra.'],
+  noCursor: [0, 0, 'void', 'noCursor() no lleva datos.'],
+  blink: [0, 0, 'void', 'blink() no lleva datos: un cuadro que parpadea donde va la siguiente letra.'],
+  noBlink: [0, 0, 'void', 'noBlink() no lleva datos.'],
+  display: [0, 0, 'void', 'display() no lleva datos: vuelve a mostrar las letras.'],
+  noDisplay: [0, 0, 'void', 'noDisplay() no lleva datos: esconde las letras (no las borra).'],
+  scrollDisplayLeft: [0, 0, 'void', 'scrollDisplayLeft() no lleva datos: mueve todo una columna a la izquierda.'],
+  scrollDisplayRight: [0, 0, 'void', 'scrollDisplayRight() no lleva datos: mueve todo una columna a la derecha.'],
+};
 const CONSTANTES_DHT = { DHT11: ['int', 11], DHT12: ['int', 12], DHT21: ['int', 21], DHT22: ['int', 22], AM2301: ['int', 21] };
 /** Bibliotecas que entiende el editor (#include) → nombre corto. Wire, SPI y Adafruit_GFX vienen con la OLED. */
 const BIBLIOTECAS = {
   'DHT.h': 'DHT',
   'Servo.h': 'Servo', 'Stepper.h': 'Stepper', 'Adafruit_SSD1306.h': 'Adafruit_SSD1306',
-  'Adafruit_GFX.h': 'Adafruit_GFX', 'Wire.h': 'Wire', 'SPI.h': 'SPI', 'Arduino.h': 'Arduino',
+  'Adafruit_GFX.h': 'Adafruit_GFX', 'LiquidCrystal_I2C.h': 'LiquidCrystal_I2C', 'Wire.h': 'Wire', 'SPI.h': 'SPI', 'Arduino.h': 'Arduino',
 };
 
 /** Pulsos de la biblioteca Servo del UNO: 544 µs = 0° y 2400 µs = 180°. */
@@ -281,7 +306,7 @@ function separar(texto) {
         const lib = /^[<"]\s*([\w.]+)\s*[>"]$/.exec(m[2].trim());
         if (lib && BIBLIOTECAS[lib[1]]) bibliotecas.add(BIBLIOTECAS[lib[1]]);
         else {
-          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h, Stepper.h, DHT.h y la de la pantalla OLED (Wire.h, Adafruit_GFX.h y Adafruit_SSD1306.h); todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
+          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h, Stepper.h, DHT.h, la de la pantalla OLED (Wire.h, Adafruit_GFX.h y Adafruit_SSD1306.h) y la de la pantalla LCD (LiquidCrystal_I2C.h); todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
         }
       } else if (m && m[1] === 'define') {
         const d = /^([A-Za-z_]\w*)\s+(.+)$/.exec(m[2]);
@@ -455,10 +480,11 @@ function crearParser(piezas) {
       if (p.t === 'id' && p.v === 'Servo') { elementos.push(declaracionServo()); continue; }
       if (p.t === 'id' && p.v === 'Stepper') { elementos.push(declaracionStepper()); continue; }
       if (p.t === 'id' && p.v === 'Adafruit_SSD1306') { elementos.push(declaracionOled()); continue; }
+      if (p.t === 'id' && p.v === 'LiquidCrystal_I2C') { elementos.push(declaracionLcd()); continue; }
       if (p.t === 'id' && p.v === 'DHT' && ver(1).t === 'id') { elementos.push(declaracionDht()); continue; }
       if (!empiezaTipo()) {
         if (p.t === 'id' && ver(1).t === 'id') {
-          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo', 'Stepper', 'Adafruit_SSD1306', 'DHT']);
+          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo', 'Stepper', 'Adafruit_SSD1306', 'LiquidCrystal_I2C', 'DHT']);
           throw new ErrorPrograma(`no conozco el tipo «${p.v}».${s}`, p.linea);
         }
         if (p.t === 'id') {
@@ -535,6 +561,24 @@ function crearParser(piezas) {
     const args = argumentos(`DHT ${nom}`);
     esperar(';');
     return { clase: 'dht', nombre: nom, args, linea };
+  }
+
+  /** LiquidCrystal_I2C lcd(0x27, 16, 2);  (arriba de setup) */
+  function declaracionLcd() {
+    const linea = tomar().linea; // LiquidCrystal_I2C
+    const nom = nombre('el nombre de la pantalla (por ejemplo: LiquidCrystal_I2C lcd(0x27, 16, 2);)');
+    if (!es('(')) throw new ErrorPrograma(`después de LiquidCrystal_I2C ${nom} van entre paréntesis la dirección, las columnas y las filas. Ejemplo: LiquidCrystal_I2C ${nom}(0x27, 16, 2);`, linea);
+    tomar();
+    const args = [];
+    while (!es(')')) {
+      if (ver().t === 'fin' || es(';') || es('{')) esperar(')');
+      args.push(expresion());
+      if (!es(')')) esperar(',', `entre los datos de LiquidCrystal_I2C ${nom}( ) va una coma.`);
+      if (es(',')) tomar();
+    }
+    tomar();
+    esperar(';');
+    return { clase: 'lcd', nombre: nom, args, linea };
   }
 
   /** Adafruit_SSD1306 pantalla(128, 64, &Wire, -1);  (arriba de setup) */
@@ -686,6 +730,9 @@ function crearParser(piezas) {
         case 'DHT':
           if (ver(1).t === 'id') throw new ErrorPrograma(`escribe DHT ${ver(1).v}(4, DHT11); arriba de setup, fuera de las funciones.`, linea);
           break;
+        case 'LiquidCrystal_I2C':
+          if (ver(1).t === 'id') throw new ErrorPrograma(`escribe LiquidCrystal_I2C ${ver(1).v}(0x27, 16, 2); arriba de setup, fuera de las funciones.`, linea);
+          break;
         case 'Adafruit_SSD1306':
           if (ver(1).t === 'id') throw new ErrorPrograma(`escribe Adafruit_SSD1306 ${ver(1).v}(128, 64, &Wire, -1); arriba de setup, fuera de las funciones.`, linea);
           break;
@@ -806,6 +853,11 @@ function crearParser(piezas) {
     if (p.t === 'texto') { tomar(); return { clase: 'texto', valor: p.v, tipo: 'texto', linea: p.linea }; }
     if (p.t === 'op' && p.v === '(') {
       tomar();
+      // (char)223: la única forma de char que entiende el editor (una letra para print).
+      if (ver().t === 'id' && ver().v === 'char' && ver(1).t === 'op' && ver(1).v === ')') {
+        tomar(); tomar();
+        return { clase: 'convertir', tipo: 'char', valor: unario(), linea: p.linea };
+      }
       if (empiezaTipo()) {
         const t = leerTipo(); esperar(')');
         return { clase: 'convertir', tipo: t.tipo, valor: unario(), linea: p.linea };
@@ -1124,17 +1176,18 @@ function revisar(elementos, bibliotecas = new Set()) {
             if (e.objeto.toLowerCase() === 'serial') throw new ErrorPrograma(`se escribe Serial, con S mayúscula (escribiste ${e.objeto}).`, e.linea);
             throw new ErrorPrograma(`no conozco «${e.objeto}».${sugerir(e.objeto, conocidos(ambitos))} Si es un servo, escribe arriba de setup: Servo ${e.objeto};`, e.linea);
           }
-          if (!o.servo && !o.stepper && !o.oled && !o.dht) throw new ErrorPrograma(`${e.objeto} es una variable, no un objeto: solo los servos, los motores paso a paso, la pantalla, el sensor DHT y Serial llevan punto.`, e.linea);
-          const tabla = o.servo ? SERVO : o.stepper ? STEPPER : o.oled ? OLED : DHT_METODOS;
+          if (!o.servo && !o.stepper && !o.oled && !o.lcd && !o.dht) throw new ErrorPrograma(`${e.objeto} es una variable, no un objeto: solo los servos, los motores paso a paso, las pantallas, el sensor DHT y Serial llevan punto.`, e.linea);
+          const tabla = o.servo ? SERVO : o.stepper ? STEPPER : o.oled ? OLED : o.lcd ? LCD : DHT_METODOS;
           const m = tabla[e.metodo];
           if (!m) {
             const parecido = Object.keys(tabla).find((k) => k.toLowerCase() === e.metodo.toLowerCase());
             if (parecido) throw new ErrorPrograma(`se escribe ${e.objeto}.${parecido}: las mayúsculas y minúsculas cuentan.`, e.linea);
             const que = o.servo ? 'un servo' : o.stepper ? 'un motor paso a paso' : o.oled ? 'la pantalla' : 'el sensor DHT';
+            if (o.lcd) throw new ErrorPrograma(`la pantalla LCD no entiende ${e.metodo} en este editor.${sugerir(e.metodo, Object.keys(tabla))} Entiende init, backlight, noBacklight, clear, home, setCursor, print, write, cursor, blink, display, noDisplay y scrollDisplayLeft/Right.`, e.linea);
             if (o.oled) throw new ErrorPrograma(`la pantalla no entiende ${e.metodo} en este editor.${sugerir(e.metodo, Object.keys(tabla))} Entiende begin, clearDisplay, display, setTextSize, setTextColor, setCursor, print, println y figuras (drawPixel, drawLine, drawRect, fillRect, drawCircle, fillCircle…).`, e.linea);
             throw new ErrorPrograma(`${que} no entiende ${e.metodo}. Entiende ${Object.keys(tabla).join(', ').replace(/, ([^,]*)$/, ' y $1')}.${sugerir(e.metodo, Object.keys(tabla))}`, e.linea);
           }
-          const conTexto = o.oled && (e.metodo === 'print' || e.metodo === 'println');
+          const conTexto = (o.oled || o.lcd) && (e.metodo === 'print' || e.metodo === 'println');
           e.args.forEach((a, i) => { const t = tipoDe(a, ambitos); if (!(conTexto && i === 0)) revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
           if (e.args.length < m[0] || e.args.length > m[1]) throw new ErrorPrograma(`${e.objeto}.${m[3]}`, e.linea);
           if (e.metodo === 'attach' && e.args.length === 2) throw new ErrorPrograma(`attach lleva 1 dato (el pin) o 3 (pin, pulso mínimo y pulso máximo en µs). Ejemplo: ${e.objeto}.attach(9);`, e.linea);
@@ -1237,6 +1290,16 @@ function revisar(elementos, bibliotecas = new Set()) {
       e.args.forEach((a) => { const t = tipoDe(a, [globales]); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
       globales.set(e.nombre, { dht: true });
     }
+    if (e.clase === 'lcd') {
+      if (!bibliotecas.has('LiquidCrystal_I2C')) throw new ErrorPrograma('LiquidCrystal_I2C es de la biblioteca de la pantalla LCD: escribe #include <LiquidCrystal_I2C.h> arriba (con Wire.h).', e.linea);
+      if (globales.has(e.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${e.nombre}: usa otro nombre para la pantalla.`, e.linea);
+      if (constante(e.nombre) || FUNCIONES[e.nombre] || funciones[e.nombre] || e.nombre === 'Serial') {
+        throw new ErrorPrograma(`${e.nombre} ya es un nombre de Arduino o de una función: ponle otro nombre a la pantalla.`, e.linea);
+      }
+      if (e.args.length !== 3) throw new ErrorPrograma(`LiquidCrystal_I2C ${e.nombre}( ) lleva 3 datos: la dirección, las columnas y las filas. Ejemplo: LiquidCrystal_I2C ${e.nombre}(0x27, 16, 2);`, e.linea);
+      e.args.forEach((a) => { const t = tipoDe(a, [globales]); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
+      globales.set(e.nombre, { lcd: true });
+    }
     if (e.clase === 'oled') {
       if (!bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma('Adafruit_SSD1306 es de la biblioteca de la pantalla: escribe #include <Adafruit_SSD1306.h> arriba (con Wire.h y Adafruit_GFX.h).', e.linea);
       if (globales.has(e.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${e.nombre}: usa otro nombre para la pantalla.`, e.linea);
@@ -1333,6 +1396,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
 
   function textoSerial(v, tipo, decimales) {
     if (tipo === 'texto') return v;
+    if (tipo === 'char') { const b = v & 0xff; return b >= 32 && b < 127 ? String.fromCharCode(b) : '\ufffd'; }
     if (tipo === 'float') {
       if (Number.isNaN(v)) return 'nan';
       if (!Number.isFinite(v)) return 'inf';
@@ -1742,6 +1806,67 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
     }
   }
 
+  /**
+   * Métodos de la pantalla LCD (LiquidCrystal_I2C): las letras llegan a A.lcd (lcd-sim.js), que se porta como
+   * la pantalla real. Aquí solo se agregan avisos para entender lo que pasa.
+   */
+  function llamarLcd(e, args, o) {
+    const L = e.linea;
+    const nombre = e.objeto;
+    const lcd = A.lcd;
+    if (!lcd) {
+      avisarUnaVez('lcd-sin-pantalla', L, 'en esta práctica no hay ninguna pantalla LCD conectada: no se verá nada.');
+      return 0;
+    }
+    const hex = (n) => `0x${Number(n).toString(16).toUpperCase()}`;
+    const m = e.metodo;
+    if (m === 'init' || m === 'begin') {
+      o.iniciada = true;
+      const modulo = lcd.direccionDelModulo ? lcd.direccionDelModulo() : o.direccion;
+      if (o.direccion !== modulo) {
+        avisarUnaVez('lcd-direccion', L, `el módulo I2C de la práctica tiene la dirección ${hex(modulo)} y tu programa usa ${hex(o.direccion)}: no contesta y la pantalla se queda con los cuadritos.`);
+      }
+      lcd.init();
+      return 0;
+    }
+    if (!o.iniciada && !['backlight', 'noBacklight', 'setBacklight'].includes(m)) {
+      avisarUnaVez('lcd-sin-init', L, `usaste ${nombre}.${m} antes de ${nombre}.init(): la pantalla todavía no está preparada y no se verá nada.`);
+    }
+    switch (m) {
+      case 'print': case 'println': {
+        let n = 0;
+        if (args.length) {
+          const tipo = e.args[0].tipo;
+          if (tipo === 'char') { lcd.write(args[0] & 0xff); n = 1; } else {
+            const txt = textoSerial(args[0], tipo, args[1]);
+            if (/[^\x20-\x7d]/.test(txt)) {
+              avisarUnaVez('lcd-letras', L, 'la pantalla no tiene acentos, ñ ni °: esas letras salen raras. Para ° usa lcd.print((char)223); o lcd.write(223);');
+            }
+            n = lcd.print(txt);
+          }
+        }
+        if (m === 'println') {
+          avisarUnaVez('lcd-println', L, 'println manda también el "fin de línea" (los números 13 y 10), que en la pantalla salen como 2 letras raras y no bajan de fila. Usa print y setCursor(0, 1) para escribir abajo.');
+          lcd.write(13); lcd.write(10); n += 2;
+        }
+        return n;
+      }
+      case 'write': lcd.write(Math.trunc(args[0]) & 0xff); return 1;
+      case 'setCursor': {
+        const [col, fila] = args.map((v) => Math.trunc(v));
+        if (col < 0 || col > 15 || fila < 0 || fila > 1) {
+          avisarUnaVez('lcd-cursor', L, `setCursor(${col}, ${fila}): la pantalla solo muestra las columnas 0 a 15 y las filas 0 y 1. Lo que escribas ahí no se va a ver.`);
+        }
+        lcd.setCursor(col, fila);
+        return 0;
+      }
+      case 'setBacklight': lcd.setBacklight(args[0]); return 0;
+      default:
+        if (typeof lcd[m] === 'function') lcd[m]();
+        return 0;
+    }
+  }
+
   function* evaluar(e, ambitos) {
     switch (e.clase) {
       case 'num': case 'texto': return e.valor;
@@ -1797,6 +1922,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
           const o = buscar(e.objeto, ambitos);
           if (!o) return 0; // Wire.begin(): la pantalla ya lo hace en begin
           if (o.oled) return llamarOled(e, args, o);
+          if (o.lcd) return llamarLcd(e, args, o);
           if (o.dht) return yield* llamarDht(e, args, o);
           return o.servo ? llamarServo(e, args, o) : yield* llamarStepper(e, args, o);
         }
@@ -1954,6 +2080,14 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
       for (const e of elementos) {
         if (e.clase === 'declaracion') yield* declarar(e, globales, [globales]);
         if (e.clase === 'oled') globales.set(e.nombre, { oled: true, iniciada: false, direccionMala: false });
+        if (e.clase === 'lcd') {
+          // Como el constructor de la biblioteca: solo guarda la dirección y el tamaño (todavía no habla con la pantalla).
+          const v = [];
+          for (const a of e.args) v.push(Math.trunc(yield* evaluar(a, [globales])));
+          globales.set(e.nombre, { lcd: true, direccion: v[0], iniciada: false });
+          if (A.lcd) A.lcd.conectar(v[0], v[1], v[2]);
+          if (v[1] !== 16 || v[2] !== 2) avisarUnaVez('lcd-tamano', e.linea, `la pantalla de la práctica es de 16 columnas y 2 filas: escribe LiquidCrystal_I2C ${e.nombre}(0x${v[0].toString(16).toUpperCase()}, 16, 2);`);
+        }
         if (e.clase === 'dht') {
           const v = [];
           for (const a of e.args) v.push(Math.trunc(yield* evaluar(a, [globales])));
