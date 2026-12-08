@@ -25,6 +25,13 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   (son los mismos para 1°, 2° y 3°). Es una sugerencia: ¿quieres que la ajuste a tu programa analítico o a los procesos
   de desarrollo de aprendizaje de un grado en particular? Si me pasas tu planeación, la adapto.
 
+- Editor de código (S38): para compilar el C++ de Arduino de verdad hace falta un **servidor** (así lo hacen Wokwi y
+  Velxio, con arduino-cli) o una versión experimental de avr-gcc para el navegador (`@horang-corp/avr-gcc-wasm`, unos
+  55 MB, "prueba de concepto" y con licencia por revisar), demasiado pesada para los celulares de los alumnos. Por eso hice
+  una versión que **interpreta** una parte del lenguaje de Arduino directamente en el navegador (gratis y sin internet).
+  ¿Te interesa pagar o montar un servidor de compilación (por ejemplo, arduino-cli en un servidor propio) para que acepte
+  cualquier programa y bibliotecas? Si no, se puede seguir ampliando el intérprete práctica por práctica.
+
 ## Entradas
 
 ### 2026-12-06 23:58 (hora de Ciudad de México) — Preparación

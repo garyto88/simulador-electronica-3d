@@ -66,3 +66,8 @@ Se hacen en orden. Marcar con `- [x]` al terminar.
 ## Si alcanza el tiempo (el más grande; hacer al final)
 
 - [ ] **S38. Editor de código que se ejecuta:** el alumno modifica el código de una práctica (empezar por A1 Parpadeo) y lo ejecuta en el navegador, con monitor serie y el LED 3D respondiendo. Investigar la librería libre avr8js (licencia MIT) y si el código se puede compilar sin servidor; si no es posible sin un servidor de pago, documentarlo en la bitácora como pregunta para Edgar y hacer una versión simplificada (por ejemplo, cambiar tiempos y pines con controles y ver el resultado).
+  - [ ] **S38a.** Investigación (avr8js y compilar sin servidor) y editor para A1: el alumno edita el código de verdad y un
+    intérprete de una parte del lenguaje de Arduino lo ejecuta (pinMode, digitalWrite, delay, Serial, variables,
+    if/for/while y funciones propias), con mensajes de error en español, monitor serie y el LED 3D.
+  - [ ] **S38b.** Llevar el editor a más prácticas (A2 semáforo, A3 botón con digitalRead, A4 potenciómetro con
+    analogRead/analogWrite, A5 buzzer con tone) y agregar arreglos.
