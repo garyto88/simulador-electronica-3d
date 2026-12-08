@@ -1284,3 +1284,31 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     `sw.js` y `GUIA_MAESTRO.md` regenerados.
 - Sigue: S43b (LiquidCrystal_I2C en el intérprete y editor para A18).
 
+### 2026-12-08 08:50 (hora de Ciudad de México) — S43b. LiquidCrystal_I2C en el intérprete y editor para A18 (S43 terminado)
+
+- Habilidades: `verification-before-completion`.
+- **Intérprete** (`mini-cpp.js`): `#include <LiquidCrystal_I2C.h>`, `LiquidCrystal_I2C lcd(0x27, 16, 2);` (arriba de setup;
+  como el constructor real, solo guarda la dirección) y `init`, `begin`, `backlight`, `noBacklight`, `setBacklight`,
+  `clear`, `home`, `setCursor`, `print` (texto, enteros y float con decimales), `println`, `write`, `cursor`, `blink`,
+  `display`/`noDisplay` y `scrollDisplayLeft/Right`. Todo llega a la pantalla simulada de S43a, así que se porta igual
+  que en la práctica. Avisos nuevos: dirección distinta a la del módulo, usar la pantalla antes de `init`, acentos/ñ/°
+  en el texto (y cómo escribir °), `println` (2 letras raras) y `setCursor` fuera de 16 × 2. Errores con explicación:
+  falta el `#include`, faltan datos, métodos mal escritos (con sugerencia) o la pantalla declarada dentro de setup.
+- **`(char)n`**: el editor ahora entiende esta conversión (solo para escribir una letra con print, por ejemplo
+  `lcd.print((char)223)` o `Serial.print((char)65)`); las variables `char` siguen sin poder usarse (lo dice el error).
+- **Editor para A18** (23 prácticas): pantalla en grande, en el 3D y con los controles de temperatura, contraste y
+  dirección; 8 ideas (tu nombre y más de 16 letras, acentos, sin backlight, la C pegada, "°", Fahrenheit, máxima y 0x3F).
+- **Arreglo del reto de A18:** la pista decía tapar con 4 espacios y la prueba mostró que quedaba "35" del título
+  ("Max: 29.8    35"). Ahora dice 7 espacios y explica por qué (el título tiene 15 letras y "Max: 9.5" solo 8).
+  La variante compila. Una prueba vieja usaba `LiquidCrystal_I2C.h` como ejemplo de biblioteca no soportada: ahora usa
+  `IRremote.h`.
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **138 bien, 0 con falla** (7 nuevas: .ino igual al del editor, A18 en el
+    intérprete igual que la traducción, la C pegada a 5 °C, "°" y acentos, sin backlight, 0x3F con aviso y
+    cuadritos, println/setCursor/antes de init/(char) en Serial, errores y el reto de la máxima).
+  - Navegador (editor a 390 y 1366 px): el original muestra "Termometro LM35 / Temp: 23.9°C"; con 0x3F en el programa,
+    aviso y cuadritos; con el control "0x3F" activado vuelve a funcionar; "°" sale como 2 letras raras con su aviso.
+    Regresión de 41 páginas a 390 y 1366 px (82 revisiones): 0 errores y 0 desplazamiento horizontal.
+- **S43 terminado.**
+- Sigue: S44 (A19, joystick).
+
