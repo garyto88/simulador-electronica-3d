@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = '7da7b45b3b8d';
+const VERSION = 'f1c759ed8a9a';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -31,6 +31,7 @@ const ARCHIVOS = [
   'codigos/arduino/a14_planta_inteligente.ino',
   'codigos/arduino/a15_sensor_fuerza.ino',
   'codigos/arduino/a16_alarma_estacionamiento.ino',
+  'codigos/arduino/a17_sensor_movimiento_pir.ino',
   'codigos/arduino/a1_parpadeo.ino',
   'codigos/arduino/a2_semaforo.ino',
   'codigos/arduino/a3_boton_led.ino',
@@ -98,6 +99,7 @@ const ARCHIVOS = [
   'js/practicas/a14.js',
   'js/practicas/a15.js',
   'js/practicas/a16.js',
+  'js/practicas/a17.js',
   'js/practicas/a2.js',
   'js/practicas/a3.js',
   'js/practicas/a4.js',
@@ -136,6 +138,7 @@ const ARCHIVOS = [
   'practicas/a14.html',
   'practicas/a15.html',
   'practicas/a16.html',
+  'practicas/a17.html',
   'practicas/a2.html',
   'practicas/a3.html',
   'practicas/a4.html',

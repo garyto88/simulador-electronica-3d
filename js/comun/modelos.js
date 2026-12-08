@@ -925,6 +925,137 @@ export function fsr() {
 }
 
 // ==========================================================
+// Sensor de movimiento PIR HC-SR501
+// ==========================================================
+/**
+ * Placa verde de 32 × 24 mm con la cúpula blanca (lente de Fresnel) hacia arriba. Por debajo
+ * tiene la tira de 3 pines (VCC, OUT y GND), las dos perillas (T = tiempo, S = sensibilidad)
+ * y el puente (jumper) H/L. Los pines están en la orilla de atrás (z = 0) y la placa crece hacia
+ * enfrente (+Z), como si se pusiera en la fila j de la protoboard y saliera por la orilla.
+ * setMovimiento(si) muestra una mano que se mueve sobre la cúpula con su "calor" (infrarrojo).
+ */
+export function sensorPir() {
+  const g = new THREE.Group();
+  const ANCHO = 32, LARGO = 24, GROSOR = 1.2;
+  const Y0 = 11;                 // altura de la cara de abajo de la placa (sobre la punta de los pines)
+  const ZC = LARGO / 2 - 2.5;    // centro de la placa en Z (los pines quedan a 2.5 mm de la orilla)
+  const yArriba = Y0 + GROSOR;
+
+  // Cara de abajo con las letras (se ven al girar la escena).
+  const { c, ctx } = lienzoMM(ANCHO, LARGO, 24);
+  ctx.fillStyle = '#1f7a3e'; ctx.fillRect(0, 0, ANCHO, LARGO);
+  // El lienzo se dibuja como se ve desde abajo (por eso x va al revés).
+  const xa = (x) => ANCHO / 2 - x;
+  const za = (z) => z - (ZC - LARGO / 2);
+  ['VCC', 'OUT', 'GND'].forEach((t, i) => texto(ctx, t, xa((i - 1) * 2.54), za(3.2), 0.95, '#fff'));
+  texto(ctx, 'T', xa(-8), za(20.5), 1.5, '#fff');
+  texto(ctx, 'S', xa(3), za(20.5), 1.5, '#fff');
+  texto(ctx, 'H  L', xa(12), za(20.8), 1.1, '#fff');
+  texto(ctx, 'HC-SR501', xa(0), za(9), 1.4, '#e8f5e9');
+  const canto = new THREE.MeshStandardMaterial({ color: 0x1b6b36, roughness: 0.7 });
+  const verde = new THREE.MeshStandardMaterial({ color: 0x1f7a3e, roughness: 0.65 });
+  const abajo = new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.65 });
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(ANCHO * MM, GROSOR * MM, LARGO * MM), [canto, canto, verde, abajo, canto, canto]);
+  pcb.position.set(0, (Y0 + GROSOR / 2) * MM, ZC * MM);
+  g.add(pcb);
+
+  // Marco cuadrado y cúpula de Fresnel (facetas: pocas divisiones y sombreado plano).
+  const blanco = new THREE.MeshStandardMaterial({ color: 0xf4f4ef, roughness: 0.55, flatShading: true });
+  g.add(caja(24, 1.6, 24, blanco, 0, yArriba + 0.8, ZC));
+  const cupula = new THREE.Mesh(new THREE.SphereGeometry(11.5 * MM, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), blanco);
+  cupula.position.set(0, (yArriba + 1.6) * MM, ZC * MM);
+  cupula.scale.set(1, 0.95, 1);
+  g.add(cupula);
+  // Aro de la cúpula (donde se une al marco).
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(11.5 * MM, 0.5 * MM, 6, 36), blanco);
+  aro.rotation.x = Math.PI / 2;
+  aro.position.set(0, (yArriba + 1.7) * MM, ZC * MM);
+  g.add(aro);
+
+  // Debajo: perillas T y S (naranjas, con su ranura en cruz) y el puente H/L.
+  const naranja = new THREE.MeshStandardMaterial({ color: 0xe8892b, roughness: 0.5 });
+  [-8, 3].forEach((x) => {
+    g.add(caja(6.5, 4, 6.5, naranja, x, Y0 - 2, 16));
+    g.add(cajasUnidas([[4.5, 0.3, 0.8, x, Y0 - 4.1, 16], [0.8, 0.3, 4.5, x, Y0 - 4.1, 16]], MAT.plasticoNegro));
+  });
+  g.add(caja(7.6, 2.4, 2.5, MAT.plasticoNegro, 12, Y0 - 1.2, 17.5));
+  g.add(caja(5.2, 3.2, 2.8, new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.5 }), 10.7, Y0 - 3.3, 17.5));
+  // Chip (BISS0001) y un regulador, de adorno.
+  g.add(caja(9, 1.6, 4, MAT.chip, -3, Y0 - 0.8, 9));
+  g.add(caja(4, 1.4, 3, MAT.chip, 10, Y0 - 0.7, 7));
+
+  // Tira de 3 pines hacia abajo.
+  g.add(caja(7.62, 2.5, 2.5, MAT.plasticoNegro, 0, Y0 - 1.25, 0));
+  const lista = [];
+  for (let i = 0; i < 3; i++) lista.push(pata(Y0 + 0.5, (i - 1) * 2.54, 0, 0.64));
+  g.add(cajasUnidas(lista, MAT.dorado));
+
+  // Mano que se mueve sobre la cúpula (palma hacia abajo).
+  const yCupula = yArriba + 1.6 + 11;
+  const mano = new THREE.Group();
+  const piel = new THREE.MeshStandardMaterial({ color: 0xe0a882, roughness: 0.75 });
+  const palma = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), piel);
+  palma.scale.set(9.5 * MM, 3.4 * MM, 10.5 * MM);
+  mano.add(palma);
+  [-6, -2, 2, 6].forEach((x, i) => {
+    const largo = [6.5, 9, 9.5, 8][i];
+    const dedo = new THREE.Mesh(new THREE.CapsuleGeometry(1.9 * MM, largo * MM, 4, 10), piel);
+    dedo.rotation.x = Math.PI / 2;
+    dedo.position.set(x * MM, 0, (-9 - largo / 2) * MM);
+    mano.add(dedo);
+  });
+  const pulgar = new THREE.Mesh(new THREE.CapsuleGeometry(2.1 * MM, 7 * MM, 4, 10), piel);
+  pulgar.rotation.set(Math.PI / 2, 0, 0);
+  pulgar.rotation.y = 0.9;
+  pulgar.position.set(11 * MM, -0.5 * MM, -2 * MM);
+  mano.add(pulgar);
+  const yMano = yCupula + 26;
+  mano.position.set(0, yMano * MM, (ZC + 4) * MM);
+  mano.visible = false;
+  g.add(mano);
+
+  // "Calor" de la mano (luz infrarroja que no vemos): ondas rojizas que bajan hacia la cúpula.
+  const calor = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(6 * MM, 0.45 * MM, 6, 28),
+      new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0.6, depthWrite: false }));
+    m.rotation.x = Math.PI / 2;
+    calor.add(m);
+  }
+  calor.visible = false;
+  g.add(calor);
+
+  g.userData = {
+    nombre: 'Sensor de movimiento PIR HC-SR501',
+    pines: {
+      VCC: new THREE.Vector3(-2.54 * MM, 0, 0),
+      OUT: new THREE.Vector3(0, 0, 0),
+      GND: new THREE.Vector3(2.54 * MM, 0, 0),
+    },
+    moviendo: false,
+    setMovimiento(si) {
+      g.userData.moviendo = !!si;
+      mano.visible = !!si;
+      calor.visible = !!si;
+      if (!si) mano.position.x = 0;
+    },
+    /** Llamar en cada cuadro: la mano va de un lado a otro y las ondas bajan. */
+    actualizar(dt, t) {
+      if (!mano.visible) return;
+      mano.position.x = Math.sin(t * 4.5) * 16 * MM;
+      mano.rotation.z = Math.sin(t * 4.5) * 0.25;
+      calor.children.forEach((o, i) => {
+        const fase = (t * 1.2 + i / 3) % 1;
+        o.position.set(mano.position.x * (1 - fase), (yMano - 5 - fase * (yMano - 5 - yCupula)) * MM, (ZC + 4 * (1 - fase)) * MM);
+        o.scale.setScalar(1 - 0.5 * fase);
+        o.material.opacity = 0.7 * Math.sin(Math.PI * fase);
+      });
+    },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
@@ -2089,5 +2220,5 @@ export function tarjetaRfid(tipo = 'tarjeta') {
 export const CATALOGO = {
   led, resistencia, boton, potenciometro, buzzer, ldr, servomotor,
   sensorUltrasonico, protoboard, arduinoUno, esp32DevKit, pila9v, dht11Modulo, oledModulo, rc522Modulo, tarjetaRfid, ledRgb, diodo, transistorTip120, motorDC,
-  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr,
+  lm35, driverUln2003, motorPasos, sensorHumedadSuelo, maceta, fsr, sensorPir,
 };

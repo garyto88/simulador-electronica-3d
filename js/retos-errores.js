@@ -99,4 +99,13 @@ export const RETOS_ERROR = [
     explicacion: 'Sin tocarlo, el FSR casi no conduce. Sin la resistencia a GND, A0 no está unido a nada firme y lee "ruido". El FSR y la resistencia forman el divisor de voltaje, como en A6.',
     marcar: ['sensor', 'cableGndFsr'],
   },
+  {
+    practica: 'a17',
+    sintoma: 'La cuenta regresiva y "Alarma lista" salen bien, pero la alarma casi nunca suena aunque pases la mano, y a veces suena sola.',
+    modificar(p, { M, MM, hoyo, pinUno }) { p.cable5v = M.cable(pinUno('3.3V'), hoyo('f', 24), 'rojo', { altura: 22 * MM }); },
+    opciones: ['El LED está al revés', 'El VCC del sensor está conectado a 3.3V: el HC-SR501 necesita por lo menos 4.5 V, así que no trabaja bien', 'Falta la resistencia del buzzer'],
+    correcta: 1,
+    explicacion: 'El cable rojo sale del pin 3.3V y no del 5V. Con menos de 4.5 V, el HC-SR501 no tiene el voltaje que necesita y se porta de forma rara. Pásalo al pin 5V.',
+    marcar: ['cable5v', 'pir'],
+  },
 ];

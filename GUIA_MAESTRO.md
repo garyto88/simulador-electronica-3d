@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A16 → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A17 → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -62,6 +62,7 @@ Fuentes:
 | A14. Planta inteligente | 2 sesiones de 50 min | 2, 4, 7 |
 | A15. Sensor de fuerza (FSR) | 50 min | 1, 5, 8 |
 | A16. Proyecto integrador: alarma de estacionamiento | 2 sesiones de 50 min | 5, 7, 8 |
+| A17. Sensor de movimiento PIR | 50 min | 1, 5, 8 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -104,9 +105,9 @@ Fuentes:
 
 ### Programa tú mismo (editor de código) (20–40 min)
 
-- **Qué se ve:** Escribir y cambiar el código de 21 prácticas (todas las de Arduino, y las del ESP32 que no usan WiFi ni Bluetooth): A1 a A5 (LED, semáforo, botón, potenciómetro y buzzer), A6 (LDR), A7 (servomotor), A8 (sensor ultrasónico), A9 (LED RGB), A10 (mini piano), A11 (motor), A12 (LM35), A13 (motor paso a paso), A14 (planta con pantalla OLED), A15 (sensor de fuerza) y A16 (alarma de estacionamiento), más E1 (parpadeo), E2 (sensor táctil), E3 (DHT11), E4 (clima en la OLED) y E8 (servo con PWM) con el ESP32, leer mensajes de error (línea y causa) y probar ideas sin material: tiempos, variables, for, if, map, tone, Serial.println y arreglos (int luces[] = {12, 11, 10};).
+- **Qué se ve:** Escribir y cambiar el código de 22 prácticas (todas las de Arduino, y las del ESP32 que no usan WiFi ni Bluetooth): A1 a A5 (LED, semáforo, botón, potenciómetro y buzzer), A6 (LDR), A7 (servomotor), A8 (sensor ultrasónico), A9 (LED RGB), A10 (mini piano), A11 (motor), A12 (LM35), A13 (motor paso a paso), A14 (planta con pantalla OLED), A15 (sensor de fuerza), A16 (alarma de estacionamiento) y A17 (sensor de movimiento PIR), más E1 (parpadeo), E2 (sensor táctil), E3 (DHT11), E4 (clima en la OLED) y E8 (servo con PWM) con el ESP32, leer mensajes de error (línea y causa) y probar ideas sin material: tiempos, variables, for, if, map, tone, Serial.println y arreglos (int luces[] = {12, 11, 10};).
 - **Contenidos:** Procesos técnicos · Comunicación y representación · Resolución de problemas
-- **Para el maestro:** Úselo después de cada una de esas prácticas (en la práctica, botón "✎ Cambiar este código y ejecutarlo"), o como tarea en el celular; botones, perillas, luz, temperatura, fuerza y distancia se manejan en pantalla. Interpreta el código en el navegador (no compila): entiende lo básico del lenguaje y arreglos de una dimensión y las bibliotecas Servo.h, Stepper.h, DHT.h y la de la pantalla OLED (otras bibliotecas, WiFi, Bluetooth, String y char todavía no). Pida que cada alumno resuelva las "Ideas para probar"; buenas para discutir: el aviso al borrar pinMode (A1), salirse del arreglo con i <= 3 (A2), el pin "al aire" con INPUT (A3 y A10), analogWrite fuera de 0 a 255 (A9), el error de 5 / 1024 con enteros (A12) y, en E1, por qué en el ESP32 30000 + 10000 sí da 40000 y qué pasa con el GPIO 34; en E8, qué pasa al cambiar la frecuencia sin cambiar el periodo; en E3, por qué medir cada medio segundo no da números nuevos y qué sale con DHT22; en A14, por qué sin display() no se ve nada y qué pasa con la dirección 0x3D; en A13, por qué 90 * 2048 no cabe en un int; en A7, qué hace write(200) y por qué sin attach el servo no se mueve, y en A8 y A16, qué pasa si falta la orden de 10 µs en TRIG o si pulseIn escucha el pin equivocado (la alarma dice "lejos" aunque la pared esté cerca).
+- **Para el maestro:** Úselo después de cada una de esas prácticas (en la práctica, botón "✎ Cambiar este código y ejecutarlo"), o como tarea en el celular; botones, perillas, luz, temperatura, fuerza, distancia y movimiento se manejan en pantalla. Interpreta el código en el navegador (no compila): entiende lo básico del lenguaje y arreglos de una dimensión y las bibliotecas Servo.h, Stepper.h, DHT.h y la de la pantalla OLED (otras bibliotecas, WiFi, Bluetooth, String y char todavía no). Pida que cada alumno resuelva las "Ideas para probar"; buenas para discutir: el aviso al borrar pinMode (A1), salirse del arreglo con i <= 3 (A2), el pin "al aire" con INPUT (A3 y A10), analogWrite fuera de 0 a 255 (A9), el error de 5 / 1024 con enteros (A12) y, en E1, por qué en el ESP32 30000 + 10000 sí da 40000 y qué pasa con el GPIO 34; en E8, qué pasa al cambiar la frecuencia sin cambiar el periodo; en E3, por qué medir cada medio segundo no da números nuevos y qué sale con DHT22; en A14, por qué sin display() no se ve nada y qué pasa con la dirección 0x3D; en A13, por qué 90 * 2048 no cabe en un int; en A7, qué hace write(200) y por qué sin attach el servo no se mueve, y en A8 y A16, qué pasa si falta la orden de 10 µs en TRIG o si pulseIn escucha el pin equivocado (la alarma dice "lejos" aunque la pared esté cerca); en A17, por qué la alarma suena sola si se borra la cuenta regresiva del setup.
 - Página: `editor.html?p=a1`
 
 ### Conoce el ESP32 (50 min)
@@ -360,6 +361,23 @@ Fuentes:
 - **Contenidos:** Resolución de problemas · Evaluación · Procesos técnicos
 - **Para el maestro:** Sirve como proyecto de cierre del bloque de Arduino: pida que cada equipo explique un sistema real parecido (sensores de reversa) y proponga una mejora.
 - Página: `practicas/a16.html` · Código: `codigos/arduino/a16_alarma_estacionamiento.ino`
+
+### A17. Sensor de movimiento PIR (50 min)
+
+- **Objetivo:** Hacer una alarma que prende un LED y hace sonar un buzzer cuando un sensor PIR detecta que alguien se mueve.
+- **Qué se aprende:** Sensor de movimiento PIR (infrarrojo pasivo), salida digital de 3.3 V, tiempo de calentamiento, for que cuenta hacia atrás y detectar cambios con una variable "anterior".
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Protoboard
+  - 1 × Sensor de movimiento PIR HC-SR501 (placa verde con cúpula blanca)
+  - 1 × LED rojo de 5 mm
+  - 1 × Buzzer (de preferencia pasivo, como en A5)
+  - 2 × Resistencias de 220 Ω (rojo, rojo, café, dorado)
+  - 8 × Cables macho–macho
+  - 1 × Desarmador pequeño de cruz (para las perillas del sensor)
+- **Contenidos:** Herramientas e instrumentos · Procesos técnicos · Evaluación
+- **Para el maestro:** Relacione con las luces y alarmas automáticas de la comunidad. Pida que ajusten antes la perilla T al mínimo (a la izquierda) o esperarán minutos entre pruebas. Con 15 sensores en un salón todos se activan entre sí: que cada equipo apunte su cúpula hacia una pared. Vale la pena discutir qué no detecta (una persona quieta, algo detrás de un vidrio).
+- Página: `practicas/a17.html` · Código: `codigos/arduino/a17_sensor_movimiento_pir.ino`
 
 ## Prácticas con ESP32
 

@@ -225,7 +225,7 @@ export async function iniciarEditor(main) {
   const leerDigitalSim = (pin) => {
     const propia = conf.leerDigital ? conf.leerDigital(pin, estadoControles, arduino?.pines[pin]?.modo) : undefined;
     if (propia !== undefined) return propia;
-    return sim.leerDigital ? sim.leerDigital(pin, estadoControles) : undefined;
+    return sim.leerDigital ? sim.leerDigital(pin, estadoControles, arduino ? arduino.reloj : 0) : undefined;
   };
   const leerAnalogicoSim = (pin) => (sim.leerAnalogico ? sim.leerAnalogico(pin, estadoControles) : 0);
 

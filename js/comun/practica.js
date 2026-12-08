@@ -14,7 +14,7 @@
 //       pines: { 13: 'LED rojo' } o [[13, 'LED rojo'], ...], // pines que se muestran en la lista de estado
 //       alPin(pin, valor, tipo, piezas),             // actualizar el 3D cuando cambia un pin
 //       controles: [{ tipo: 'boton' | 'interruptor' | 'deslizador', id, etiqueta, min, max, valor, formato(v), alCambiar(v, piezas, visor) }],
-//       leerDigital(pin, estado), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),
+//       leerDigital(pin, estado, reloj), leerAnalogico(pin, estado), pulseIn(pin, nivel, estado),  // reloj = ms del Arduino
 //       (ESP32) leerTactil(pin, estado), analogicos: [34, ...], tactiles: [4, ...]  // cómo mostrar esos pines
 //       leerSensor(nombre, estado)                   // sensores con biblioteca (A.sensor('temperatura'))
 //       textoPin(pin, estado, arduino) → texto       // (opcional) cómo describir un pin en la lista
@@ -368,7 +368,8 @@ export function iniciarPractica(def, op = {}) {
         if (sim.seguirPin) sim.seguirPin(pin, valor, tipo, estado);
         if (vista3d && sim.alPin) sim.alPin(pin, valor, tipo, vista3d.piezas, estado);
       },
-      leerDigital: (pin) => (sim.leerDigital ? sim.leerDigital(pin, estado) : undefined),
+      // Tercer dato: el reloj del Arduino (ms), para sensores con tiempos propios (PIR de A17).
+      leerDigital: (pin) => (sim.leerDigital ? sim.leerDigital(pin, estado, arduino ? arduino.reloj : 0) : undefined),
       leerAnalogico: (pin) => (sim.leerAnalogico ? sim.leerAnalogico(pin, estado) : 0),
       pulseIn: (pin, nivel) => (sim.pulseIn ? sim.pulseIn(pin, nivel, estado) : 0),
       alImprimir(t) {

@@ -370,6 +370,24 @@ export const PRACTICAS_EDITOR = {
     pinDebil: ledDebil({ 5: 'led_verde', 6: 'led_amarillo', 7: 'led_rojo' }),
   },
 
+  a17: {
+    cargar: () => import('./practicas/a17.js'),
+    corto: 'A17 · PIR',
+    archivo: 'mi_alarma_pir.ino',
+    circuito: 'Sensor de movimiento PIR HC-SR501 con su salida OUT en el pin 2 (manda 3.3 V cuando detecta). LED rojo con 220 Ω en el pin 12 y buzzer con 220 Ω en el pin 8. El sensor tarda unos 25 s en "calentarse"; con la perilla T eliges cuánto dura su salida en HIGH.',
+    ideas: [
+      'Para no esperar tanto, cambia la cuenta regresiva: `for (int i = 3; i > 0; i--)`. Ejecuta sin tocar nada. ¿Qué pasa cerca de los 9 s? ¿Por qué el programa original espera 30?',
+      'Pitido más agudo: cambia el `2000` de `tone` por `3000`.',
+      'Sirena de dos tonos, como en A5: un `tone(BUZZER, 1000)` y luego un `tone(BUZZER, 500)` en lugar del silencio.',
+      'Reto de la práctica: `int contador = 0;` arriba y, cuando detecte movimiento, `contador++;` y escribe "Personas que pasaron: " con el total.',
+      'Escribe a qué segundo se detectó: después de "¡Movimiento detectado!" agrega `Serial.println(millis() / 1000);`.',
+      'Borra la línea `anterior = movimiento;` y pasa la mano. ¿Qué le pasa al monitor serie?',
+      'Pon el interruptor "Puente en L" y deja la mano moviéndose mucho rato. ¿La alarma suena seguido o se corta? Compara con el puente en H.',
+      'Cambia `pinMode(PIR, INPUT)` por `pinMode(PIR, INPUT_PULLUP)`. ¿Cambia algo? (El sensor manda su propio voltaje, por eso la resistencia interna no estorba.)',
+    ],
+    pinDebil: ledDebil({ 12: 'led' }),
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

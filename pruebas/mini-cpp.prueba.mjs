@@ -1077,6 +1077,87 @@ prueba('E4 original: saludo, temperatura y humedad en la pantalla', () => {
   igual(pant2.mostrado, 'Hola!\n');
 });
 
+// ---------- S42: A17, sensor de movimiento PIR ----------
+const pirMod = await import('../js/practicas/a17.js');
+const { salidaPir, CALENTAR_MS } = pirMod;
+P.a17 = await codigoDe('a17');
+/** Corre A17 con el PIR simulado; `cada(t, estado)` mueve la mano. */
+const conPir = (texto, ms, estado, cada) => {
+  let ahora = 0;
+  return correr(texto, ms, {
+    leerDigital: (pin) => (pin === 2 ? salidaPir(estado, ahora) : undefined),
+    cada: (t) => { ahora = t; if (cada) cada(t, estado); },
+  });
+};
+const primero = (cambios, pin, valor, desde = 0) => cambios.find(([t, p, v]) => p === pin && v === valor && t >= desde);
+prueba('A17: el código del editor es el mismo que el .ino', () => {
+  igual(P.a17.texto.trim(), ino('a17_sensor_movimiento_pir.ino').trim());
+});
+prueba('A17 original: cuenta regresiva, la salida falsa del calentamiento no hace sonar la alarma', () => {
+  const r = conPir(P.a17.texto, 31000, { tiempo: 5 });
+  igual(r.avisos, [], 'sin avisos');
+  igual(r.serie[0], 'Calentando el sensor. No te muevas frente a él...');
+  igual(r.serie.slice(1, 4), ['30', '29', '28']);
+  igual(r.serie[30], '1');
+  igual(r.serie[31], 'Alarma lista');
+  igual(primero(r.cambios, 12, 1), undefined, 'LED apagado');
+  igual(r.cambios.some(([, p, v, tipo]) => p === 8 && tipo === 'tono' && v > 0), false, 'buzzer callado');
+});
+prueba('A17 original: la mano a los 35 s prende la alarma; se calla 5 s después de quitarla', () => {
+  const r = conPir(P.a17.texto, 45000, { tiempo: 5 }, (t, e) => { e.movimiento = t >= 35000 && t < 36000; });
+  const i = r.serie.indexOf('¡Movimiento detectado!');
+  if (i < 0) throw new Error(`no detectó: ${r.serie.slice(-3)}`);
+  igual(r.serie.slice(i), ['¡Movimiento detectado!', 'Todo tranquilo'], 'un mensaje por cambio');
+  const led = primero(r.cambios, 12, 1);
+  if (!led || led[0] < 35000 || led[0] > 35020) throw new Error(`LED a destiempo: ${led}`);
+  igual(r.cambios.some(([t, p, v, tipo]) => p === 8 && tipo === 'tono' && v === 2000 && t > 35000), true, 'pitido de 2000 Hz');
+  // La salida dura 5 s desde el último movimiento (36 s): después de 41.3 s ya no hay pitidos.
+  igual(r.cambios.some(([t, p, v, tipo]) => p === 8 && tipo === 'tono' && v > 0 && t > 41300), false, 'callado después de 41 s');
+  igual(r.cambios.some(([t, p, v, tipo]) => p === 8 && tipo === 'tono' && v > 0 && t > 40500), true, 'todavía pita a los 40.5 s');
+});
+prueba('A17 idea: con una cuenta de 3 s la alarma suena sola cerca de los 9 s', () => {
+  const r = conPir(P.a17.texto.replace('for (int i = 30;', 'for (int i = 3;'), 14000, { tiempo: 5 });
+  const led = primero(r.cambios, 12, 1);
+  if (!led || led[0] < 9000 || led[0] > 9100) throw new Error(`esperaba el LED a los 9 s: ${led}`);
+  igual(r.serie.filter((x) => x === '¡Movimiento detectado!').length, 1);
+});
+prueba('A17: puente H alarga la salida con movimiento seguido; puente L la corta y descansa', () => {
+  const sigue = (e) => { const s = []; for (let t = CALENTAR_MS; t < CALENTAR_MS + 20000; t += 100) { e.movimiento = true; s.push([t, salidaPir(e, t)]); } return s; };
+  const h = sigue({ tiempo: 3 });
+  igual(h.every(([, v]) => v === 1), true, 'H: siempre HIGH');
+  const l = sigue({ tiempo: 3, jumperL: true });
+  const bajo = l.find(([, v]) => v === 0);
+  igual(bajo[0], CALENTAR_MS + 3000, 'L: baja a los 3 s');
+  const otra = l.find(([t, v]) => v === 1 && t > bajo[0]);
+  igual(otra[0], CALENTAR_MS + 3000 + 2500, 'L: vuelve a detectar después del descanso de 2.5 s');
+  const e = { tiempo: 3 };
+  e.movimiento = true; salidaPir(e, 30000); e.movimiento = false;
+  igual(salidaPir(e, 32999), 1); igual(salidaPir(e, 33000), 0);
+  e.movimiento = true;
+  igual(salidaPir(e, 34000), 0, 'descansando: no detecta');
+  igual(salidaPir(e, 35500), 1, 'después del descanso sí');
+  igual(e._pir.detecciones, 2);
+});
+prueba('A17: la traducción en JavaScript hace lo mismo que el código', () => {
+  const estado = { tiempo: 5 };
+  let ahora = 0;
+  const serie = [];
+  const ard = crearArduino({
+    programa: P.a17.def.programa, alCambiarPin() {}, alImprimir: (t) => serie.push(t),
+    leerDigital: (pin) => (pin === 2 ? salidaPir(estado, ahora) : undefined),
+  });
+  for (let t = 0; t < 45000; t += 10) { ahora = ard.reloj; estado.movimiento = ahora >= 35000 && ahora < 36000; ard.avanzar(10); }
+  const r = conPir(P.a17.texto, 45000, { tiempo: 5 }, (t, e) => { e.movimiento = t >= 35000 && t < 36000; });
+  igual(serie, r.serie);
+});
+prueba('A17 reto: contador de personas', () => {
+  const t = P.a17.texto.replace('int anterior = LOW;', 'int anterior = LOW;\nint contador = 0;')
+    .replace('      Serial.println("¡Movimiento detectado!");', '      Serial.println("¡Movimiento detectado!");\n      contador++;\n      Serial.print("Personas que pasaron: ");\n      Serial.println(contador);');
+  const r = conPir(t, 60000, { tiempo: 3 }, (tt, e) => { e.movimiento = (tt >= 31000 && tt < 31500) || (tt >= 45000 && tt < 45500); });
+  igual(r.avisos, []);
+  igual(r.serie.filter((x) => x.startsWith('Personas')), ['Personas que pasaron: 1', 'Personas que pasaron: 2']);
+});
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);
