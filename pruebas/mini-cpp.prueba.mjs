@@ -24,7 +24,7 @@ function correr(texto, ms = 1000, op = {}) {
   const serie = [];
   const avisos = [...r.avisos];
   const ard = crearArduino({
-    programa: r.crear({ alAviso: (a) => avisos.push(a), pulseIn: op.pulseIn && ((...x) => op.pulseIn(...x)) }),
+    programa: r.crear({ alAviso: (a) => avisos.push(a), pulseIn: op.pulseIn && ((...x) => op.pulseIn(...x)), dht: op.dht }),
     alCambiarPin: (pin, valor, tipo) => cambios.push([ard ? ard.reloj : 0, pin, valor, tipo]),
     alImprimir: (t) => serie.push(t),
     leerDigital: op.leerDigital,
@@ -32,6 +32,7 @@ function correr(texto, ms = 1000, op = {}) {
     oled: op.oled,
     placa: op.placa,
     leerTactil: op.leerTactil,
+    leerSensor: op.leerSensor,
   });
   for (let t = 0; t < ms; t += 10) {
     if (op.cada) op.cada(ard.reloj);
@@ -1019,6 +1020,61 @@ prueba('ledc: solo en el ESP32 y las funciones del núcleo 2 explican el cambio'
   error(prog('ledcAttach(9, 50, 16);', ''), 'solo existe en el ESP32', 3);
   error(prog('ledcSetup(0, 50, 16);', ''), 'núcleo 2', 3, 'esp32');
   error(prog('ledcAttachPin(13, 0);', ''), 'ledcAttach(pin, frecuencia, bits)', 3, 'esp32');
+});
+
+// ---------- S41c: sensor DHT (E3 y E4) ----------
+P.e3 = await codigoDe('e3');
+P.e4 = await codigoDe('e4');
+const DHT11 = { pin: 4, tipo: 11 };
+const clima = (estado) => (n) => P.e3.def.simulacion.leerSensor(n, estado);
+prueba('E3 y E4: el código del editor es el mismo que el .ino', () => {
+  igual(P.e3.texto.trim(), inoEsp('e3_dht11_monitor.ino').trim());
+  igual(P.e4.texto.trim(), inoEsp('e4_oled_dht11.ino').trim());
+});
+prueba('E3 original: una medida cada 2 s y mensaje si se desconecta', () => {
+  const estado = { temp: 24, hum: 55 };
+  const r = esp(P.e3.texto, 6500, { dht: DHT11, leerSensor: clima(estado), cada: (t) => { estado.suelto = t > 4100 && t < 6200; } });
+  igual(r.avisos, []);
+  igual(r.serie, ['Temperatura: 24.00 °C   Humedad: 55.00 %', 'Temperatura: 24.00 °C   Humedad: 55.00 %', 'No se pudo leer el DHT11. Revisa los cables.']);
+});
+prueba('DHT: la biblioteca repite la medida si no han pasado 2 s', () => {
+  const estado = { temp: 20, hum: 50 };
+  const t = P.e3.texto.replace('delay(2000);', 'delay(500);');
+  const r = esp(t, 2600, { dht: DHT11, leerSensor: clima(estado), cada: (ms) => { estado.temp = ms < 700 ? 20 : 30; } });
+  // lee a los 0.5 s (20 °C); a los 1, 1.5 y 2 s repite; a los 2.5 s ya lee 30 °C
+  igual(r.serie.map((x) => x.slice(13, 18)), ['20.00', '20.00', '20.00', '20.00', '30.00']);
+});
+prueba('DHT: Fahrenheit, sensación térmica, DHT22 por error, pin equivocado y sin begin', () => {
+  const estado = { temp: 35, hum: 60 };
+  const base = prog('Serial.begin(115200);\ndht.begin();', 'delay(2000);\nfloat t = dht.readTemperature();\nfloat h = dht.readHumidity();\nSerial.println(dht.readTemperature(true));\nSerial.println(dht.computeHeatIndex(t, h, false), 1);\nSerial.println(isnan(t));', '#include <DHT.h>\nDHT dht(4, DHT11);');
+  const r = esp(base, 2100, { dht: DHT11, leerSensor: clima(estado) });
+  igual(r.serie, ['95.00', '45.0', '0']); // sensación térmica de la biblioteca: 45.05 °C
+  const r22 = esp(base.replace('DHT11', 'DHT22'), 2100, { dht: DHT11, leerSensor: clima(estado) });
+  igual(r22.serie[0], `${((35 * 256 * 0.1) * 1.8 + 32).toFixed(2)}`);
+  tiene(r22.avisos, 'DHT22');
+  const pin = esp(base.replace('DHT dht(4', 'DHT dht(5'), 2100, { dht: DHT11, leerSensor: clima(estado) });
+  igual(pin.serie[0], 'nan');
+  tiene(pin.avisos, 'conectado al pin 4');
+  const sinBegin = esp(prog('Serial.begin(115200);', 'Serial.println(dht.readTemperature());\ndelay(1000);', '#include <DHT.h>\nDHT dht(4, DHT11);'), 2100, { dht: DHT11, leerSensor: clima(estado) });
+  igual(sinBegin.serie, ['nan', 'nan', '35.00']);
+  tiene(sinBegin.avisos, 'falta dht.begin()');
+});
+prueba('DHT: errores en español', () => {
+  error('DHT dht(4, DHT11);\nvoid setup() {}\nvoid loop() {}\n', '#include <DHT.h>', 1, 'esp32');
+  error('#include <DHT.h>\nDHT dht(4);\nvoid setup() {}\nvoid loop() {}\n', 'lleva 2 datos', 2, 'esp32');
+  error('#include <DHT.h>\nDHT dht(4, DHT11);\nvoid setup() { dht.readTemp(); }\nvoid loop() {}\n', 'readTemperature', 3, 'esp32');
+  error('#include <DHT.h>\nDHT dht(4, DHT11);\nvoid setup() { float x = dht; }\nvoid loop() {}\n', 'es el sensor, no un número', 3, 'esp32');
+  error(prog('int x = DHT11;', ''), '#include <DHT.h>', 3, 'esp32');
+});
+prueba('E4 original: saludo, temperatura y humedad en la pantalla', () => {
+  const estado = { temp: 27, hum: 40 };
+  const pant = oledFalsa();
+  const r = esp(P.e4.texto, 4200, { dht: DHT11, leerSensor: clima(estado), oled: pant.api });
+  igual(r.avisos, []);
+  igual(pant.mostrado, 'Estacion del clima\n27 C\n40 %\n');
+  const pant2 = oledFalsa();
+  esp(P.e4.texto, 1000, { dht: DHT11, leerSensor: clima(estado), oled: pant2.api });
+  igual(pant2.mostrado, 'Hola!\n');
 });
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);

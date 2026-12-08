@@ -14,6 +14,8 @@
 //                regresa undefined para usar la de la práctica
 //   textoPin(pin, estado, arduino)  (opcional) texto propio de un pin en la lista (en lugar del de la práctica)
 //   alPin(pin, valor, tipo, piezas, estado, arduino)  (opcional) mueve el 3D en lugar del alPin de la práctica
+//   dht          (opcional) { pin, tipo }: hay un sensor DHT (tipo 11 = DHT11) en ese pin; sus números salen de
+//                simulacion.leerSensor de la práctica
 //   ultrasonico  (opcional) { trig, echo }: hay un sensor HC-SR04 que contesta a pulseIn solo si
 //                TRIG le da la orden (ver js/comun/ultrasonico.js); el tiempo del eco sale de
 //                simulacion.pulseIn de la práctica
@@ -408,6 +410,42 @@ export const PRACTICAS_EDITOR = {
     pinDebil(pin, valor, piezas) {
       if (pin === 23) piezas.led.userData.setEncendido(0);
     },
+  },
+
+  e3: {
+    cargar: () => import('./practicas/e3.js'),
+    corto: 'E3 · DHT11',
+    archivo: 'mi_dht11.ino',
+    circuito: 'Módulo DHT11 con la S (datos) en el GPIO 4, + a 3V3 y − a GND. Usa la biblioteca DHT.h. El DHT11 da números enteros y solo mide una vez cada 2 segundos. Cambia el clima con los deslizadores.',
+    ideas: [
+      'Mide más seguido: cambia `delay(2000)` por `delay(500)` y mueve la temperatura. ¿Cambia el número cada medio segundo? (La biblioteca repite la última medida si no han pasado 2 segundos.)',
+      'Grados Fahrenheit: `float fahrenheit = dht.readTemperature(true);` y muéstralos.',
+      'Sensación térmica: `float sensacion = dht.computeHeatIndex(temperatura, humedad, false);`. Sube la humedad con 35 °C: ¿se siente más calor?',
+      'Alerta de calor: si la temperatura pasa de 30, que también diga "Hace calor, toma agua".',
+      'Máxima del día: crea arriba `float maxima = -100;` y guárdala cuando la temperatura sea mayor. Muéstrala.',
+      'Cambia `DHT11` por `DHT22` en la línea `DHT dht(PIN_DHT, DHT11);`. ¿Qué números salen? ¿Por qué hay que decirle a la biblioteca qué sensor es?',
+      'Cambia `const int PIN_DHT = 4;` por `5`. ¿Qué sale en el monitor serie? Lee el aviso.',
+      'Mantén presionado "desconectar el cable de datos". ¿Qué hace `return;` en ese caso?',
+    ],
+    dht: { pin: 4, tipo: 11 },
+  },
+
+  e4: {
+    cargar: () => import('./practicas/e4.js'),
+    corto: 'E4 · Clima OLED',
+    archivo: 'mi_estacion_oled.ino',
+    circuito: 'Pantalla OLED de 128 × 64 (SDA en el GPIO 21, SCL en el 22, dirección 0x3C) y DHT11 con la S en el GPIO 4. Se dibuja en la memoria y se ve hasta display().',
+    ideas: [
+      'Cambia el saludo de inicio: en lugar de "Hola!" pon tu nombre (con `setTextSize(2)` si no cabe).',
+      'Un decimal: cambia `pantalla.print(temperatura, 0);` por `pantalla.print(temperatura, 1);`. ¿Por qué siempre sale .0? (El DHT11 mide en grados enteros.)',
+      'Marco: dibuja `pantalla.drawRect(0, 0, 128, 64, SSD1306_WHITE);` antes de `display()`.',
+      'Barra de humedad: `pantalla.fillRect(0, 60, map(humedad, 0, 100, 0, 128), 4, SSD1306_WHITE);`.',
+      'Alerta: si la humedad pasa de 70, que la pantalla se vea al revés con `pantalla.invertDisplay(true);` (y `false` si no).',
+      'Fahrenheit en pequeño: con `setTextSize(1)` y `setCursor(80, 46)`, escribe `dht.readTemperature(true)` y "F".',
+      'Cambia `DHT11` por `DHT22`. ¿Qué números salen en la pantalla?',
+      'Borra el `pantalla.display();` de loop. ¿Qué se queda en la pantalla y por qué?',
+    ],
+    dht: { pin: 4, tipo: 11 },
   },
 
   e8: {

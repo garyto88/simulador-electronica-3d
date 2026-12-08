@@ -141,6 +141,8 @@ export async function iniciarEditor(main) {
           ' y también ', el('code', {}, 'writeMicroseconds, attached, detach'), '.'),
         el('li', {}, 'La biblioteca ', el('code', {}, '#include <Stepper.h>'), ' (motor de 4 cables): ', el('code', {}, 'Stepper motor(2048, 8, 10, 9, 11);'), ', ',
           el('code', {}, 'motor.setSpeed(10); motor.step(512);'), '.'),
+        el('li', {}, 'El sensor ', el('code', {}, '#include <DHT.h>'), ': ', el('code', {}, 'DHT dht(4, DHT11); dht.begin(); dht.readTemperature(); dht.readHumidity();'), ', ',
+          el('code', {}, 'computeHeatIndex'), ' e ', el('code', {}, 'isnan'), '.'),
         el('li', {}, 'La pantalla OLED (', el('code', {}, 'Adafruit_SSD1306.h'), '): ', el('code', {}, 'begin, clearDisplay, setTextSize, setTextColor, setCursor, print, println, display'),
           ', figuras (', el('code', {}, 'drawPixel, drawLine, drawRect, fillRect, drawCircle, fillCircle, drawTriangle…'), '), ', el('code', {}, 'invertDisplay'), ' y ', el('code', {}, 'F("texto")'), '.')),
       el('p', { class: 'nota' }, 'Todavía no entiende otras bibliotecas (#include), String, char, switch, arreglos de dos dimensiones ni girar la pantalla (setRotation). '
@@ -334,6 +336,7 @@ export async function iniciarEditor(main) {
       arduino = crearArduino({
         placa: def.placa,
         leerTactil: (pin) => (sim.leerTactil ? sim.leerTactil(pin, estadoControles) : 60),
+        leerSensor: (nombre) => (sim.leerSensor ? sim.leerSensor(nombre, estadoControles) : NaN),
         programa: preparado.crear({
           alAviso: (a) => {
             avisosEjecucion.push(a);
@@ -346,6 +349,7 @@ export async function iniciarEditor(main) {
             if (vista3d && esp && pin === 2) vista3d.piezas.esp?.userData?.setLedAzul?.(false);
           },
           pulseIn: ultrasonico ? ultrasonico.medir : undefined,
+          dht: conf.dht,
         }),
         alCambiarPin(pin, valor, tipo) {
           pinesSim[pin] = { valor, tipo };

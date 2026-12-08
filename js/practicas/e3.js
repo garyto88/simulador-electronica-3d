@@ -7,6 +7,7 @@
 
 export default {
   id: 'e3',
+  editable: true, // se puede programar en editor.html?p=e3
   placa: 'esp32',
   numero: 'E3',
   titulo: 'Temperatura y humedad con DHT11',

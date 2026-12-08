@@ -22,6 +22,8 @@
 // Pantalla OLED (Adafruit_SSD1306 + Adafruit_GFX): Adafruit_SSD1306 pantalla(128, 64, &Wire, -1);
 // begin, clearDisplay, setTextSize, setTextColor, setCursor, print, println, figuras y display (A.oled).
 // F("texto") se acepta (en el Arduino guarda el texto en la memoria del programa).
+// Sensor DHT (biblioteca DHT.h de Adafruit): DHT dht(4, DHT11); begin, readTemperature, readHumidity,
+// computeHeatIndex; isnan(x). El sensor de la práctica lo da quien ejecuta (op.dht = { pin, tipo }).
 //
 // pulseIn: el sensor que contesta lo da quien ejecuta (op.pulseIn, ver crear abajo); sin él,
 // se usa A.pulseIn del simulador. delayMicroseconds sí avanza el reloj (en fracciones de ms).
@@ -161,6 +163,8 @@ const FUNCIONES = {
   ledcWrite: [2, 2, 'bool', 'ledcWrite necesita 2 datos: el pin y el duty (de 0 al máximo de sus bits). Ejemplo: ledcWrite(13, 4915);'],
   ledcRead: [1, 1, 'ulong', 'ledcRead necesita 1 dato: el pin.'],
   ledcDetach: [1, 1, 'bool', 'ledcDetach necesita 1 dato: el pin.'],
+  isnan: [1, 1, 'bool', 'isnan necesita 1 dato: el número que quieres revisar. Ejemplo: isnan(temperatura)'],
+  isinf: [1, 1, 'bool', 'isinf necesita 1 dato.'],
   pulseIn: [2, 3, 'ulong', 'pulseIn necesita 2 o 3 datos: el pin, HIGH o LOW y (si quieres) cuántos microsegundos esperar como máximo. Ejemplo: pulseIn(ECHO, HIGH)'],
 };
 // Métodos de un Servo: [mínimo de datos, máximo, tipo que regresa, ayuda]
@@ -212,8 +216,19 @@ const CONSTANTES_OLED = {
   SSD1306_WHITE: ['int', 1], SSD1306_BLACK: ['int', 0], SSD1306_INVERSE: ['int', 2],
   WHITE: ['int', 1], BLACK: ['int', 0], INVERSE: ['int', 2],
 };
+// Métodos del sensor DHT (biblioteca DHT.h de Adafruit)
+const DHT_METODOS = {
+  begin: [0, 1, 'void', 'begin() prepara el sensor. Ejemplo: dht.begin();'],
+  readTemperature: [0, 2, 'float', 'readTemperature() da los grados Celsius; con true da Fahrenheit.'],
+  readHumidity: [0, 1, 'float', 'readHumidity() da la humedad en %.'],
+  computeHeatIndex: [2, 3, 'float', 'computeHeatIndex necesita la temperatura y la humedad (y false si la temperatura está en Celsius).'],
+  convertCtoF: [1, 1, 'float', 'convertCtoF necesita 1 dato: los grados Celsius.'],
+  convertFtoC: [1, 1, 'float', 'convertFtoC necesita 1 dato: los grados Fahrenheit.'],
+};
+const CONSTANTES_DHT = { DHT11: ['int', 11], DHT12: ['int', 12], DHT21: ['int', 21], DHT22: ['int', 22], AM2301: ['int', 21] };
 /** Bibliotecas que entiende el editor (#include) → nombre corto. Wire, SPI y Adafruit_GFX vienen con la OLED. */
 const BIBLIOTECAS = {
+  'DHT.h': 'DHT',
   'Servo.h': 'Servo', 'Stepper.h': 'Stepper', 'Adafruit_SSD1306.h': 'Adafruit_SSD1306',
   'Adafruit_GFX.h': 'Adafruit_GFX', 'Wire.h': 'Wire', 'SPI.h': 'SPI', 'Arduino.h': 'Arduino',
 };
@@ -266,7 +281,7 @@ function separar(texto) {
         const lib = /^[<"]\s*([\w.]+)\s*[>"]$/.exec(m[2].trim());
         if (lib && BIBLIOTECAS[lib[1]]) bibliotecas.add(BIBLIOTECAS[lib[1]]);
         else {
-          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h, Stepper.h y la de la pantalla OLED (Wire.h, Adafruit_GFX.h y Adafruit_SSD1306.h); todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
+          throw new ErrorPrograma(`este editor solo entiende las bibliotecas Servo.h, Stepper.h, DHT.h y la de la pantalla OLED (Wire.h, Adafruit_GFX.h y Adafruit_SSD1306.h); todavía no puede usar ${m[2].trim() || 'esa biblioteca'}. Quita esa línea.`, linea);
         }
       } else if (m && m[1] === 'define') {
         const d = /^([A-Za-z_]\w*)\s+(.+)$/.exec(m[2]);
@@ -440,9 +455,10 @@ function crearParser(piezas) {
       if (p.t === 'id' && p.v === 'Servo') { elementos.push(declaracionServo()); continue; }
       if (p.t === 'id' && p.v === 'Stepper') { elementos.push(declaracionStepper()); continue; }
       if (p.t === 'id' && p.v === 'Adafruit_SSD1306') { elementos.push(declaracionOled()); continue; }
+      if (p.t === 'id' && p.v === 'DHT' && ver(1).t === 'id') { elementos.push(declaracionDht()); continue; }
       if (!empiezaTipo()) {
         if (p.t === 'id' && ver(1).t === 'id') {
-          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo', 'Stepper', 'Adafruit_SSD1306']);
+          const s = sugerir(p.v, [...Object.keys(PALABRAS_TIPO), 'Servo', 'Stepper', 'Adafruit_SSD1306', 'DHT']);
           throw new ErrorPrograma(`no conozco el tipo «${p.v}».${s}`, p.linea);
         }
         if (p.t === 'id') {
@@ -509,6 +525,16 @@ function crearParser(piezas) {
     if (es(',')) throw new ErrorPrograma('declara un motor paso a paso en cada línea.', linea);
     esperar(';');
     return { clase: 'stepper', nombre: nom, args, linea };
+  }
+
+  /** DHT dht(4, DHT11);  (pin de datos y tipo de sensor; arriba de setup) */
+  function declaracionDht() {
+    const linea = tomar().linea; // DHT
+    const nom = nombre('el nombre del sensor (por ejemplo: DHT dht(4, DHT11);)');
+    if (!es('(')) throw new ErrorPrograma(`después de DHT ${nom} van entre paréntesis el pin y el tipo de sensor. Ejemplo: DHT ${nom}(4, DHT11);`, linea);
+    const args = argumentos(`DHT ${nom}`);
+    esperar(';');
+    return { clase: 'dht', nombre: nom, args, linea };
   }
 
   /** Adafruit_SSD1306 pantalla(128, 64, &Wire, -1);  (arriba de setup) */
@@ -656,6 +682,9 @@ function crearParser(piezas) {
           break;
         case 'Stepper':
           if (ver(1).t === 'id') throw new ErrorPrograma(`escribe Stepper ${ver(1).v}(…); arriba de setup, fuera de las funciones: así el motor existe en todo el programa.`, linea);
+          break;
+        case 'DHT':
+          if (ver(1).t === 'id') throw new ErrorPrograma(`escribe DHT ${ver(1).v}(4, DHT11); arriba de setup, fuera de las funciones.`, linea);
           break;
         case 'Adafruit_SSD1306':
           if (ver(1).t === 'id') throw new ErrorPrograma(`escribe Adafruit_SSD1306 ${ver(1).v}(128, 64, &Wire, -1); arriba de setup, fuera de las funciones.`, linea);
@@ -969,6 +998,10 @@ function revisar(elementos, bibliotecas = new Set()) {
           throw new ErrorPrograma(`${e.nombre} no existe en el ESP32: usa el número de GPIO (por ejemplo, analogRead(34)).`, e.linea);
         }
         const v = buscar(e.nombre, ambitos);
+        if (!v && CONSTANTES_DHT[e.nombre]) {
+          if (!bibliotecas.has('DHT')) throw new ErrorPrograma(`${e.nombre} es de la biblioteca del sensor: escribe #include <DHT.h> arriba.`, e.linea);
+          e.constante = CONSTANTES_DHT[e.nombre]; e.tipo = e.constante[0]; return e.tipo;
+        }
         if (!v && CONSTANTES_OLED[e.nombre]) {
           if (!bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma(`${e.nombre} es de la biblioteca de la pantalla: escribe #include <Adafruit_SSD1306.h> arriba.`, e.linea);
           e.constante = CONSTANTES_OLED[e.nombre]; e.tipo = e.constante[0]; return e.tipo;
@@ -976,6 +1009,9 @@ function revisar(elementos, bibliotecas = new Set()) {
         if (!v) {
           if (funciones[e.nombre] || FUNCIONES[e.nombre]) throw new ErrorPrograma(`a ${e.nombre} le faltan los paréntesis: ${e.nombre}( )`, e.linea);
           throw new ErrorPrograma(`no conozco «${e.nombre}»: no es una variable ni una palabra de Arduino.${sugerir(e.nombre, conocidos(ambitos))}`, e.linea);
+        }
+        if (v.dht) {
+          throw new ErrorPrograma(`${e.nombre} es el sensor, no un número. Para leerlo usa ${e.nombre}.readTemperature() o ${e.nombre}.readHumidity().`, e.linea);
         }
         if (v.oled) {
           throw new ErrorPrograma(`${e.nombre} es la pantalla, no un número. Para escribir en ella usa ${e.nombre}.print(…) y ${e.nombre}.display();`, e.linea);
@@ -1088,13 +1124,13 @@ function revisar(elementos, bibliotecas = new Set()) {
             if (e.objeto.toLowerCase() === 'serial') throw new ErrorPrograma(`se escribe Serial, con S mayúscula (escribiste ${e.objeto}).`, e.linea);
             throw new ErrorPrograma(`no conozco «${e.objeto}».${sugerir(e.objeto, conocidos(ambitos))} Si es un servo, escribe arriba de setup: Servo ${e.objeto};`, e.linea);
           }
-          if (!o.servo && !o.stepper && !o.oled) throw new ErrorPrograma(`${e.objeto} es una variable, no un objeto: solo los servos, los motores paso a paso, la pantalla y Serial llevan punto.`, e.linea);
-          const tabla = o.servo ? SERVO : o.stepper ? STEPPER : OLED;
+          if (!o.servo && !o.stepper && !o.oled && !o.dht) throw new ErrorPrograma(`${e.objeto} es una variable, no un objeto: solo los servos, los motores paso a paso, la pantalla, el sensor DHT y Serial llevan punto.`, e.linea);
+          const tabla = o.servo ? SERVO : o.stepper ? STEPPER : o.oled ? OLED : DHT_METODOS;
           const m = tabla[e.metodo];
           if (!m) {
             const parecido = Object.keys(tabla).find((k) => k.toLowerCase() === e.metodo.toLowerCase());
             if (parecido) throw new ErrorPrograma(`se escribe ${e.objeto}.${parecido}: las mayúsculas y minúsculas cuentan.`, e.linea);
-            const que = o.servo ? 'un servo' : o.stepper ? 'un motor paso a paso' : 'la pantalla';
+            const que = o.servo ? 'un servo' : o.stepper ? 'un motor paso a paso' : o.oled ? 'la pantalla' : 'el sensor DHT';
             if (o.oled) throw new ErrorPrograma(`la pantalla no entiende ${e.metodo} en este editor.${sugerir(e.metodo, Object.keys(tabla))} Entiende begin, clearDisplay, display, setTextSize, setTextColor, setCursor, print, println y figuras (drawPixel, drawLine, drawRect, fillRect, drawCircle, fillCircle…).`, e.linea);
             throw new ErrorPrograma(`${que} no entiende ${e.metodo}. Entiende ${Object.keys(tabla).join(', ').replace(/, ([^,]*)$/, ' y $1')}.${sugerir(e.metodo, Object.keys(tabla))}`, e.linea);
           }
@@ -1190,6 +1226,16 @@ function revisar(elementos, bibliotecas = new Set()) {
         }
         globales.set(v.nombre, { servo: true });
       });
+    }
+    if (e.clase === 'dht') {
+      if (!bibliotecas.has('DHT')) throw new ErrorPrograma('DHT es de la biblioteca del sensor de temperatura: escribe #include <DHT.h> en la primera línea del programa.', e.linea);
+      if (globales.has(e.nombre)) throw new ErrorPrograma(`ya hay algo que se llama ${e.nombre}: usa otro nombre para el sensor.`, e.linea);
+      if (constante(e.nombre) || FUNCIONES[e.nombre] || funciones[e.nombre] || e.nombre === 'Serial') {
+        throw new ErrorPrograma(`${e.nombre} ya es un nombre de Arduino o de una función: ponle otro nombre al sensor.`, e.linea);
+      }
+      if (e.args.length < 2 || e.args.length > 3) throw new ErrorPrograma(`DHT ${e.nombre}( ) lleva 2 datos: el pin y el tipo de sensor. Ejemplo: DHT ${e.nombre}(4, DHT11);`, e.linea);
+      e.args.forEach((a) => { const t = tipoDe(a, [globales]); revisarTexto(a); if (t === 'void') throw new ErrorPrograma('esa función no regresa ningún valor: no se puede usar como dato.', a.linea); });
+      globales.set(e.nombre, { dht: true });
     }
     if (e.clase === 'oled') {
       if (!bibliotecas.has('Adafruit_SSD1306')) throw new ErrorPrograma('Adafruit_SSD1306 es de la biblioteca de la pantalla: escribe #include <Adafruit_SSD1306.h> arriba (con Wire.h y Adafruit_GFX.h).', e.linea);
@@ -1407,6 +1453,8 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
         A.digitalWrite(pin, 0); // deja de sacar pulsos
         return 1;
       }
+      case 'isnan': return Number.isNaN(args[0]) ? 1 : 0;
+      case 'isinf': return args[0] === Infinity || args[0] === -Infinity ? 1 : 0;
       case 'touchRead': {
         const pin = pinValido(args[0], L);
         if (!ESP32_TACTILES.includes(pin)) {
@@ -1560,6 +1608,93 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
   }
 
   /**
+   * Sensor DHT, como la biblioteca DHT.h de Adafruit: lee de verdad como máximo cada 2 s (si se pide antes,
+   * repite la lectura anterior); cada lectura nueva tarda unos 25 ms. Sin begin, la primera lectura llega hasta
+   * los 2 s. Los bytes del DHT11 se interpretan según el tipo declarado (con DHT22 salen números raros).
+   */
+  function* llamarDht(e, args, d) {
+    const L = e.linea;
+    const nombre = e.objeto;
+    const aF = (c) => c * 1.8 + 32;
+    switch (e.metodo) {
+      case 'begin':
+        d.iniciado = true;
+        d.ultima = A.millis() - 2000;
+        return 0;
+      case 'convertCtoF': return aF(args[0]);
+      case 'convertFtoC': return (args[0] - 32) * 0.55555;
+      case 'computeHeatIndex': {
+        // Fórmula de la biblioteca (Rothfusz con ajustes), en Fahrenheit.
+        const enF = args.length > 2 ? !!args[2] : true;
+        const t = enF ? args[0] : aF(args[0]);
+        const h = args[1];
+        let hi = 0.5 * (t + 61.0 + (t - 68.0) * 1.2 + h * 0.094);
+        if (hi > 79) {
+          hi = -42.379 + 2.04901523 * t + 10.14333127 * h - 0.22475541 * t * h - 0.00683783 * t * t
+            - 0.05481717 * h * h + 0.00122874 * t * t * h + 0.00085282 * t * h * h - 0.00000199 * t * t * h * h;
+          if (h < 13 && t >= 80 && t <= 112) hi -= ((13 - h) * 0.25) * Math.sqrt((17 - Math.abs(t - 95)) * 0.05882);
+          else if (h > 85 && t >= 80 && t <= 87) hi += ((h - 85) * 0.1) * ((87 - t) * 0.2);
+        }
+        return enF ? hi : (hi - 32) * 0.55555;
+      }
+      default: break;
+    }
+    // readTemperature(F, forzar) o readHumidity(forzar)
+    const forzar = e.metodo === 'readTemperature' ? !!args[1] : !!args[0];
+    if (!d.iniciado) avisarUnaVez(`dht-begin-${nombre}`, L, `falta ${nombre}.begin(); en setup: sin él, el sensor no responde en los primeros 2 segundos.`);
+    const ahora = A.millis();
+    if (forzar || ahora - d.ultima >= 2000) {
+      d.ultima = ahora;
+      d.lectura = yield* leerDht(d, L, nombre);
+    }
+    const r = d.lectura;
+    if (!r) return NaN;
+    if (e.metodo === 'readHumidity') return r.h;
+    return args[0] ? aF(r.t) : r.t;
+  }
+
+  /** Una lectura del sensor: { t, h } o null si no contestó. */
+  function* leerDht(d, L, nombre) {
+    const s = opciones.dht;
+    if (!s) {
+      avisarUnaVez('dht-sin-sensor', L, 'en esta práctica no hay ningún sensor DHT conectado: la lectura sale nan.');
+      return null;
+    }
+    if (d.pin !== s.pin) {
+      avisarUnaVez(`dht-pin-${nombre}`, L, `el DHT11 está conectado al pin ${s.pin} y en el programa pusiste el ${d.pin}: no contesta y la lectura sale nan.`);
+      yield A.delay(3); // espera la respuesta que nunca llega
+      return null;
+    }
+    pasos = 0;
+    yield A.delay(25); // la orden de inicio (20 ms) y los 40 bits
+    const t = A.sensor('temperatura');
+    const h = A.sensor('humedad');
+    if (Number.isNaN(t) || Number.isNaN(h)) return null;
+    // Los 4 bytes que manda un DHT11: humedad (entero, decimal) y temperatura (entero, decimal).
+    const ht = Math.round(Math.abs(t) * 10);
+    const b = [Math.trunc(h) & 0xff, Math.round((h % 1) * 10) & 0xff, Math.trunc(ht / 10) & 0x7f, (ht % 10) | (t < 0 ? 0x80 : 0)];
+    switch (d.tipo) {
+      case 11: case 12: {
+        // Igual que DHT.cpp: el DHT11 marca el signo en el byte 3 y el DHT12 en el byte 2.
+        let tt = b[2];
+        if (d.tipo === 11 && (b[3] & 0x80)) tt = -1 - tt;
+        tt += (b[3] & 0x0f) * 0.1;
+        if (d.tipo === 12 && (b[2] & 0x80)) tt = -tt;
+        return { t: ajustar(tt, 'float'), h: ajustar(b[0] + b[1] * 0.1, 'float') };
+      }
+      case 21: case 22: {
+        if (d.tipo !== s.tipo) avisarUnaVez(`dht-tipo-${nombre}`, L, `el sensor de la práctica es un DHT11 y el programa dice DHT${d.tipo}: la biblioteca lee sus números de otra forma y salen valores raros.`);
+        let tt = (((b[2] & 0x7f) << 8) | b[3]) * 0.1;
+        if (b[2] & 0x80) tt = -tt;
+        return { t: ajustar(tt, 'float'), h: ajustar(((b[0] << 8) | b[1]) * 0.1, 'float') };
+      }
+      default:
+        avisarUnaVez(`dht-tipo-${nombre}`, L, `la biblioteca no conoce el tipo ${d.tipo}: usa DHT11 o DHT22.`);
+        return null;
+    }
+  }
+
+  /**
    * Métodos de la pantalla OLED (Adafruit_SSD1306): se dibuja en la memoria del Arduino y solo se ve
    * con display(). Sin begin no hay nada; begin sin dirección usa 0x3D (la pantalla de la práctica es 0x3C).
    */
@@ -1662,6 +1797,7 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
           const o = buscar(e.objeto, ambitos);
           if (!o) return 0; // Wire.begin(): la pantalla ya lo hace en begin
           if (o.oled) return llamarOled(e, args, o);
+          if (o.dht) return yield* llamarDht(e, args, o);
           return o.servo ? llamarServo(e, args, o) : yield* llamarStepper(e, args, o);
         }
         if (FUNCIONES[e.nombre]) return yield* llamarNativa(e, args, e.args.map((a) => a.tipo));
@@ -1818,6 +1954,12 @@ function crearEjecutor(elementos, funciones, opciones = {}) {
       for (const e of elementos) {
         if (e.clase === 'declaracion') yield* declarar(e, globales, [globales]);
         if (e.clase === 'oled') globales.set(e.nombre, { oled: true, iniciada: false, direccionMala: false });
+        if (e.clase === 'dht') {
+          const v = [];
+          for (const a of e.args) v.push(Math.trunc(yield* evaluar(a, [globales])));
+          pinValido(v[0], e.linea);
+          globales.set(e.nombre, { dht: true, pin: v[0], tipo: v[1], iniciado: false, ultima: 0, lectura: null });
+        }
         if (e.clase === 'stepper') {
           const v = [];
           for (const a of e.args) v.push(Math.trunc(yield* evaluar(a, [globales])));

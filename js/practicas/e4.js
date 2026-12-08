@@ -9,6 +9,7 @@
 
 export default {
   id: 'e4',
+  editable: true, // se puede programar en editor.html?p=e4
   placa: 'esp32',
   numero: 'E4',
   titulo: 'Pantalla OLED',

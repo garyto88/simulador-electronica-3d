@@ -1172,3 +1172,34 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   4.0.0 en sesiones anteriores y las ideas no usan funciones nuevas.
 - Sigue: S41c (biblioteca DHT; editor para E3 y E4).
 
+### 2026-12-08 04:12 (hora de Ciudad de México) — S41c. Sensor DHT en el editor; E3 y E4 (S41 terminado)
+
+- Habilidades: `verification-before-completion`.
+- **Intérprete:** `#include <DHT.h>`, `DHT dht(4, DHT11);` (también DHT12, DHT21, DHT22 y AM2301), `begin`,
+  `readTemperature()` (con `true`, Fahrenheit), `readHumidity()`, `computeHeatIndex`, `convertCtoF`, `convertFtoC`, e
+  `isnan`/`isinf`. Copié lo que hace la biblioteca real (DHT sensor library 1.4.7, revisé `DHT.cpp`):
+  - Solo lee de verdad cada 2 s; si se le pide antes, repite la medida anterior (por eso `delay(500)` no da números
+    nuevos). Sin `begin`, no contesta en los primeros 2 s (avisa). Cada lectura tarda unos 25 ms.
+  - El sensor simulado manda los 4 bytes de un DHT11 y la biblioteca los interpreta según el tipo declarado: con
+    `DHT22` salen números raros (24 °C → 614.4 °C), igual que en la vida real, y el editor explica por qué.
+  - Si el pin del programa no es el del sensor, o el cable está desconectado, sale `nan`.
+- **Editor para E3 y E4** (deslizadores de temperatura y humedad, botón para desconectar el cable, pantalla OLED en
+  E4) con 8 ideas cada una (E3: medir cada medio segundo, Fahrenheit, sensación térmica, alerta, máxima, DHT22,
+  pin equivocado, qué hace `return`; E4: saludo, un decimal, marco, barra de humedad, invertir con humedad alta,
+  Fahrenheit chico, DHT22 y borrar `display`). Menú ("21 prácticas"), lista de instrucciones, Guía y README.
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **117 bien, 0 con falla** (6 pruebas nuevas: E3 original con medidas cada 2 s
+    y mensaje al desconectar, la repetición dentro de 2 s, Fahrenheit, sensación térmica —45.0 °C a 35 °C y 60 %, la
+    misma fórmula de la biblioteca—, DHT22 por error, pin equivocado, sin begin, errores y E4 con "Hola!" y luego
+    "Estacion del clima / 27 C / 40 %").
+  - arduino-cli con DHT sensor library 1.4.7 y Adafruit SSD1306: compilan (con la placa UNO, porque el núcleo del
+    ESP32 pesa más de 1 GB) las soluciones de las ideas de E3 y E4 juntas; el intérprete en modo ESP32 las ejecuta
+    sin avisos.
+  - Navegador a 390 y 1366 px: E3 sigue a los deslizadores (0 a 50 °C, 20 a 90 %) y al desconectar dice "No se pudo
+    leer el DHT11"; E4 muestra "Hola!" y luego la temperatura y la humedad en la pantalla (revisé la captura).
+    Regresión de 45 páginas a 390 y 1366 px (90 revisiones): 0 errores y 0 desplazamiento horizontal. `sw.js`
+    regenerado.
+- **S41 terminado.** Quedan fuera del editor E5, E6 y E7 (WiFi y Bluetooth: necesitan simular la red y el celular) y
+  E9 (lector RFID MFRC522: otra biblioteca más). Si Edgar quiere, se pueden agregar como pendientes nuevos.
+- Sigue: S42 (A17, sensor de movimiento PIR).
+
