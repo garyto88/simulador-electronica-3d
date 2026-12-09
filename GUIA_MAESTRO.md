@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E11.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E12.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -83,6 +83,7 @@ Fuentes:
 | E9. Lector de tarjetas RFID | 2 sesiones de 50 min | 1, 4, 8 |
 | E10. ¿Qué es el Internet de las cosas? | 50 min | 2, 6, 8 |
 | E11. Enviar datos a internet | 2 sesiones de 50 min | 4, 5, 6 |
+| E12. Controlar un LED por internet | 2 sesiones de 50 min | 6, 7, 8 |
 
 ## Módulos básicos
 
@@ -689,3 +690,19 @@ Fuentes:
 - **Contenidos:** Comunicación y representación · Procesos técnicos · Factores
 - **Para el maestro:** Antes de clase, cree una cuenta gratuita en thingspeak.com (cuenta MathWorks con su correo; el plan gratuito es para uso no comercial y no pide tarjeta) y pruebe un canal. El plan gratuito permite 4 canales y un dato cada 15 s por canal: varios equipos NO pueden escribir en el mismo canal a la vez. Opciones: que los equipos se turnen, que cada equipo use uno de sus canales, o que lo hagan de tarea con la cuenta de un adulto. Haga el canal público ("Sharing") para verlo en el proyector. Recuerde que las claves de WiFi y la Write API Key no se publican.
 - Página: `practicas/e11.html` · Código: `codigos/esp32/e11_datos_a_internet.ino`
+
+### E12. Controlar un LED por internet (2 sesiones de 50 min)
+
+- **Objetivo:** Prender y apagar un LED del ESP32 desde el celular estando en cualquier lugar, usando un canal de internet como punto de encuentro.
+- **Qué se aprende:** Controlar un actuador desde cualquier lugar: el canal de internet como punto de encuentro (el celular escribe la orden y el ESP32 pregunta cada 5 s por la última); leer un valor con last.txt y HTTPClient; claves distintas para leer y escribir (mínimo permiso); estado seguro ante errores; comparar Strings y detectar cambios (ordenAnterior); por qué hay un retraso.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × LED rojo de 5 mm
+  - 1 × Resistencia de 220 Ω (rojo, rojo, café, dorado)
+  - 2 × Cables macho–macho
+  - 1 × Red WiFi de 2.4 GHz con internet y la cuenta de ThingSpeak de E11
+  - 1 × Un celular con internet (datos o cualquier WiFi)
+- **Contenidos:** Comunicación y representación · Resolución de problemas · Evaluación
+- **Para el maestro:** Usa la misma cuenta de ThingSpeak de E11, con un segundo canal "Control del LED". Pruebe primero los enlaces de favoritos (deben mostrar un número; 0 quiere decir que no se guardó). La prueba más convincente es dar la orden desde un celular con datos (no conectado al WiFi del salón). Recuerde el límite de 15 s entre órdenes del plan gratuito. Si varios equipos usan el mismo canal, todos sus LEDs obedecen la misma orden: puede ser divertido para cerrar la clase.
+- Página: `practicas/e12.html` · Código: `codigos/esp32/e12_led_por_internet.ino`

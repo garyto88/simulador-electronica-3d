@@ -2035,6 +2035,42 @@ P.r4 = await codigoDe('r4');
   });
 }
 
+// ---------- S54: controlar un LED por internet (E12) ----------
+{
+  const E12 = await import('../js/practicas/e12.js');
+  const leer = (clave = E12.CLAVE_LECTURA, canal = E12.CANAL) => `http://api.thingspeak.com/channels/${canal}/fields/1/last.txt?api_key=${clave}`;
+  prueba('E12: el canal guarda órdenes (con 15 s entre ellas) y entrega la última; -1 sin permiso', () => {
+    const d = { registros: [] };
+    const r = [
+      E12.servidorControl(leer(), d, 0).cuerpo,
+      E12.servidorControl(E12.enlaceOrden(1), d, 1000).cuerpo,
+      E12.servidorControl(E12.enlaceOrden(0), d, 5000).cuerpo,
+      E12.servidorControl(leer(), d, 6000).cuerpo,
+      E12.servidorControl(leer('OTRA'), d, 6000).cuerpo,
+      E12.servidorControl(leer(E12.CLAVE_LECTURA, '999'), d, 6000).cuerpo,
+      E12.servidorControl(E12.enlaceOrden(0), d, 16000).cuerpo,
+      E12.servidorControl(leer(), d, 17000).cuerpo,
+    ];
+    igual(r, ['', '1', '0', '1', '-1', '-1', '2', '0']);
+  });
+  prueba('E12: el ESP32 obedece la orden la siguiente vez que pregunta y sin internet avisa', () => {
+    const def = E12.default; const e = {}; const serie = []; const pines = {};
+    const ard = crearArduino({
+      programa: def.programa, placa: 'esp32', redes: def.simulacion.redes, alImprimir: (x) => serie.push(x),
+      alCambiarPin: (pin, v) => { pines[pin] = v; }, http: (url, reloj) => def.simulacion.http(url, e, reloj),
+    });
+    ard.avanzar(3000);
+    E12.servidorControl(E12.enlaceOrden(1), e._ctrl || (e._ctrl = { registros: [] }), 3000);
+    ard.avanzar(1000);
+    const antes = pines[4];
+    ard.avanzar(5000);
+    igual([antes, pines[4], pines[2]], [0, 1, 1], 'tarda hasta 5 s; el azul indica conexión');
+    e.sinInternet = true;
+    ard.avanzar(5000);
+    igual(serie, ['Conectando... listo', 'Nueva orden: 1', 'Error al leer, codigo -1']);
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

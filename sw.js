@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = '49de812e237b';
+const VERSION = 'ac510796d70d';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -51,6 +51,7 @@ const ARCHIVOS = [
   'codigos/arduino/r3_evita_obstaculos.ino',
   'codigos/arduino/r4_seguidor_linea.ino',
   'codigos/esp32/e11_datos_a_internet.ino',
+  'codigos/esp32/e12_led_por_internet.ino',
   'codigos/esp32/e1_parpadeo_esp32.ino',
   'codigos/esp32/e2_sensor_tactil.ino',
   'codigos/esp32/e3_dht11_monitor.ino',
@@ -129,6 +130,7 @@ const ARCHIVOS = [
   'js/practicas/e1.js',
   'js/practicas/e10.js',
   'js/practicas/e11.js',
+  'js/practicas/e12.js',
   'js/practicas/e2.js',
   'js/practicas/e3.js',
   'js/practicas/e4.js',
@@ -179,6 +181,7 @@ const ARCHIVOS = [
   'practicas/e1.html',
   'practicas/e10.html',
   'practicas/e11.html',
+  'practicas/e12.html',
   'practicas/e2.html',
   'practicas/e3.html',
   'practicas/e4.html',

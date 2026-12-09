@@ -47,6 +47,7 @@ export const PRACTICAS = {
     { id: 'e9', numero: 'E9', titulo: 'Lector de tarjetas RFID', resumen: 'Lee una tarjeta y enciende el LED verde o el rojo.', listo: true },
     { id: 'e10', numero: 'E10', titulo: '¿Qué es el Internet de las cosas?', resumen: 'Lección: sigue el viaje de un dato del sensor al celular, y de una orden de regreso.', listo: true },
     { id: 'e11', numero: 'E11', titulo: 'Enviar datos a internet', resumen: 'La temperatura viaja a un canal gratuito y la ves en gráficas desde donde estés.', listo: true },
+    { id: 'e12', numero: 'E12', titulo: 'Controlar un LED por internet', resumen: 'Prende el LED del ESP32 desde el celular, estés donde estés.', listo: true },
   ],
 };
 

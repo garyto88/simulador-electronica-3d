@@ -46,6 +46,9 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   El plan gratuito da 4 canales y acepta un dato cada 15 s por canal: varios equipos no pueden escribir a la vez en
   el mismo canal. ¿Prefieres que los equipos se turnen, usar los 4 canales para 4 equipos, o dejarlo de tarea con la
   cuenta de un adulto? Si tu escuela tiene licencia de MATLAB, quizá tengas más canales.
+- E12 (S54): no pude abrir la página oficial de escritura de ThingSpeak desde la sesión automática. Los enlaces de
+  favoritos (`http://api.thingspeak.com/update?api_key=…&field1=1`) son la forma común de escribir un dato; antes de la
+  clase, ¿puedes abrir uno en tu navegador y confirmar que muestra un número? Si muestra 0, espera 15 s y repite.
 
 ## Entradas
 
@@ -1788,3 +1791,30 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - Chromium a 390 y 1366 px: se conecta, guarda 2 registros, la gráfica sube al mover la temperatura y sin internet el
     monitor dice "Error al enviar, codigo -1"; regresión de 53 páginas (106 revisiones): 0 errores.
 - Sigue: S54 (E12, controlar un LED desde el celular por internet).
+
+### 2026-12-08 20:31 (hora de Ciudad de México) — S54. E12. Controlar un LED por internet
+
+- Habilidades: `verification-before-completion`.
+- **Diseño:** el mismo servicio de E11 (ThingSpeak), con un segundo canal "Control del LED" como punto de encuentro
+  (lección E10). El celular da la orden abriendo uno de dos enlaces guardados en favoritos
+  (`…/update?api_key=CLAVE_DE_ESCRITURA&field1=1` o `=0`), desde cualquier lugar y con datos; el ESP32 pregunta cada 5 s
+  por el último valor (`…/channels/CANAL/fields/1/last.txt?api_key=CLAVE_DE_LECTURA`). No hace falta app ni abrir puertos
+  del módem. El ESP32 solo lleva la clave de **lectura** (mínimo permiso); la de escritura vive en el celular.
+- Datos revisados en la documentación oficial (https://www.mathworks.com/help/thingspeak/readlastfieldentry.html): la
+  respuesta de `last.txt` es solo el valor (por ejemplo `31.8`) y `-1` si no hay acceso. La página de escritura
+  (https://www.mathworks.com/help/thingspeak/writedata.html) no se pudo abrir desde esta sesión; la escritura con la
+  dirección `update` es la misma de E11 (ver "Preguntas para Edgar").
+- **Práctica E12** (`practicas/e12.html`, `js/practicas/e12.js`, `codigos/esp32/e12_led_por_internet.ino`, 2 sesiones): circuito
+  de E1 (LED con 220 Ω en el GPIO 4; el LED azul de la placa indica que ya hay WiFi). 6 pasos (crear el canal, guardar los
+  enlaces, probar con el celular fuera de la red). Código: `last.txt`, `orden.trim()`, cualquier valor que no sea "1" →
+  apagado (estado seguro), y `ordenAnterior` para avisar solo cuando cambia. Simulación: el "celular lejos de casa" con los
+  2 enlaces (muestra el número que contesta el canal, o 0 si fue antes de 15 s), el estado del canal y el interruptor
+  "Se va el internet". Preguntas: por qué tarda, por qué la clave de lectura y qué significa el 0. Reto: parpadeo del LED
+  azul cuando no se pueda leer la orden.
+- Verificación:
+  - `e12_led_por_internet.ino` **compila** para el ESP32 (núcleo 4.0.0, DOIT ESP32 DevKit V1, `--warnings all`): sin advertencias.
+  - `node pruebas/mini-cpp.prueba.mjs`: **201 bien, 0 con falla** (2 nuevas: el canal guarda y entrega órdenes con el límite de
+    15 s y -1 sin permiso; el ESP32 obedece la siguiente vez que pregunta y avisa sin internet).
+  - Chromium a 390 y 1366 px: "Prender" antes de ejecutar pide ejecutar; luego guarda (1), "Apagar" enseguida da 0, el LED
+    rojo se prende a los pocos segundos y el monitor dice "Nueva orden: 1"; regresión de 54 páginas (108 revisiones): 0 errores.
+- Sigue: S55 (Soldadura 1: seguridad y herramientas).
