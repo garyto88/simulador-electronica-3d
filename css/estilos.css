@@ -642,6 +642,12 @@ a.tarjeta:hover { border-color: var(--color-principal); }
 .bloque-codigo { margin: 16px 0; }
 .bloque-codigo h3 { margin: 0 0 4px; font-size: 1.1rem; color: var(--color-principal-oscuro); }
 .explicacion-bloque { margin: 0 0 8px; }
+.figura-bloque {
+  margin: 8px 0 12px; padding: 10px; border: 1px solid var(--color-borde); border-radius: 12px; background: #fff;
+}
+.figura-bloque svg { display: block; width: 100%; height: auto; max-width: 400px; margin: 0 auto; }
+.figura-par { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.figura-bloque figcaption { margin-top: 6px; font-size: 0.9rem; color: #4a5a6c; text-align: center; }
 .lineas-codigo {
   margin: 0; padding: 8px 0 8px 3.2em; border-radius: 12px; background: #1d2430; color: #e8edf3;
   font-size: 0.9rem; overflow-x: auto;

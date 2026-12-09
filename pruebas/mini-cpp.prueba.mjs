@@ -1775,6 +1775,44 @@ P.a22 = await codigoDe('a22');
   });
 }
 
+// ---------- S48: puente H L298N (R1) ----------
+P.r1 = await codigoDe('r1');
+{
+  const R1 = await import('../js/practicas/r1.js');
+  prueba('R1: qué hace el motor con ENA, IN1 e IN2 (hoja de datos del L298)', () => {
+    const m = (ena, in1, in2) => { const e = R1.estadoMotor({ ena, in1, in2 }); return [e.modo, Math.sign(e.giro)]; };
+    igual(m(200, 1, 0), ['adelante', 1]);
+    igual(m(200, 0, 1), ['atras', -1]);
+    igual(m(200, 0, 0), ['freno', 0], 'IN1 = IN2 con ENA prendido frena');
+    igual(m(200, 1, 1), ['freno', 0]);
+    igual(m(0, 0, 0), ['libre', 0], 'ENA en 0: suelto');
+    igual(m(R1.ARRANQUE - 1, 1, 0), ['adelante', 0], 'muy poco PWM: no arranca');
+    igual(R1.estadoMotor({ ena: 255, in1: 1, in2: 0 }).giro, 1);
+  });
+  prueba('R1: el .ino es el mismo que el código de la página', () => {
+    igual(P.r1.texto.trim(), ino('r1_puente_h.ino').trim());
+  });
+  prueba('R1: el intérprete corre el C++ igual que la simulación (funciones con parámetro definidas después de loop)', () => {
+    const correrR1 = (texto) => {
+      let programa = R1.default.programa; const avisos = [];
+      if (texto) { const r = prepararPrograma(texto, {}); avisos.push(...r.avisos); programa = r.crear({ alAviso: (x) => avisos.push(x) }); }
+      const cambios = []; const serie = [];
+      const ard = crearArduino({ programa, alCambiarPin: (pin, v, tipo) => cambios.push([ard ? ard.reloj : 0, pin, v, tipo]), alImprimir: (x) => serie.push(x) });
+      ard.avanzar(16500);
+      return { cambios, serie, avisos };
+    };
+    const a = correrR1(null); const b = correrR1(P.r1.texto);
+    igual(b.avisos, []);
+    igual(b.serie, a.serie);
+    igual(b.cambios, a.cambios);
+    igual(a.serie.slice(0, 5), ['Adelante, lento', 'Adelante, rapido', 'Alto', 'Atras', 'Alto']);
+    // A los 6 s (atrás): IN1 LOW, IN2 HIGH y ENA 200.
+    const en = (pin, t) => { let v; a.cambios.forEach((c) => { if (c[1] === pin && c[0] <= t) v = c[2]; }); return v; };
+    igual([en(5, 6000), en(7, 6000), en(8, 6000)], [200, 0, 1]);
+    igual([en(5, 1000), en(7, 1000), en(8, 1000)], [150, 1, 0]);
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

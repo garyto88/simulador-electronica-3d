@@ -121,6 +121,7 @@ export function crearVisorPractica(contenedor, def) {
     /** Vista para simular: lo que diga `simulacion.enfoque` (o todo el circuito). */
     mostrarSimulacion() {
       Object.values(piezas).forEach((o) => { o.visible = true; });
+      if (def.alMostrarPaso) def.alMostrarPaso(def.pasos.length - 1, piezas); // como quedó armado
       letreros.quitar();
       const zona = def.simulacion?.enfoque ? cajaDe(def.simulacion.enfoque) : cajaTodo;
       volarA(zona.isEmpty() ? cajaTodo : zona, 0.03, def.simulacion?.direccion);
@@ -135,6 +136,8 @@ export function crearVisorPractica(contenedor, def) {
       Object.entries(piezas).forEach(([nombre, obj]) => {
         obj.visible = (aparece[nombre] ?? 0) <= n;
       });
+      // (Opcional) la práctica cambia algo de las piezas según el paso (p. ej. quitar un puente o jumper).
+      if (def.alMostrarPaso) def.alMostrarPaso(n, piezas);
       const p = def.pasos[n];
       const nuevas = (p?.piezas || []).map((k) => piezas[k]).filter(Boolean);
       // La cámara va a lo nuevo (o a lo que diga el paso con `enfoque`); si no hay nada nuevo, a todo.

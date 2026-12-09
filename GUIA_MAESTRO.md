@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 (robótica) → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -68,6 +68,7 @@ Fuentes:
 | A20. Control remoto infrarrojo | 2 sesiones de 50 min | 1, 6, 8 |
 | A21. Teclado 4x4: cerradura con contraseña | 2 sesiones de 50 min | 5, 7, 8 |
 | A22. Módulo de relevador | 50 min | 1, 3, 8 |
+| R1. Puente H: dirección y velocidad de un motor | 2 sesiones de 50 min | 3, 5, 6 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -462,6 +463,24 @@ Fuentes:
 - **Contenidos:** Energía · Herramientas e instrumentos · Evaluación
 - **Para el maestro:** SEGURIDAD: solo con pilas o eliminador de 5 a 12 V. Aunque el relevador diga 250 VAC, nunca se conecta a 127 V en el salón (soldaduras expuestas, protoboard y cables de prácticas). Vale la pena decirlo en voz alta y pedir que lo escriban. Revise si sus módulos son de nivel alto o bajo ("low level trigger"): con los de nivel bajo el motor arranca solo al encender. Relacione con el arranque de bombas, portones y luces automáticas, que en la vida real instala un electricista.
 - Página: `practicas/a22.html` · Código: `codigos/arduino/a22_relevador_motor.ino`
+
+## Robótica (con Arduino UNO)
+
+### R1. Puente H: dirección y velocidad de un motor (2 sesiones de 50 min)
+
+- **Objetivo:** Usar un puente H L298N para que el Arduino decida hacia dónde gira un motor de CD y qué tan rápido.
+- **Qué se aprende:** Puente H: 4 interruptores en forma de H que cambian el sentido de la corriente y así el giro del motor; módulo L298N (ENA para la velocidad con PWM, IN1 e IN2 para la dirección); GND común entre dos fuentes de energía; funciones propias con parámetros (adelante, atras, alto) que se reutilizan en el carrito.
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Módulo puente H L298N (placa roja con disipador negro)
+  - 1 × Motor de CD pequeño de 3 a 6 V (el de la práctica A11) con su hélice o un pedazo de cinta en la flecha
+  - 1 × Portapilas de 4 pilas AA (6 V) con sus pilas
+  - 3 × Cables hembra–macho (pines 5, 7 y 8 a ENA, IN1 e IN2)
+  - 2 × Cables macho–macho (5V y GND del Arduino a los tornillos del módulo)
+  - 1 × Desarmador chico (para los tornillos de las borneras)
+- **Contenidos:** Energía · Procesos técnicos · Comunicación y representación
+- **Para el maestro:** Antes de clase revise los módulos: hay que QUITAR el puente (jumper) de ENA (si se queda, el pin 5 queda unido a 5 V) y, con 4 pilas AA, también el de 5V-EN (la parte lógica se alimenta del 5V del Arduino). Pida que guarden los puentes en una bolsita. La falla más común es olvidar el GND común: el LED del módulo prende pero el motor no obedece. El chip se calienta un poco: es normal. Con 4 AA el motor recibe unos 4 V (el L298N pierde unos 2 V); si gira muy lento, use pilas nuevas. Se puede relacionar con cómo se mueven los carritos de control remoto, las ventanas eléctricas y las bandas transportadoras.
+- Página: `practicas/r1.html` · Código: `codigos/robotica/r1_puente_h.ino`
 
 ## Prácticas con ESP32
 

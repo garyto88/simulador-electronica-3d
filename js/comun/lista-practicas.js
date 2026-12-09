@@ -28,6 +28,10 @@ export const PRACTICAS = {
     { id: 'a21', numero: 'A21', titulo: 'Teclado 4x4: cerradura con contraseña', resumen: 'Escribe la clave correcta y se prende el LED verde.', listo: true },
     { id: 'a22', numero: 'A22', titulo: 'Módulo de relevador', resumen: 'El Arduino prende un motor que tiene su propia pila (bajo voltaje).', listo: true },
   ],
+  // Robótica: usan el Arduino UNO, pero tienen su propia página (robotica.html).
+  robotica: [
+    { id: 'r1', numero: 'R1', titulo: 'Puente H: dirección y velocidad de un motor', resumen: 'El módulo L298N hace girar un motor hacia los dos lados, lento o rápido.', listo: true },
+  ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },
     { id: 'e2', numero: 'E2', titulo: 'Sensor táctil', resumen: 'Enciende un LED tocando un pin con el dedo.', listo: true },
@@ -40,3 +44,6 @@ export const PRACTICAS = {
     { id: 'e9', numero: 'E9', titulo: 'Lector de tarjetas RFID', resumen: 'Lee una tarjeta y enciende el LED verde o el rojo.', listo: true },
   ],
 };
+
+/** Todas las prácticas (Arduino, robótica y ESP32), en el orden del menú. */
+export const todasLasPracticas = () => [...PRACTICAS.arduino, ...PRACTICAS.robotica, ...PRACTICAS.esp32];

@@ -108,6 +108,8 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
 
 ### Robótica
 - [ ] **S48. R1. Puente H (L298N o L9110):** controlar dirección y velocidad de un motor de CD.
+  - [x] **S48a.** Sección "Robótica" (página, menú, avance, guía, examen), modelo 3D del módulo L298N y práctica R1 (adelante, atrás y alto con velocidad).
+  - [ ] **S48b.** Editor de código para R1 (con controles e ideas) y un circuito de "Encuentra el error" de R1.
 - [ ] **S49. R2. Carrito con dos motores:** avanzar, retroceder y girar, con modelo 3D del carrito.
 - [ ] **S50. R3. Carrito que evita obstáculos** con sensor ultrasónico.
 - [ ] **S51. R4. Robot seguidor de línea** con sensores infrarrojos (simulación en 3D de la pista).

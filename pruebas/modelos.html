@@ -106,6 +106,7 @@
       'Teclado matricial 4x4': () => M.tecladoMatricial(),
       'Módulo de relevador': () => M.moduloRelevador(),
       'Portapilas 4 AA': () => M.portapilas4AA(),
+      'Puente H L298N': () => { const m = M.moduloL298n(); m.userData.setPuente('ENA', false); m.userData.setEncendido(true); return m; },
       'Joystick KY-023': () => { const j = M.joystickKy023(); j.userData.setPalanca(0.7, 0.4); return j; },
       'Protoboard': () => M.protoboard(),
       'Arduino UNO': () => M.arduinoUno(),

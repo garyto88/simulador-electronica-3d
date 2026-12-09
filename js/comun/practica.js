@@ -5,10 +5,12 @@
 //
 //   {
 //     id: 'a1', placa: 'arduino' | 'esp32', numero: 'A1', titulo, objetivo (1 oración), tiempo,
+//     seccion: 'robotica'                          // (opcional) la práctica está en robotica.html y no en arduino.html
 //     material: [{ cantidad, nombre, ficha }],      // ficha = id del banco (para foto y enlace)
 //     montaje(ctx) → { nombre: objeto3D, ... }     // arma TODO el circuito (ctx: THREE, M, MM)
 //     pasos: [{ texto, piezas: ['nombre', ...], nuevo: 'letrero corto' }],
-//     codigo: { archivo: 'a1_parpadeo.ino', bloques: [{ titulo, explicacion, lineas: [['código', 'explicación'], ...] }] },
+//     codigo: { archivo: 'a1_parpadeo.ino', bloques: [{ titulo, explicacion, figura?: { svg, pie }, lineas: [['código', 'explicación'], ...] }] },
+//     alMostrarPaso(n, piezas)                     // (opcional) cambiar algo del 3D en cada paso (p. ej. quitar un jumper)
 //     programa: { *setup(A) {...}, *loop(A) {...} },   // traducción a JavaScript (ver arduino-sim.js)
 //     simulacion: {
 //       pines: { 13: 'LED rojo' } o [[13, 'LED rojo'], ...], // pines que se muestran en la lista de estado
@@ -205,6 +207,8 @@ export function iniciarPractica(def, op = {}) {
   const bloques = def.codigo.bloques.map((b) => el('section', { class: 'bloque-codigo' },
     el('h3', {}, b.titulo),
     b.explicacion ? el('p', { class: 'explicacion-bloque' }, b.explicacion) : null,
+    // (Opcional) un diagrama hecho con código: figura: { svg: '<svg…>', pie: 'texto debajo' }
+    b.figura ? el('figure', { class: 'figura-bloque' }, el('div', { html: b.figura.svg }), b.figura.pie ? el('figcaption', {}, b.figura.pie) : null) : null,
     el('ol', { class: 'lineas-codigo', start: String(numLinea + 1) }, b.lineas.map(([codigo, explicacion]) => {
       numLinea += 1;
       return el('li', { class: explicacion ? 'linea' : 'linea sin-explicacion' },
@@ -225,7 +229,7 @@ export function iniciarPractica(def, op = {}) {
       }, 'Copiar código'),
       avisoCopia),
     def.editable ? el('p', {},
-      el('a', { class: 'boton', href: `${raiz}editor.html?p=${def.id}` }, '✎ Cambiar este código y ejecutarlo')) : null,
+      el('a', { class: 'boton', href: `${raiz}editor.html?p=${def.id}` }, '✎ Cambiar este código y ejecutarlo')) : '', // (append escribiría "null")
     el('p', { class: 'nota' }, 'Cada línea tiene su explicación debajo. Los textos después de // son comentarios: el Arduino no los lee.'),
     ...bloques);
 
@@ -493,8 +497,10 @@ export function iniciarPractica(def, op = {}) {
   ].filter(Boolean));
 
   // ---------- Armar la página ----------
+  const [paginaLista, nombreLista] = def.seccion === 'robotica' ? ['robotica', 'robótica']
+    : carpeta === 'esp32' ? ['esp32', 'ESP32'] : ['arduino', 'Arduino'];
   const enlaceLista = el('p', { class: 'volver' },
-    el('a', { href: `${raiz}${carpeta === 'esp32' ? 'esp32' : 'arduino'}.html` }, `← Todas las prácticas de ${carpeta === 'esp32' ? 'ESP32' : 'Arduino'}`));
+    el('a', { href: `${raiz}${paginaLista}.html` }, `← Todas las prácticas de ${nombreLista}`));
   main.append(enlaceLista, encabezado, material,
     el('div', { class: 'practica-cuerpo' },
       el('div', { class: 'practica-visor' }, escena),

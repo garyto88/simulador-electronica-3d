@@ -20,7 +20,7 @@ const numeros = (lista) => lista.map((i) => i + 1).sort((a, b) => a - b).join(',
 
 /** Carga las prácticas listas con su definición completa. */
 export async function cargarPracticas() {
-  const grupos = [['arduino', 'Prácticas con Arduino UNO'], ['esp32', 'Prácticas con ESP32']];
+  const grupos = [['arduino', 'Prácticas con Arduino UNO'], ['robotica', 'Robótica (con Arduino UNO)'], ['esp32', 'Prácticas con ESP32']];
   const salida = [];
   for (const [placa, titulo] of grupos) {
     const lista = PRACTICAS[placa].filter((p) => p.listo);

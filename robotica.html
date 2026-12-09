@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robótica · Simulador de Electrónica 3D</title>
+  <meta name="description" content="Prácticas de robótica con Arduino UNO para secundaria: motores con puente H, carritos y sensores. Armado en 3D, código explicado, simulación y preguntas.">
+  <meta name="theme-color" content="#0b6e4f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b6e4f'/%3E%3Cpath d='M11 9a5 5 0 0 1 10 0v9H11z' fill='%23f2a900'/%3E%3Cpath d='M14 19v8M18 19v6' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="iconos/icono-192.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div class="contenedor">
+      <a class="marca" href="index.html" aria-label="Volver al menú principal">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#fff" opacity=".15"/><path d="M19 9l-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Menú</span>
+      </a>
+      <button type="button" class="boton secundario" id="boton-proyector" aria-pressed="false"
+        title="Letra más grande y más contraste para el proyector">Modo proyector</button>
+    </div>
+  </header>
+
+  <main class="contenedor banco">
+    <h1>Robótica</h1>
+    <p class="intro">Motores que giran hacia los dos lados, carritos que avanzan, giran y esquivan obstáculos. Se programan con el
+      Arduino UNO, como las prácticas A1 a A22. Antes de empezar, conviene haber hecho la A11 (motor con transistor).</p>
+    <ol class="lista-practicas" id="lista"></ol>
+    <p class="nota">Los programas también se pueden descargar (.ino) para abrirlos en el IDE de Arduino.</p>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Prácticas de bajo voltaje: el Arduino con los 5 V del USB y los motores con pilas AA. Nunca 127 V.</p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { PRACTICAS } from './js/comun/lista-practicas.js';
+    import { iniciarModoProyector } from './js/comun/ui.js';
+    import { leerAvance, marcarTarjeta } from './js/comun/avance.js';
+    iniciarModoProyector(document.getElementById('boton-proyector'));
+    const lista = document.getElementById('lista');
+    PRACTICAS.robotica.forEach((p) => {
+      const li = document.createElement('li');
+      const el = document.createElement(p.listo ? 'a' : 'div');
+      el.className = 'tarjeta tarjeta-practica' + (p.listo ? '' : ' pronto');
+      if (p.listo) el.href = `practicas/${p.id}.html`;
+      el.innerHTML = '<span class="numero-practica"></span><span><h2></h2><p></p></span>';
+      el.querySelector('.numero-practica').textContent = p.numero;
+      el.querySelector('h2').textContent = p.titulo;
+      el.querySelector('p').textContent = p.resumen;
+      if (!p.listo) {
+        const e = document.createElement('span');
+        e.className = 'etiqueta';
+        e.textContent = 'En construcción';
+        el.querySelector('span:last-child').append(e);
+      }
+      li.append(el);
+      lista.append(li);
+    });
+    // Avance: ✔ en las prácticas terminadas (se guarda en este dispositivo).
+    function pintarAvance() {
+      const a = leerAvance();
+      lista.querySelectorAll('.tarjeta-practica').forEach((t, i) => marcarTarjeta(t, a.has(PRACTICAS.robotica[i].id)));
+    }
+    window.addEventListener('avance-cambio', pintarAvance);
+    pintarAvance();
+  </script>
+</body>
+</html>

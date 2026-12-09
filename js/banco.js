@@ -8,7 +8,7 @@ import { FICHAS } from './comun/fichas.js';
 import { EXTRA } from './comun/fichas-extra.js';
 import { resaltar as resaltarCodigo } from './comun/practica.js';
 import { iniciarModoProyector } from './comun/ui.js';
-import { PRACTICAS } from './comun/lista-practicas.js';
+import { todasLasPracticas } from './comun/lista-practicas.js';
 
 iniciarModoProyector(document.getElementById('boton-proyector'));
 
@@ -174,7 +174,7 @@ function mostrar(id) {
   }
   const enlace = $('ejemplo-practica');
   enlace.innerHTML = '';
-  const prac = ej?.practica && [...PRACTICAS.arduino, ...PRACTICAS.esp32].find((x) => x.id === ej.practica && x.listo);
+  const prac = ej?.practica && todasLasPracticas().find((x) => x.id === ej.practica && x.listo);
   if (prac) {
     const a = document.createElement('a');
     a.href = `practicas/${prac.id}.html`;

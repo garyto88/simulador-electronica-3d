@@ -36,6 +36,12 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   una foto del sensor PIR HC-SR501 (la herramienta de lectura web pidió un permiso que nadie contestó), y CLAUDE.md pide
   comprobar la URL antes de usarla. ¿Quieres que agregue estas piezas al Banco (con foto, ficha y pestañas)? Sería un
   pendiente nuevo; si ya tienes fotos tuyas, también se pueden usar.
+  (S48, 8 dic.: tampoco se pudo abrir Commons para una foto del módulo L298N; se suma a la misma pregunta.)
+- Robótica R1 (puente H L298N): el motor usa **4 pilas AA (6 V)**, como en A22. Con solo 6 V el regulador del módulo no
+  alcanza a dar 5 V, así que la práctica pide **quitar el puente 5V-EN** y alimentar la parte lógica con el 5V del Arduino
+  (además de quitar el de ENA para controlar la velocidad). ¿Tus módulos son L298N (placa roja con disipador) o traen
+  L9110S / TB6612? Para el carrito (R2) los kits suelen usar motores amarillos con reductor (TT) y 6 pilas AA o 2 pilas
+  de litio 18650; por seguridad en secundaria pensaba seguir con pilas AA. ¿Qué tienes tú?
 
 ## Entradas
 
@@ -1524,3 +1530,45 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     Galería de modelos sin errores. 0 desplazamiento horizontal.
 - **S47 terminado.**
 - Sigue: S48 (R1, puente H).
+
+### 2026-12-08 18:30 (hora de Ciudad de México) — S48a. R1. Puente H L298N y sección de Robótica
+
+- Habilidades: `verification-before-completion`. (No se pudo usar Wikimedia Commons: ver "Preguntas para Edgar".)
+- S48 dividido en S48a (sección, modelo 3D y práctica) y S48b (editor de código y "Encuentra el error" para R1).
+- **Sección nueva "Robótica":** `robotica.html` (misma forma que la lista de Arduino), tarjeta con ícono de robot en el
+  menú, `PRACTICAS.robotica` en `js/comun/lista-practicas.js` y la función `todasLasPracticas()` que ahora usan el
+  avance (37 → 38 tareas), el examen, "Encuentra el error" y el banco. La guía (página y `GUIA_MAESTRO.md`) tiene el
+  grupo "Robótica (con Arduino UNO)" y el orden sugerido A1–A22 → R1 → ESP32. Los .ino de robótica van en `codigos/arduino/`.
+- **Modelo 3D nuevo `M.moduloL298n()`:** placa roja de 43 × 43 mm, disipador con aletas y chip, borneras OUT1/OUT2 y
+  OUT3/OUT4 a los lados, +12V/GND/+5V enfrente, pines ENA–ENB con los pines de 5 V de los puentes, puente 5V-EN,
+  regulador, capacitores y LED de encendido; `setPuente('ENA' | 'ENB' | '5V', si)`, `setEncendido`, y `entrada[...]`
+  para meter los cables a los tornillos. Agregado a la galería. `M.motorDC().setVelocidad` ahora acepta negativos (gira
+  al revés); A11 y A22 no cambian.
+- **Práctica R1** (`practicas/r1.html`, `js/practicas/r1.js`, `codigos/arduino/r1_puente_h.ino`): sin protoboard; pin ~5 →
+  ENA, 7 → IN1, 8 → IN2 (hembra–macho); 5V y GND del Arduino a los tornillos +5V y GND; motor en OUT1/OUT2; 4 AA a +12V y
+  GND. 7 pasos; el 2 muestra en 3D cómo se quitan los puentes de ENA y 5V-EN (por qué: velocidad con PWM y no unir el pin 5
+  con 5 V; con 6 V el regulador no da 5 V). Pines elegidos pensando en el carrito: ENA/ENB en 5 y 6 (no en 9 y 10, que la
+  biblioteca Servo deja sin PWM, por si R3 usa un servo).
+  - Código con funciones propias `adelante(velocidad)`, `atras(velocidad)` y `alto()` (se reutilizarán en R2) y el recorrido
+    adelante lento → rápido → alto → atrás → alto. Explica qué es un puente H con un **diagrama hecho con código** (dos H:
+    adelante con S1 y S4, atrás con S3 y S2) y por qué hay que parar antes de cambiar de dirección.
+  - Dato técnico revisado con la hoja de datos del L298: IN1 = IN2 con ENA prendido **frena**; con ENA en 0 el motor queda
+    **suelto**. La simulación y las explicaciones lo dicen así.
+  - Simulación: lista con ENA (gráfica PWM), IN1, IN2 y una línea "Motor" (hacia adelante/atrás y %, freno, suelto o "muy
+    poca fuerza" con menos de 90); la hélice gira hacia un lado o hacia el otro y se prende el LED del módulo.
+  - Preguntas: para qué es ENA, qué pasa al invertir IN1/IN2 y por qué el GND común. Reto: arrancar y frenar suave con for.
+- **Plantilla de práctica** (mejoras opcionales, no cambian las prácticas anteriores): `figura: { svg, pie }` en un bloque de
+  código; `alMostrarPaso(n, piezas)` para cambiar el 3D en cada paso; `seccion: 'robotica'` para el enlace "← Todas las
+  prácticas de robótica". **Error corregido:** una práctica sin editor mostraba la palabra "null" debajo de los botones del
+  código (nunca se había visto porque todas tenían editor).
+- Verificación:
+  - `r1_puente_h.ino` **compila** (arduino-cli 1.1.1, arduino:avr 1.8.8, UNO, `--warnings all`, sin advertencias).
+  - `node pruebas/mini-cpp.prueba.mjs`: **179 bien, 0 con falla** (3 nuevas: tabla del L298 con freno y suelto; .ino igual al
+    código de la página; el intérprete corre el C++ de R1 exactamente igual que la simulación, así que el editor de S48b
+    no necesita cambios en el intérprete).
+  - Chromium a 390 y 1366 px: 7 pasos (capturas revisadas: puentes quitados en el paso 2, cables a los tornillos), diagrama
+    del puente H (uno debajo del otro en el celular), simulación a 1, 3, 4.5, 6 y 7.6 s (59 % adelante, 100 %, suelto, 78 %
+    atrás, suelto) y monitor serie. Guía con la sección de Robótica, examen con 108 preguntas (3 de R1), menú con 38 tareas.
+  - Regresión de 44 páginas a 390 y 1366 px (88 revisiones): 0 errores de JavaScript, 0 desplazamiento horizontal y ninguna
+    página con "null".
+- Sigue: S48b (editor de código para R1 y circuito con error: puente de ENA puesto o GND sin compartir).

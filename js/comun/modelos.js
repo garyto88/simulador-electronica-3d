@@ -443,8 +443,8 @@ export function motorDC() {
       negativo: new THREE.Vector3(-(LARGO / 2 + 2.9) * MM, (Y + 7) * MM, 4 * MM),
     },
     get velocidad() { return velocidad; },
-    /** 0 = quieto, 1 = a toda velocidad. */
-    setVelocidad(v) { velocidad = Math.max(0, Math.min(1, v)); },
+    /** 0 = quieto, 1 = a toda velocidad; con número negativo gira al revés (−1 = a toda velocidad hacia atrás). */
+    setVelocidad(v) { velocidad = Math.max(-1, Math.min(1, v)); },
     actualizar(dt) {
       // A toda velocidad se dibuja a unas 4 vueltas por segundo (el real da miles: el ojo vería un borrón).
       helice.rotation.x += dt * velocidad * Math.PI * 2 * 4;
@@ -1592,6 +1592,143 @@ export function portapilas4AA() {
     pines[n] = new THREE.Vector3(x * MM, 2 * MM, (-LARGO / 2 - 18) * MM);
   });
   g.userData = { nombre: 'Portapilas de 4 pilas AA (6 V)', pines };
+  return g;
+}
+
+// ==========================================================
+// Módulo puente H L298N (placa roja de 43 × 43 mm con disipador negro)
+// ==========================================================
+/**
+ * Acostado, visto desde arriba: disipador atrás (−Z); bornera de 2 tornillos a la izquierda (OUT1, OUT2: motor A)
+ * y a la derecha (OUT3, OUT4: motor B), cuyos hoyos miran hacia afuera (−X y +X); bornera de 3 tornillos
+ * (+12V, GND, +5V) en la orilla de enfrente, con los hoyos hacia +Z; tira de pines ENA, IN1, IN2, IN3, IN4, ENB
+ * en la orilla de enfrente a la derecha. ENA y ENB tienen detrás un pin de 5 V para su puente (jumper).
+ * Pines: ENA, IN1..IN4, ENB (arriba de la base de plástico, para cables hembra), OUT1..OUT4, V12, GND, V5
+ * (en el hoyo de cada tornillo). Para meter un cable a un tornillo usa `entradaHasta: userData.entrada[nombre]`
+ * (girada con el módulo si lo giras).
+ * setPuente('ENA' | 'ENB' | '5V', si): pone o quita cada puente. setEncendido(si): LED rojo de "encendido".
+ */
+export function moduloL298n() {
+  const g = new THREE.Group();
+  const L = 43, GROSOR = 1.6, Y0 = 2; // la placa descansa en 4 postes de 2 mm
+  const yArriba = Y0 + GROSOR;
+  const xHead = (i) => 3.5 + i * 2.54; // ENA, IN1, IN2, IN3, IN4, ENB
+  const zHead = 19.5, zHead5v = zHead - 2.54;
+  const zOut = [-11.5, -6.5];          // tornillos de los lados (atrás y adelante)
+  const xPot = [-15, -10, -5];         // +12V, GND, +5V
+  const zPot = 17.75;
+  const x5v = [-18.27, -15.73], z5v = 8.5;
+
+  // Placa con sus letras.
+  const { c, ctx } = lienzoMM(L, L, 20);
+  ctx.fillStyle = '#b8232a'; ctx.fillRect(0, 0, L, L);
+  const X = (x) => L / 2 + x, Z = (z) => L / 2 + z;
+  ctx.strokeStyle = '#e9d9a0'; ctx.lineWidth = 0.25; ctx.strokeRect(0.6, 0.6, L - 1.2, L - 1.2);
+  [['OUT1', zOut[0]], ['OUT2', zOut[1]]].forEach(([t, z]) => texto(ctx, t, X(-13.2), Z(z), 1.35, '#fff', '700', 'left'));
+  [['OUT3', zOut[0]], ['OUT4', zOut[1]]].forEach(([t, z]) => texto(ctx, t, X(13.2), Z(z), 1.35, '#fff', '700', 'right'));
+  ['+12V', 'GND', '+5V'].forEach((t, i) => texto(ctx, t, X(xPot[i]), Z(12.6), 1.35, '#fff'));
+  ['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'].forEach((t, i) => {
+    ctx.save(); ctx.translate(X(xHead(i)), Z(13.4)); ctx.rotate(-Math.PI / 2);
+    texto(ctx, t, 0, 0, 1.15, '#fff', '700'); ctx.restore();
+  });
+  texto(ctx, '5V-EN', X(-17), Z(5.6), 1.2, '#fff');
+  texto(ctx, 'L298N', X(9), Z(1.5), 2, '#fff');
+  texto(ctx, 'MOTOR A', X(-13.2), Z(-15), 1.1, '#f6e7b4', '700', 'left');
+  texto(ctx, 'MOTOR B', X(13.2), Z(-15), 1.1, '#f6e7b4', '700', 'right');
+  const pcb = placa(L, L, GROSOR, 0x8f1b20, c);
+  pcb.position.y = (Y0 + GROSOR / 2) * MM;
+  g.add(pcb);
+  g.add(cajasUnidas([[-18.5, -18.5], [18.5, -18.5], [-18.5, 18.5], [18.5, 18.5]].map(([x, z]) => [2.5, Y0, 2.5, x, Y0 / 2, z]), MAT.metalOscuro));
+
+  // Disipador negro con aletas y el chip L298N pegado enfrente.
+  const negro = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, metalness: 0.3, roughness: 0.55 });
+  const aletas = [[23, 25, 2, 0, yArriba + 12.5, -6.5]];
+  for (let i = 0; i < 8; i++) aletas.push([1.1, 25, 12, -10.5 + i * 3, yArriba + 12.5, -13.5]);
+  g.add(cajasUnidas(aletas, negro));
+  g.add(caja(20, 10, 3, MAT.chip, 0, yArriba + 7, -4));
+  const patasChip = [];
+  for (let i = 0; i < 15; i++) patasChip.push([0.6, 4, 0.5, -8.4 + i * 1.2, yArriba + 2, -3 + (i % 2) * 1.5]);
+  g.add(cajasUnidas(patasChip, MAT.metal));
+  const { c: cc, ctx: cx } = lienzoMM(20, 10, 24);
+  cx.fillStyle = '#1c1d20'; cx.fillRect(0, 0, 20, 10);
+  texto(cx, 'L298N', 10, 4, 3, '#c9ced6');
+  const rotuloChip = new THREE.Mesh(new THREE.PlaneGeometry(20 * MM, 10 * MM), new THREE.MeshStandardMaterial({ map: texturaDe(cc), roughness: 0.5 }));
+  rotuloChip.position.set(0, (yArriba + 7) * MM, -2.49 * MM);
+  g.add(rotuloChip);
+
+  // Regulador 78M05, dos capacitores y el LED de encendido.
+  g.add(caja(6.5, 2.3, 6, MAT.chip, -8, yArriba + 1.15, 5.5));
+  g.add(caja(6.5, 0.5, 2, MAT.metal, -8, yArriba + 0.25, 2));
+  const matCap = new THREE.MeshStandardMaterial({ color: 0x1d3f8f, roughness: 0.45 });
+  [[9, 7], [15, 7]].forEach(([x, z]) => {
+    g.add(cilindro(3.2, 8, matCap, x, yArriba + 4, z, 20));
+    g.add(cilindro(3, 0.3, MAT.metal, x, yArriba + 8.1, z, 20));
+  });
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x7a1d1d, roughness: 0.4, emissive: 0xff2a1a, emissiveIntensity: 0 });
+  g.add(caja(1.6, 1, 0.8, ledMat, 1, yArriba + 0.5, 10));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaResplandor(), color: 0xff3a2a, transparent: true, opacity: 0, depthWrite: false }));
+  halo.scale.set(7 * MM, 7 * MM, 1);
+  halo.position.set(1 * MM, (yArriba + 2) * MM, 10 * MM);
+  g.add(halo);
+
+  // Borneras azules con tornillos.
+  const azul = new THREE.MeshStandardMaterial({ color: 0x2b6fb8, roughness: 0.5 });
+  const pines = {};
+  const entrada = {};
+  const tornillo = (x, z) => {
+    g.add(cilindro(1.8, 0.8, MAT.metal, x, yArriba + 10.3, z, 16));
+    g.add(caja(3, 0.4, 0.6, MAT.metalOscuro, x, yArriba + 10.8, z));
+  };
+  [[-1, ['OUT1', 'OUT2']], [1, ['OUT3', 'OUT4']]].forEach(([lado, nombres]) => {
+    const xb = lado * (L / 2 - 3.75);
+    g.add(caja(7.5, 10, 10.2, azul, xb, yArriba + 5, -9));
+    nombres.forEach((n, i) => {
+      tornillo(xb, zOut[i]);
+      g.add(caja(0.2, 3.2, 3.2, MAT.agujero, xb + lado * 3.76, yArriba + 3.5, zOut[i]));
+      pines[n] = new THREE.Vector3((xb + lado * 3.8) * MM, (yArriba + 3.5) * MM, zOut[i] * MM);
+      entrada[n] = new THREE.Vector3(-lado, 0, 0);
+    });
+  });
+  g.add(caja(15.2, 10, 7.5, azul, xPot[1], yArriba + 5, zPot));
+  ['V12', 'GND', 'V5'].forEach((n, i) => {
+    tornillo(xPot[i], zPot - 1);
+    g.add(caja(3.2, 3.2, 0.2, MAT.agujero, xPot[i], yArriba + 3.5, zPot + 3.76));
+    pines[n] = new THREE.Vector3(xPot[i] * MM, (yArriba + 3.5) * MM, (zPot + 3.8) * MM);
+    entrada[n] = new THREE.Vector3(0, 0, -1);
+  });
+
+  // Tiras de pines (6 en la orilla, 2 de 5 V detrás de ENA y ENB, 2 del puente 5V-EN).
+  const BASE = 2.5, LARGO_PIN = 6;
+  g.add(caja(6 * 2.54, BASE, 2.54, MAT.plasticoNegro, xHead(2.5), yArriba + BASE / 2, zHead));
+  [0, 5].forEach((i) => g.add(caja(2.54, BASE, 2.54, MAT.plasticoNegro, xHead(i), yArriba + BASE / 2, zHead5v)));
+  g.add(caja(2 * 2.54, BASE, 2.54, MAT.plasticoNegro, (x5v[0] + x5v[1]) / 2, yArriba + BASE / 2, z5v));
+  const lista = [];
+  const pinV = (x, z) => lista.push([0.64, LARGO_PIN + BASE, 0.64, x, yArriba + (LARGO_PIN + BASE) / 2, z]);
+  for (let i = 0; i < 6; i++) pinV(xHead(i), zHead);
+  [0, 5].forEach((i) => pinV(xHead(i), zHead5v));
+  x5v.forEach((x) => pinV(x, z5v));
+  g.add(cajasUnidas(lista, MAT.dorado));
+  ['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'].forEach((n, i) => {
+    pines[n] = new THREE.Vector3(xHead(i) * MM, (yArriba + BASE) * MM, zHead * MM);
+  });
+  // Puentes (jumpers) negros: cada uno une 2 pines.
+  const puentes = {
+    ENA: caja(2.5, 6, 5.1, MAT.plasticoNegro, xHead(0), yArriba + BASE + 3.2, (zHead + zHead5v) / 2),
+    ENB: caja(2.5, 6, 5.1, MAT.plasticoNegro, xHead(5), yArriba + BASE + 3.2, (zHead + zHead5v) / 2),
+    '5V': caja(5.1, 6, 2.5, MAT.plasticoNegro, (x5v[0] + x5v[1]) / 2, yArriba + BASE + 3.2, z5v),
+  };
+  Object.values(puentes).forEach((m) => g.add(m));
+
+  g.userData = {
+    nombre: 'Módulo puente H L298N',
+    pines,
+    entrada,
+    setPuente(cual, si) { if (puentes[cual]) puentes[cual].visible = !!si; },
+    setEncendido(si) {
+      ledMat.emissiveIntensity = si ? 1.4 : 0;
+      halo.material.opacity = si ? 0.85 : 0;
+    },
+  };
   return g;
 }
 

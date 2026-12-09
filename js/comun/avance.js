@@ -5,7 +5,7 @@
 // simplemente no se recuerda al volver.
 // ==========================================================
 
-import { PRACTICAS } from './lista-practicas.js';
+import { todasLasPracticas } from './lista-practicas.js';
 
 const CLAVE = 'sim3d-avance';
 
@@ -23,8 +23,7 @@ export const MODULOS_AVANCE = [
 export function tareas() {
   return [
     ...MODULOS_AVANCE.map((m) => m.id),
-    ...PRACTICAS.arduino.filter((p) => p.listo).map((p) => p.id),
-    ...PRACTICAS.esp32.filter((p) => p.listo).map((p) => p.id),
+    ...todasLasPracticas().filter((p) => p.listo).map((p) => p.id),
   ];
 }
 

@@ -4,7 +4,7 @@
 // ==========================================================
 
 import { RETOS_ERROR } from './retos-errores.js';
-import { PRACTICAS } from './comun/lista-practicas.js';
+import { todasLasPracticas } from './comun/lista-practicas.js';
 import { mezclar, calificacion } from './retos.js';
 
 function el(etiqueta, attrs = {}, ...hijos) {
@@ -17,7 +17,7 @@ function el(etiqueta, attrs = {}, ...hijos) {
   return e;
 }
 
-const infoPractica = (id) => PRACTICAS.arduino.find((p) => p.id === id) || PRACTICAS.esp32.find((p) => p.id === id);
+const infoPractica = (id) => todasLasPracticas().find((p) => p.id === id);
 
 /**
  * Definición de práctica "con error": mismo montaje + la modificación del reto.

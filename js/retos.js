@@ -4,7 +4,7 @@
 // y las de los módulos básicos (retos-preguntas.js). No usa three.js.
 // ==========================================================
 
-import { PRACTICAS } from './comun/lista-practicas.js';
+import { todasLasPracticas } from './comun/lista-practicas.js';
 import { PREGUNTAS_BASICAS } from './retos-preguntas.js';
 import { marcar } from './comun/avance.js';
 
@@ -34,7 +34,7 @@ export function mezclar(lista, azar = Math.random) {
 export async function cargarBanco() {
   const banco = [];
   PREGUNTAS_BASICAS.forEach((g) => g.preguntas.forEach((q) => banco.push({ ...q, tema: g.tema, pagina: g.pagina, placa: g.placa })));
-  const listas = [...PRACTICAS.arduino, ...PRACTICAS.esp32].filter((p) => p.listo);
+  const listas = todasLasPracticas().filter((p) => p.listo);
   const modulos = await Promise.all(listas.map((p) => import(`./practicas/${p.id}.js`).then((m) => m.default).catch(() => null)));
   modulos.forEach((def, i) => {
     if (!def || !Array.isArray(def.preguntas)) return;
