@@ -1879,3 +1879,29 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
 - Verificación: `node pruebas/mini-cpp.prueba.mjs`: **206 bien, 0 con falla**; Chromium a 390 y 1366 px: la cámara se acerca a la
   fría, al puente y a la buena; fichas completas; regresión de 58 páginas (116 revisiones): 0 errores; menú con 47 tareas.
 - Sigue: S58 (revisión final de la fase 2).
+
+### 2026-12-08 21:18 (hora de Ciudad de México) — S58. Revisión final de la fase 2 (y fin de la sesión)
+
+- Habilidades: `verification-before-completion`.
+- **Guía para el maestro:** página y `GUIA_MAESTRO.md` con todas las prácticas y lecciones nuevas (R1–R4, E10–E12, S1–S3), sus
+  contenidos del programa, notas para el maestro y el orden sugerido (A1–A22 → R1–R4 → ESP32 E1–E12; soldadura S1–S3 antes de
+  soldar cualquier circuito). Rutas de los .ino corregidas (robótica en `codigos/arduino/`; las lecciones no tienen código).
+- **Modo examen:** 135 preguntas, ahora con grupos **Arduino (76), Robótica (12), ESP32 (38), Soldadura (9) y Todo**. "Encuentra
+  el error": 19 circuitos (R1, R2, R3 y R4 incluidos).
+- **Contador de avance:** 47 módulos y prácticas (incluye robótica, E10–E12 y soldadura).
+- **README:** resumen de todo lo que tiene el simulador y los archivos nuevos (`carrito.js`, `leccion.js`, `robotica.html`,
+  `soldadura.html`).
+- **Sin internet:** con el menú abierto una vez (aviso "Este equipo ya puede usar el simulador sin internet") y el navegador
+  desconectado, cargan y funcionan robotica.html, R2, R4, soldadura.html, S1–S3, E10–E12, retos, editor (R3) y guía, con el 3D.
+  Probado en local y **en el link en vivo**.
+- **Recorrido en el link en vivo** (https://garyto88.github.io/simulador-electronica-3d/, versión `4f8401a2885f` ya publicada):
+  58 páginas a 390 y 1366 px (116 revisiones): 0 errores de JavaScript, 0 desplazamiento horizontal. Además, en vivo: R3
+  esquiva obstáculos, R4 sigue la línea, el simulador de S2 da 10 con el procedimiento correcto, E11 guarda 2 registros y
+  avisa sin internet, E12 obedece la orden del celular y el examen de Soldadura arranca.
+- `node pruebas/mini-cpp.prueba.mjs`: **206 bien, 0 con falla**. Todos los .ino nuevos compilan (UNO con arduino:avr 1.8.8;
+  ESP32 con esp32:esp32 4.0.0).
+- **Fase 2 terminada.** No quedan pendientes sin marcar en PENDIENTES.md.
+- Resumen de esta sesión (8 de diciembre, 17:56 a 21:2x): S47 verificado y corregido (rebote al soltar el botón de A22),
+  S48–S51 (robótica completa), S52–S54 (Internet de las cosas con ThingSpeak), S55–S57 (soldadura) y S58.
+- Preguntas para Edgar nuevas (arriba): foto del L298N, energía del carrito y tipo de módulo puente H, cuenta y canales de
+  ThingSpeak para varios equipos, y comprobar un enlace de escritura de ThingSpeak antes de la clase de E12.

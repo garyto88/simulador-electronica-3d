@@ -131,5 +131,5 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
 - [x] **S57. Soldadura 3: buenas y malas soldaduras:** galería 3D (soldadura fría, puente, exceso, poca) con cómo corregir cada una.
 
 ### Cierre de la fase 2
-- [ ] **S58. Revisión final de la fase 2:** guía para el maestro, modo examen y contador de avance actualizados con todo lo nuevo; funciona sin internet; recorrido completo en el link en vivo sin errores.
+- [x] **S58. Revisión final de la fase 2:** guía para el maestro, modo examen y contador de avance actualizados con todo lo nuevo; funciona sin internet; recorrido completo en el link en vivo sin errores.
 
