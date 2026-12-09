@@ -530,6 +530,23 @@ export const PRACTICAS_EDITOR = {
     ultrasonico: { trig: 12, echo: 11 },
   },
 
+  r4: {
+    cargar: () => import('./practicas/r4.js'),
+    corto: 'R4 · Seguidor de línea',
+    archivo: 'mi_seguidor_linea.ino',
+    circuito: 'El carrito de R2 (ENA ~5, IN1 7, IN2 8, ENB ~6, IN3 9, IN4 10) con 2 sensores de línea al frente: el izquierdo en el pin 2 y el derecho en el 3 (HIGH = ve la cinta negra). La pista es un óvalo de cinta de 19 mm.',
+    ideas: [
+      'Sube `VELOCIDAD` a 255. ¿Zigzaguea más? (Aquí el carrito no tiene inercia; el real, con su peso, se sale más fácil en las curvas.)',
+      'Baja `GIRO` a 100. ¿Le alcanza para dar la vuelta en las curvas?',
+      'Corrección más suave: cambia `izquierda(GIRO);` por `motorIzquierdo(0); motorDerecho(GIRO);` (y lo mismo al revés en `derecha`). ¿Zigzaguea menos?',
+      'Intercambia `izquierda(GIRO);` y `derecha(GIRO);`. ¿Qué pasa en cuanto un sensor toca la línea?',
+      'Usa el LED "L": `pinMode(13, OUTPUT);` en el setup y `digitalWrite(13, izq || der);` en el loop: se prende cuando algún sensor ve la línea.',
+      'Cuenta las correcciones: `int correcciones = 0;` arriba, súmale 1 cada vez que gire y muéstralo con `Serial.println(correcciones);` (agrega `Serial.begin(9600);`).',
+      'Reto de la práctica: en el `else` (los dos en negro) haz `alto(); delay(3000); adelante(VELOCIDAD); delay(300);`.',
+      'Borra `delay(3000);` del setup. ¿Qué pasaría con el carrito real en tus manos?',
+    ],
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

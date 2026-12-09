@@ -1715,3 +1715,18 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - Chromium a 390 y 1366 px: 6 pasos y simulación (sensores LOW/HIGH, el carrito en el óvalo); R2, R3 y el editor de R2
     se revisaron otra vez con el cambio de los pasos de 10 ms; regresión de 50 páginas (100 revisiones): 0 errores.
 - Sigue: S51b (editor de R4 y "Encuentra el error").
+
+### 2026-12-08 19:49 (hora de Ciudad de México) — S51b. Editor y "Encuentra el error" para R4 (S51 terminado)
+
+- Habilidades: `verification-before-completion`.
+- **Editor para R4** (31 prácticas): chip "R4 · Seguidor de línea" y 8 ideas (velocidad, giro, corrección suave con una
+  llanta parada, invertir las correcciones, LED "L" con `izq || der`, contar correcciones, el reto y quitar el delay del
+  setup). La idea de VELOCIDAD 255 aclara que el carrito simulado no tiene inercia (el real se sale más fácil).
+- **"Encuentra el error" de R4** (19 circuitos): cables de OUT cruzados (izquierdo al pin 3, derecho al 2); síntoma: al
+  tocar la línea gira hacia el lado contrario y se sale.
+- Verificación: las ideas que cambian el código corren en el intérprete sin avisos y el carrito sigue la línea (corrección
+  suave, LED, contador: 1363 correcciones en 30 s, VELOCIDAD 255); `node pruebas/mini-cpp.prueba.mjs`: **195 bien, 0 con
+  falla**; editor `?p=r4` a 390 y 1366 px sin errores (el carrito recorre el óvalo); el reto de R4 se ve y se califica;
+  regresión de 51 páginas (102 revisiones): 0 errores y 0 desplazamiento horizontal.
+- **S51 terminado: la sección de Robótica (R1 a R4) está completa.**
+- Sigue: S52 (E10, qué es el Internet de las cosas).

@@ -116,9 +116,9 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
 - [x] **S50. R3. Carrito que evita obstáculos** con sensor ultrasónico.
   - [x] **S50a.** Sensor en el carrito, práctica R3 y simulación en un corral con cajas (el sensor mide según dónde está el carrito).
   - [x] **S50b.** Editor de código para R3 (con el sensor que contesta a pulseIn) y un circuito de "Encuentra el error" de R3.
-- [ ] **S51. R4. Robot seguidor de línea** con sensores infrarrojos (simulación en 3D de la pista).
+- [x] **S51. R4. Robot seguidor de línea** con sensores infrarrojos (simulación en 3D de la pista).
   - [x] **S51a.** Modelo 3D del sensor TCRT5000, práctica R4 y simulación en una pista ovalada de cinta negra.
-  - [ ] **S51b.** Editor de código para R4 y un circuito de "Encuentra el error" de R4.
+  - [x] **S51b.** Editor de código para R4 y un circuito de "Encuentra el error" de R4.
 
 ### ESP32 avanzado (Internet de las cosas)
 - [ ] **S52. E10. Qué es el Internet de las cosas:** explicación sencilla con diagrama (sensor → ESP32 → internet → celular).

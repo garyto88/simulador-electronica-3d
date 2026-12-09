@@ -214,4 +214,19 @@ export const RETOS_ERROR = [
     explicacion: 'Con los cables cruzados el sensor nunca recibe la orden de medir, pulseIn se rinde a los 30 ms y da 0, y medirDistancia() regresa 400: el carrito cree que el camino está libre. Pon TRIG en el pin 12 y ECHO en el 11 (o cambia los números en el programa).',
     marcar: ['cableTrig', 'cableEcho', 'sensor'],
   },
+  {
+    practica: 'r4',
+    sintoma: 'En cuanto un sensor toca la cinta, el carrito gira hacia el lado contrario y se sale de la pista.',
+    enfoque: ['chasis', 'puente', 'uno', 'sensorIzq', 'sensorDer'],
+    modificar(p, { M, MM, pinUno }) {
+      // OUT cruzados: el sensor izquierdo al pin 3 y el derecho al pin 2.
+      const en = (o, n) => o.userData.pines[n].clone().applyMatrix4(o.matrix);
+      p.outIzq = M.cable(pinUno('D3'), en(p.sensorIzq, 'OUT'), 'amarillo', { altura: 34 * MM });
+      p.outDer = M.cable(pinUno('D2'), en(p.sensorDer, 'OUT'), 'verde', { altura: 30 * MM });
+    },
+    opciones: ['El sensor izquierdo quedó conectado al pin 3 y el derecho al pin 2: el programa cree que la línea está del otro lado', 'Falta calibrar el tornillito azul de los sensores', 'La cinta es muy ancha'],
+    correcta: 0,
+    explicacion: 'Con los cables de OUT cruzados, cuando el sensor izquierdo ve la línea el programa lee el pin 3 ("derecho") y gira a la derecha: se aleja de la línea en vez de regresar. Pon el OUT izquierdo en el pin 2 y el derecho en el 3 (o cambia los números en el programa).',
+    marcar: ['outIzq', 'outDer'],
+  },
 ];

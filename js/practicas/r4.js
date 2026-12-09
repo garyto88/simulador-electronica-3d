@@ -52,7 +52,7 @@ const motores = (estado) => {
 
 export default {
   id: 'r4',
-  editable: false, // el editor de código para R4 se agrega en S51b
+  editable: true, // se puede programar en editor.html?p=r4
   placa: 'arduino',
   seccion: 'robotica',
   numero: 'R4',

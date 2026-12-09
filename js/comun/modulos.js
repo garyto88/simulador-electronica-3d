@@ -41,7 +41,7 @@ export const SECCIONES = [
       {
         id: 'editor', pagina: 'editor.html?p=a1', listo: true, icono: 'codigo',
         titulo: 'Programa tú mismo',
-        texto: 'Cambia el código de 30 prácticas (A1 a A22, R1 a R3, E1 a E4 y E8), ejecútalo y mira qué pasa. Te dice en qué línea está el error.',
+        texto: 'Cambia el código de 31 prácticas (A1 a A22, R1 a R4, E1 a E4 y E8), ejecútalo y mira qué pasa. Te dice en qué línea está el error.',
       },
       {
         id: 'robotica', pagina: 'robotica.html', listo: true, icono: 'robot',
