@@ -35,7 +35,8 @@ export const POSE_INICIAL = Object.freeze({ x: 0, z: 0, ang: 0 });
 /**
  * Un paso de la física. pose = { x, z, ang } (m y radianes; ang = 0 mira hacia +X; positivo = vuelta a la izquierda).
  * gI y gD: −1..1 (cómo gira cada llanta; positivo = hacia adelante). dt en segundos.
- * choca(x, z): true si el carrito no cabe ahí (pared u obstáculo): entonces gira pero no avanza.
+ * choca(x, z): true si el carrito no cabe ahí (pared u obstáculo): entonces se desliza a lo largo de la orilla
+ * (solo en x o solo en z) o, si tampoco puede, gira sin avanzar.
  * Regresa una pose nueva (y `choco: true` si se detuvo contra algo).
  */
 export function moverCarrito(pose = POSE_INICIAL, gI = 0, gD = 0, dt = 0, choca = null) {
@@ -44,7 +45,12 @@ export function moverCarrito(pose = POSE_INICIAL, gI = 0, gD = 0, dt = 0, choca 
   const ang = pose.ang + ((vD - vI) / VIA) * dt; // llanta derecha más rápida → gira a la izquierda
   const x = pose.x + v * Math.cos(ang) * dt;
   const z = pose.z - v * Math.sin(ang) * dt;
-  if (choca && v !== 0 && choca(x, z)) return { x: pose.x, z: pose.z, ang, choco: true };
+  if (choca && v !== 0 && choca(x, z)) {
+    // Roza algo: se desliza a lo largo de la orilla si puede (como cuando las llantas patinan); si no, se queda.
+    if (!choca(x, pose.z)) return { x, z: pose.z, ang, choco: true };
+    if (!choca(pose.x, z)) return { x: pose.x, z, ang, choco: true };
+    return { x: pose.x, z: pose.z, ang, choco: true };
+  }
   return { x, z, ang, choco: false };
 }
 

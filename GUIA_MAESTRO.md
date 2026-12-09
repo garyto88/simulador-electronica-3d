@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 y R2 (robótica) → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R3 (robótica) → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -70,6 +70,7 @@ Fuentes:
 | A22. Módulo de relevador | 50 min | 1, 3, 8 |
 | R1. Puente H: dirección y velocidad de un motor | 2 sesiones de 50 min | 3, 5, 6 |
 | R2. Carrito con dos motores | 3 sesiones de 50 min | 1, 5, 7 |
+| R3. Carrito que evita obstáculos | 2 sesiones de 50 min | 4, 7, 8 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -500,6 +501,20 @@ Fuentes:
 - **Contenidos:** Procesos técnicos · Resolución de problemas · Herramientas e instrumentos
 - **Para el maestro:** Es la práctica más larga: conviene una sesión para armar el chasis, otra para el cableado y otra para programar y ajustar. Prepare cinta doble cara gruesa y revise que la parte de abajo del Arduino no toque metal. La falla más común es una llanta que gira al revés (se intercambian los dos cables de ese motor) o un tornillo flojo en la bornera. Cada carrito gira distinto: pida que ajusten el tiempo de giro hasta lograr 90° y lo anoten; es un buen ejercicio de medir y corregir. Para el reto del cuadrado se puede marcar el piso con cinta.
 - Página: `practicas/r2.html` · Código: `codigos/robotica/r2_carrito.ino`
+
+### R3. Carrito que evita obstáculos (2 sesiones de 50 min)
+
+- **Objetivo:** Agregar un sensor ultrasónico al carrito para que mida qué tan cerca está un obstáculo y lo esquive solo.
+- **Qué se aprende:** Un robot que reacciona a su entorno: medir (sensor ultrasónico), decidir (if con un umbral) y moverse; una función que regresa un número (int medirDistancia() con return); pulseIn con tiempo máximo; distancia con números enteros (tiempo / 58); por qué ir más lento ayuda a reaccionar y los límites del sensor (cono de 30°, paredes inclinadas).
+- **Material por equipo:**
+  - 1 × El carrito de la práctica R2, armado y funcionando
+  - 1 × Sensor ultrasónico HC-SR04 (el de la práctica A8)
+  - 1 × Soporte para el sensor (de plástico, o un pedazo de cartón grueso con cinta)
+  - 4 × Cables hembra–macho (VCC, TRIG, ECHO y GND del sensor)
+  - 3 × Cajas de cartón (de zapatos o de leche) para usarlas como obstáculos
+- **Contenidos:** Resolución de problemas · Evaluación · Factores
+- **Para el maestro:** Que primero comprueben el sensor solo, con el monitor serie y el carrito "de cabeza" (como en A8), y después en el piso. Revise que el sensor apunte derecho: si se inclina hacia abajo mide el piso y el carrito "esquiva" a cada rato. Los obstáculos deben ser más altos que el sensor y de superficie dura (las telas absorben el sonido). Buen tema para discutir: por qué el carrito a veces choca de lado y cómo lo resuelven los robots aspiradora (varios sensores, defensa con interruptores).
+- Página: `practicas/r3.html` · Código: `codigos/robotica/r3_evita_obstaculos.ino`
 
 ## Prácticas con ESP32
 

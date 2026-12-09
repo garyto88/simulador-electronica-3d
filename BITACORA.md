@@ -1641,3 +1641,31 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   cerca y se califica; regresión de 47 páginas (94 revisiones): 0 errores y 0 desplazamiento horizontal.
 - **S49 terminado.**
 - Sigue: S50 (R3, carrito que evita obstáculos con sensor ultrasónico).
+
+### 2026-12-08 19:15 (hora de Ciudad de México) — S50a. R3. Carrito que evita obstáculos
+
+- Habilidades: `verification-before-completion`.
+- S50 dividido en S50a (práctica y simulación) y S50b (editor y "Encuentra el error").
+- **Reorganización (sin cambiar R2):** el carrito pasó a `js/comun/carrito.js`: `armarCarrito` (todas las piezas de R2),
+  `crearConduccion` (mueve el 3D), `moverCarrito` (física sin 3D: la posición vive en el estado de la simulación, así la
+  pueden usar los sensores) y `textoCarrito`. Al rozar una pared o una caja el carrito **se desliza** a lo largo de la
+  orilla (como llantas que patinan) en vez de quedarse empujando para siempre. R2 se revisó otra vez: mismo recorrido.
+- **Práctica R3** (`practicas/r3.html`, `js/practicas/r3.js`, `codigos/arduino/r3_evita_obstaculos.ino`, 2 sesiones):
+  el carrito de R2 + HC-SR04 en un soporte al frente: TRIG → 12, ECHO → 11 (9 y 10 ya son del motor derecho), VCC al
+  tornillo +5V del módulo y GND al GND del Arduino junto al pin 13. 5 pasos. Código: `int medirDistancia()` (lo de A8 en
+  una función que regresa un número; `pulseIn(ECHO, HIGH, 30000)` con tiempo máximo; sin eco → 400; `tiempo / 58` con
+  enteros), constantes `VELOCIDAD = 170` y `CERCA = 20`, y el loop medir → decidir → mover (alto, atrás 0.4 s, derecha 0.5 s).
+  Preguntas: qué hace con 12 cm, para qué el tercer dato de pulseIn y por qué a veces choca de lado (cono del sensor y
+  paredes inclinadas). Reto: mirar a los dos lados y escoger el que tenga más espacio.
+- **Simulación:** corral de 1.2 m con paredes de cartón y 3 cajas; el sensor "ve" con 5 rayos de −15° a 15° (como su
+  cono) y una franja azul muestra hasta dónde mide; el carrito no atraviesa nada. La lista agrega la distancia del sensor
+  y avisa si el carrito está empujando algo.
+- Verificación:
+  - `r3_evita_obstaculos.ino` **compila** (UNO, `--warnings all`, sin advertencias).
+  - `node pruebas/mini-cpp.prueba.mjs`: **190 bien, 0 con falla** (4 nuevas: .ino igual; distancias a la caja de enfrente
+    y a la pared de atrás y choques; en lazo cerrado (programa → motores → física → eco) el intérprete toma las mismas
+    decisiones que la simulación; en 60 s esquiva 8 veces o más y nunca empuja más de 1 s). Sin el deslizamiento, la
+    prueba encontró que el carrito se atoraba 83 s rozando una caja que el sensor no ve: por eso se agregó.
+  - Chromium a 390 y 1366 px: 5 pasos (capturas revisadas), simulación (avanza, mide, esquiva; monitor con los cm);
+    regresión de 48 páginas (96 revisiones): 0 errores y 0 desplazamiento horizontal.
+- Sigue: S50b (editor de R3 y "Encuentra el error").

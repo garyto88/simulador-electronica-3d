@@ -1893,6 +1893,60 @@ P.r2 = await codigoDe('r2');
   });
 }
 
+// ---------- S50: carrito que evita obstáculos (R3) ----------
+P.r3 = await codigoDe('r3');
+{
+  const R3 = await import('../js/practicas/r3.js');
+  const { estadoMotor } = await import('../js/practicas/r1.js');
+  const { moverCarrito } = await import('../js/comun/carrito.js');
+  const { tiempoEco } = await import('../js/practicas/a8.js');
+  prueba('R3: el .ino es el mismo que el código de la página', () => {
+    igual(P.r3.texto.trim(), ino('r3_evita_obstaculos.ino').trim());
+  });
+  prueba('R3: el sensor mide la caja de enfrente y las paredes; el carrito no atraviesa nada', () => {
+    // Desde la salida, mirando a +X, la primera caja (x = 0.60 − 0.08) queda a 0.52 − 0.113 = 40.7 cm.
+    igual(Math.round(R3.distanciaSensor({ x: 0, z: 0, ang: 0 })), 41);
+    // Mirando hacia atrás (−X): la pared de atrás está a 32 − 11.3 = 20.7 cm (está a 0.32 − 0.59 = −0.27 m).
+    igual(Math.round(R3.distanciaSensor({ x: 0, z: 0, ang: Math.PI })), 16);
+    igual([R3.choca(0, 0), R3.choca(0.45, 0.04), R3.choca(-0.15, 0), R3.choca(-0.17, 0)], [false, true, false, true]);
+  });
+  // Lazo cerrado sin 3D: programa → pines → motores → física → sensor → programa.
+  const correrR3 = (texto, ms) => {
+    let programa = R3.default.programa; const avisos = [];
+    if (texto) { const r = prepararPrograma(texto, {}); avisos.push(...r.avisos); programa = r.crear({ alAviso: (x) => avisos.push(x) }); }
+    const sim = R3.default.simulacion; const e = {}; const serie = [];
+    const ard = crearArduino({
+      programa, alCambiarPin: (pin, v, tipo) => sim.seguirPin(pin, v, tipo, e), alImprimir: (x) => serie.push(x),
+      pulseIn: (pin) => { if (pin !== 11) return 0; const cm = R3.distanciaSensor(e._pose || R3.POSE_SALIDA); return cm ? tiempoEco(cm) : 0; },
+    });
+    let empujando = 0, maxEmpujando = 0;
+    for (let t = 0; t < ms; t += 10) {
+      ard.avanzar(10);
+      const s = e._r2 || {};
+      e._pose = moverCarrito(e._pose || R3.POSE_SALIDA, estadoMotor(s.izq).giro, estadoMotor(s.der).giro, 0.01, R3.choca);
+      if (e._pose.choco) { empujando += 10; maxEmpujando = Math.max(maxEmpujando, empujando); } else empujando = 0;
+    }
+    return { serie, avisos, maxEmpujando, pose: e._pose };
+  };
+  prueba('R3: el intérprete corre el C++ como la simulación (pulseIn con tiempo máximo, return, tiempo / 58)', () => {
+    // En lazo cerrado el intérprete es más fiel al tiempo (pulseIn espera el eco, delayMicroseconds cuenta):
+    // las distancias pueden diferir en 1 cm, pero las decisiones son las mismas.
+    const a = correrR3(null, 15000); const b = correrR3(P.r3.texto, 15000);
+    igual(b.avisos, []);
+    const hastaEsquivar = (x) => x.slice(0, x.indexOf('Obstaculo: esquivar') + 1);
+    igual(hastaEsquivar(b.serie), hastaEsquivar(a.serie));
+    igual(a.serie[0], '40');
+    const esquivas = (x) => x.filter((l) => l.startsWith('Obstaculo')).length;
+    igual(Math.abs(esquivas(a.serie) - esquivas(b.serie)) <= 1, true, `${esquivas(a.serie)} contra ${esquivas(b.serie)}`);
+  });
+  prueba('R3: en 60 s esquiva varias veces y nunca se queda empujando más de 1 s', () => {
+    const r = correrR3(null, 60000);
+    const esquivas = r.serie.filter((x) => x.startsWith('Obstaculo')).length;
+    igual(esquivas >= 8, true, `esquivó ${esquivas} veces`);
+    igual(r.maxEmpujando < 1000, true, `empujó ${r.maxEmpujando} ms`);
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);
