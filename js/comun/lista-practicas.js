@@ -31,6 +31,7 @@ export const PRACTICAS = {
   // Robótica: usan el Arduino UNO, pero tienen su propia página (robotica.html).
   robotica: [
     { id: 'r1', numero: 'R1', titulo: 'Puente H: dirección y velocidad de un motor', resumen: 'El módulo L298N hace girar un motor hacia los dos lados, lento o rápido.', listo: true },
+    { id: 'r2', numero: 'R2', titulo: 'Carrito con dos motores', resumen: 'Arma un carrito que avanza, regresa y gira en su lugar.', listo: true },
   ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },

@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 (robótica) → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 y R2 (robótica) → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -69,6 +69,7 @@ Fuentes:
 | A21. Teclado 4x4: cerradura con contraseña | 2 sesiones de 50 min | 5, 7, 8 |
 | A22. Módulo de relevador | 50 min | 1, 3, 8 |
 | R1. Puente H: dirección y velocidad de un motor | 2 sesiones de 50 min | 3, 5, 6 |
+| R2. Carrito con dos motores | 3 sesiones de 50 min | 1, 5, 7 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -481,6 +482,24 @@ Fuentes:
 - **Contenidos:** Energía · Procesos técnicos · Comunicación y representación
 - **Para el maestro:** Antes de clase revise los módulos: hay que QUITAR el puente (jumper) de ENA (si se queda, el pin 5 queda unido a 5 V) y, con 4 pilas AA, también el de 5V-EN (la parte lógica se alimenta del 5V del Arduino). Pida que guarden los puentes en una bolsita. La falla más común es olvidar el GND común: el LED del módulo prende pero el motor no obedece. El chip se calienta un poco: es normal. Con 4 AA el motor recibe unos 4 V (el L298N pierde unos 2 V); si gira muy lento, use pilas nuevas. Se puede relacionar con cómo se mueven los carritos de control remoto, las ventanas eléctricas y las bandas transportadoras.
 - Página: `practicas/r1.html` · Código: `codigos/robotica/r1_puente_h.ino`
+
+### R2. Carrito con dos motores (3 sesiones de 50 min)
+
+- **Objetivo:** Armar un carrito con dos motores y un puente H, y programarlo para avanzar, retroceder y girar.
+- **Qué se aprende:** Armado de un carrito de tracción diferencial (dos motores y una rueda loca): girar en su lugar con las llantas en sentidos contrarios; los dos canales del L298N; funciones con números negativos para la dirección y abs(); constantes para ajustar; fuentes de energía separadas para motores (4 AA) y Arduino (9 V).
+- **Material por equipo:**
+  - 1 × Arduino UNO con su cable USB
+  - 1 × Chasis de carrito 2WD (placa de acrílico, rueda loca y tornillos)
+  - 2 × Motores amarillos con reductor (TT) de 3 a 6 V, con sus llantas
+  - 1 × Módulo puente H L298N (el de la práctica R1)
+  - 1 × Portapilas de 4 pilas AA (6 V) con sus pilas, para los motores
+  - 1 × Pila de 9 V con su broche con plug (conector redondo), para el Arduino
+  - 6 × Cables hembra–macho (pines 5 a 10 a ENA, IN1, IN2, ENB, IN3 e IN4)
+  - 2 × Cables macho–macho (5V y GND del Arduino a los tornillos del módulo)
+  - 1 × Desarmador chico y cinta doble cara (o tornillos con separadores) para fijar las placas
+- **Contenidos:** Procesos técnicos · Resolución de problemas · Herramientas e instrumentos
+- **Para el maestro:** Es la práctica más larga: conviene una sesión para armar el chasis, otra para el cableado y otra para programar y ajustar. Prepare cinta doble cara gruesa y revise que la parte de abajo del Arduino no toque metal. La falla más común es una llanta que gira al revés (se intercambian los dos cables de ese motor) o un tornillo flojo en la bornera. Cada carrito gira distinto: pida que ajusten el tiempo de giro hasta lograr 90° y lo anoten; es un buen ejercicio de medir y corregir. Para el reto del cuadrado se puede marcar el piso con cinta.
+- Página: `practicas/r2.html` · Código: `codigos/robotica/r2_carrito.ino`
 
 ## Prácticas con ESP32
 

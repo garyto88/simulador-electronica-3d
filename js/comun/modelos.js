@@ -1733,6 +1733,137 @@ export function moduloL298n() {
 }
 
 // ==========================================================
+// Motor amarillo con reductor (motor "TT" de los carritos) y su llanta de 65 mm
+// ==========================================================
+/**
+ * Acostado, con la flecha a lo largo de Z y el centro de la llanta en (0, 33 mm, −16 mm). La caja amarilla
+ * va hacia +Z (hacia dentro del carrito) y el motor de lata hacia −X; sus 2 terminales quedan en la punta (−X).
+ * op.lado = 'der' lo voltea (llanta hacia +Z, terminales hacia −X igual) para el lado derecho del carrito.
+ * Pines: positivo y negativo (las 2 terminales).
+ * setVelocidad(v): −1..1; positivo = la llanta rueda hacia +X (hacia adelante del carrito).
+ * avanzar(dtSeg): gira la llanta (lo llama la simulación, así se detiene en pausa).
+ */
+export function motorTT(op = {}) {
+  const der = op.lado === 'der';
+  const g = new THREE.Group();
+  const R = 33, ANCHO_LLANTA = 26, ZL = -16; // radio y ancho de la llanta, centro de la llanta en z
+  const Y = R;
+  const amarillo = new THREE.MeshStandardMaterial({ color: 0xf2c418, roughness: 0.55 });
+  const interior = new THREE.Group();
+  if (der) interior.scale.z = -1; // espejo: la llanta queda en +Z
+  g.add(interior);
+  // Caja del reductor (37 × 22 × 18.5 mm) y su orejita para atornillar.
+  interior.add(caja(37, 22, 18.5, amarillo, -8.5, Y, 12.25));
+  interior.add(caja(6, 3, 18.5, amarillo, 12.5, Y + 9.5, 12.25));
+  // Motor de lata con tapa blanca hacia −X.
+  const lata = cilindro(10, 25, MAT.metal, 0, 0, 0, 24);
+  lata.rotation.z = Math.PI / 2;
+  lata.position.set(-39.5 * MM, Y * MM, 12.25 * MM);
+  interior.add(lata);
+  const tapa = cilindro(9, 2.5, new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.6 }), 0, 0, 0, 24);
+  tapa.rotation.z = Math.PI / 2;
+  tapa.position.set(-53 * MM, Y * MM, 12.25 * MM);
+  interior.add(tapa);
+  interior.add(cajasUnidas([[0.4, 4, 2.2, -54.5, Y + 4.5, 12.25], [0.4, 4, 2.2, -54.5, Y - 4.5, 12.25]], MAT.dorado));
+  // Flecha que sale por los dos lados.
+  const flecha = cilindro(2.7, 30, new THREE.MeshStandardMaterial({ color: 0xf6f6f2, roughness: 0.5 }), 0, 0, 0, 12);
+  flecha.rotation.x = Math.PI / 2;
+  flecha.position.set(0, Y * MM, 8 * MM);
+  interior.add(flecha);
+  // Llanta: hule negro, rin amarillo y 6 rayos (para ver que gira).
+  const rueda = new THREE.Group();
+  rueda.position.set(0, Y * MM, ZL * MM);
+  const hule = cilindro(R, ANCHO_LLANTA, new THREE.MeshStandardMaterial({ color: 0x1e1f22, roughness: 0.9 }), 0, 0, 0, 40);
+  hule.rotation.x = Math.PI / 2;
+  const rin = cilindro(R - 7, ANCHO_LLANTA + 0.6, amarillo, 0, 0, 0, 32);
+  rin.rotation.x = Math.PI / 2;
+  rueda.add(hule, rin);
+  const rayos = [];
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI) / 3;
+    rayos.push([2 * (R - 8), 3.5, 1, 0, 0, 0, a]);
+  }
+  const matRayo = new THREE.MeshStandardMaterial({ color: 0xc79c00, roughness: 0.5 });
+  rayos.forEach(([ax, ay, az, , , , a]) => {
+    [-1, 1].forEach((lado) => {
+      const r = caja(ax, ay, az, matRayo, 0, 0, lado * (ANCHO_LLANTA / 2 + 0.5));
+      r.rotation.z = a;
+      rueda.add(r);
+    });
+  });
+  // Dibujo en el hule (cuadritos) para que se note el giro de lado.
+  const matDibujo = new THREE.MeshStandardMaterial({ color: 0x3a3c41, roughness: 0.9 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const d = caja(4, 1.2, ANCHO_LLANTA - 4, matDibujo, Math.cos(a) * (R + 0.3), Math.sin(a) * (R + 0.3), 0);
+    d.rotation.z = a + Math.PI / 2;
+    rueda.add(d);
+  }
+  interior.add(rueda);
+
+  let velocidad = 0;
+  const pines = {
+    positivo: new THREE.Vector3(-54.5 * MM, (Y + 6.5) * MM, 12.25 * MM),
+    negativo: new THREE.Vector3(-54.5 * MM, (Y - 2.5) * MM, 12.25 * MM),
+  };
+  if (der) Object.values(pines).forEach((v) => { v.z = -v.z; });
+  g.userData = {
+    nombre: `Motor con reductor (TT) ${der ? 'derecho' : 'izquierdo'}`,
+    pines,
+    radio: R * MM,
+    get velocidad() { return velocidad; },
+    setVelocidad(v) { velocidad = Math.max(-1, Math.min(1, v)); },
+    /** La llanta gira; a toda velocidad, unas 2 vueltas por segundo (como un motor TT con 4 pilas). */
+    avanzar(dt) {
+      // Rodar hacia +X es girar alrededor de −Z; en el lado derecho el espejo ya invierte el giro.
+      rueda.rotation.z -= dt * velocidad * Math.PI * 2 * 2 * (der ? -1 : 1);
+    },
+  };
+  return g;
+}
+
+// ==========================================================
+// Chasis de carrito 2WD: placa de acrílico de 200 × 130 mm con rueda loca atrás
+// ==========================================================
+/**
+ * Adelante = +X. La cara de arriba de la placa está a 49.5 mm del piso (`userData.arriba`).
+ * Ranuras para los cables (x de −12 a 6 mm, z = ±52 mm, arriba de las terminales de los motores puestos con la
+ * flecha en x = 50 mm) y una rueda loca (de bolita) en la parte de atrás (−X).
+ */
+export function chasisCarrito() {
+  const g = new THREE.Group();
+  const L = 200, A = 130, G = 3, Y0 = 46.5;
+  const acrilico = new THREE.MeshStandardMaterial({ color: 0x9fd3ea, roughness: 0.15, metalness: 0.05, transparent: true, opacity: 0.55 });
+  // Placa con las esquinas de adelante recortadas (forma de carrito).
+  const forma = new THREE.Shape();
+  const m = (x) => x * MM;
+  forma.moveTo(m(-L / 2), m(-A / 2));
+  forma.lineTo(m(L / 2 - 25), m(-A / 2));
+  forma.lineTo(m(L / 2), m(-A / 2 + 25));
+  forma.lineTo(m(L / 2), m(A / 2 - 25));
+  forma.lineTo(m(L / 2 - 25), m(A / 2));
+  forma.lineTo(m(-L / 2), m(A / 2));
+  forma.closePath();
+  // Ranuras para pasar los cables de los motores.
+  [-1, 1].forEach((s) => {
+    const h = new THREE.Path();
+    h.moveTo(m(-12), m(s * 52 - 5)); h.lineTo(m(6), m(s * 52 - 5)); h.lineTo(m(6), m(s * 52 + 5)); h.lineTo(m(-12), m(s * 52 + 5)); h.closePath();
+    forma.holes.push(h);
+  });
+  const geo = new THREE.ExtrudeGeometry(forma, { depth: m(G), bevelEnabled: false });
+  geo.rotateX(Math.PI / 2); // la forma se dibujó en XY: ahora queda acostada (Y de la forma → Z)
+  const placa3d = new THREE.Mesh(geo, acrilico);
+  placa3d.position.y = m(Y0 + G);
+  g.add(placa3d);
+  // Rueda loca de bolita (atrás): base metálica y bolita.
+  g.add(caja(22, 3, 22, MAT.metalOscuro, -80, Y0 - 1.5, 0));
+  g.add(cilindro(8, Y0 - 13, MAT.metal, -80, (Y0 - 3 + 13) / 2, 0, 16));
+  g.add(malla(new THREE.SphereGeometry(m(9), 20, 14), MAT.metal, -80, 9, 0));
+  g.userData = { nombre: 'Chasis de carrito 2WD', pines: {}, arriba: m(Y0 + G) };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.

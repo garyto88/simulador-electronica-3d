@@ -334,6 +334,7 @@ export async function iniciarEditor(main) {
       else { console.error(e); mostrarEstado('error', 'Algo falló al ejecutar el programa. Revisa la última línea que cambiaste.'); }
       return;
     }
+    if (vista3d && sim.alAvanzar) sim.alAvanzar(dt, vista3d.piezas, estadoControles);
     reloj.textContent = `Tiempo: ${(arduino.reloj / 1000).toFixed(1)} s`;
     if (lcd) lcd.refrescar();
     pintarPines();

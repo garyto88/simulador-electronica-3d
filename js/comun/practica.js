@@ -29,6 +29,7 @@
 //       celular: true o { redes: [{ nombre, clave }] } // (opcional, ESP32) celular simulado para las prácticas de WiFi;
 //                                                    // redes = el módem de la casa (para WiFi.begin)
 //       celularBT: { botones: [['M1', 'P'], ...] }   // (opcional, ESP32) celular con Bluetooth y app de terminal
+//       alAvanzar(dtMs, piezas, estado)              // (opcional) en cada cuadro, solo mientras el programa corre
 //       reiniciar(piezas),                           // dejar el 3D como al principio
 //       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
 //       explicacion: 'qué debe pasar',
@@ -416,6 +417,8 @@ export function iniciarPractica(def, op = {}) {
     const dt = Math.min(100, ahora - ultimo);
     ultimo = ahora;
     arduino.avanzar(dt);
+    // (Opcional) la práctica mueve algo con el tiempo del Arduino (p. ej. el carrito de R2); en pausa no se mueve.
+    if (vista3d && sim.alAvanzar) sim.alAvanzar(dt, vista3d.piezas, estado);
     if (lcd) lcd.refrescar();
     pintarPines();
     // El tono que suena es el del pin que tenga tone() activo.

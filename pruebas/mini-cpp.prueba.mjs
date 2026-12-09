@@ -1841,6 +1841,58 @@ P.r1 = await codigoDe('r1');
   });
 }
 
+// ---------- S49: carrito con dos motores (R2) ----------
+P.r2 = await codigoDe('r2');
+{
+  const R2 = await import('../js/practicas/r2.js');
+  const { estadoMotor } = await import('../js/practicas/r1.js');
+  prueba('R2: el .ino es el mismo que el código de la página', () => {
+    igual(P.r2.texto.trim(), ino('r2_carrito.ino').trim());
+  });
+  const correrR2 = (texto, ms) => {
+    let programa = R2.default.programa; const avisos = [];
+    if (texto) { const r = prepararPrograma(texto, {}); avisos.push(...r.avisos); programa = r.crear({ alAviso: (x) => avisos.push(x) }); }
+    const cambios = []; const serie = [];
+    const ard = crearArduino({ programa, alCambiarPin: (pin, v, tipo) => cambios.push([ard ? ard.reloj : 0, pin, v, tipo]), alImprimir: (x) => serie.push(x) });
+    ard.avanzar(ms);
+    return { cambios, serie, avisos };
+  };
+  prueba('R2: el intérprete corre el C++ igual que la simulación (abs, velocidades negativas)', () => {
+    const a = correrR2(null, 22000); const b = correrR2(P.r2.texto, 22000);
+    igual(b.avisos, []);
+    igual(b.serie, a.serie);
+    igual(b.cambios, a.cambios);
+    igual(a.serie.slice(0, 4), ['Adelante', 'Atras', 'Gira a la izquierda', 'Gira a la derecha']);
+  });
+  prueba('R2: qué hace el carrito con cada combinación de llantas', () => {
+    igual([R2.textoCarrito(0.7, 0.7), R2.textoCarrito(-0.7, -0.7), R2.textoCarrito(-0.7, 0.7), R2.textoCarrito(0.7, -0.7), R2.textoCarrito(0, 0)],
+      ['avanza derecho', 'retrocede derecho', 'gira a la izquierda en su lugar', 'gira a la derecha en su lugar', 'parado']);
+    igual(R2.textoCarrito(0.4, 0.8), 'avanza dando vuelta a la izquierda');
+  });
+  prueba('R2: con el programa, el carrito avanza ~30 cm, regresa y cada giro es de unos 90°', () => {
+    // Misma física que la pieza "conducción": tracción diferencial con VMAX y VIA.
+    const r = correrR2(null, 9300);
+    const e = {}; let t = 0, x = 0, ang = 0, maxX = 0, angIzq = 0;
+    const paso = 5;
+    let i = 0;
+    for (t = 0; t <= 9300; t += paso) {
+      while (i < r.cambios.length && r.cambios[i][0] <= t) { const [, pin, v, tipo] = r.cambios[i]; R2.default.simulacion.seguirPin(pin, v, tipo, e); i++; }
+      const s = e._r2 || {};
+      const gI = estadoMotor(s.izq).giro, gD = estadoMotor(s.der).giro;
+      const vI = gI * R2.VMAX, vD = gD * R2.VMAX;
+      ang += ((vD - vI) / R2.VIA) * (paso / 1000);
+      x += ((vI + vD) / 2) * Math.cos(ang) * (paso / 1000);
+      maxX = Math.max(maxX, x);
+      if (t === 7600) angIzq = ang;
+    }
+    igual(maxX > 0.28 && maxX < 0.36, true, `avanzó ${maxX.toFixed(3)} m`);
+    igual(Math.abs(x) < 0.01, true, `regresó a ${x.toFixed(3)} m`);
+    const grados = (angIzq * 180) / Math.PI;
+    igual(grados > 80 && grados < 100, true, `giro a la izquierda de ${grados.toFixed(0)}°`);
+    igual(Math.abs(ang) < 0.02, true, 'el giro a la derecha lo regresa');
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

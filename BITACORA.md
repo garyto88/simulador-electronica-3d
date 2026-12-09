@@ -1593,3 +1593,35 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - Regresión de 45 páginas a 390 y 1366 px (90 revisiones): 0 errores de JavaScript, 0 desplazamiento horizontal, sin "null".
 - **S48 terminado.**
 - Sigue: S49 (R2, carrito con dos motores).
+
+### 2026-12-08 18:55 (hora de Ciudad de México) — S49a. R2. Carrito con dos motores
+
+- Habilidades: `verification-before-completion`.
+- S49 dividido en S49a (modelos 3D, práctica y simulación del carrito que se mueve) y S49b (editor y "Encuentra el error").
+- **Modelos 3D nuevos:** `M.motorTT({ lado })` (motor amarillo con reductor, motor de lata, flecha y llanta de 65 mm con
+  rin, rayos y dibujo; `setVelocidad(−1..1)` y `avanzar(dt)` para que la llanta gire solo mientras corre la simulación) y
+  `M.chasisCarrito()` (acrílico de 200 × 130 mm con las esquinas de enfrente recortadas, ranuras para los cables de los
+  motores y rueda loca de bolita). Los dos en la galería.
+- **Decisiones de energía:** motores con 4 AA a través del L298N (como R1, sin puentes ENA, ENB ni 5V-EN, lógica con el 5V
+  del Arduino) y el Arduino con **pila de 9 V en el jack** para que el carrito ande sin cable (el USB solo para programar).
+  Nada de pilas de litio (ver "Preguntas para Edgar"). Pines: izquierdo ENA ~5, IN1 7, IN2 8; derecho ENB ~6, IN3 9, IN4 10.
+- **Práctica R2** (`practicas/r2.html`, `js/practicas/r2.js`, `codigos/arduino/r2_carrito.ino`, 3 sesiones): 10 pasos sobre el
+  chasis (motores, L298N al frente, Arduino en medio, portapilas atrás, pila de 9 V, cables de motores por las ranuras,
+  6 señales, 5V/GND, pilas y jack, y probar en el piso; qué hacer si una llanta gira al revés o si gira de más). Código con
+  `motorIzquierdo(velocidad)` y `motorDerecho(velocidad)` de −255 a 255 (signo = dirección, `abs()` = velocidad) y
+  `adelante`, `atras`, `izquierda`, `derecha` y `alto`; `delay(3000)` al empezar para soltarlo. Preguntas: cómo gira en su
+  lugar, qué hace `motorIzquierdo(-150)` y qué revisar si da vueltas en círculo. Reto: dibujar un cuadrado con for.
+- **Simulación:** el carrito completo anda en una pista de 1 m (tracción diferencial: velocidad de cada llanta con
+  `estadoMotor` de R1, VMAX 0.3 m/s y 16.2 cm entre llantas; con 200 de PWM avanza unos 32 cm en 1.5 s y gira unos 90° en
+  0.6 s). Una pieza invisible "conducción" mueve juntas todas las piezas del carrito. La lista dice qué hace cada motor y el
+  carrito ("avanza derecho", "gira a la izquierda en su lugar"…). En pausa no se mueve.
+- **Plantilla:** gancho opcional `alAvanzar(dt, piezas, estado)` (cada cuadro, solo mientras corre) en la práctica y en el
+  editor. `textoMotor` de R1 acepta los nombres del canal (ENB, IN3 e IN4).
+- Verificación:
+  - `r2_carrito.ino` **compila** (UNO, `--warnings all`, sin advertencias).
+  - `node pruebas/mini-cpp.prueba.mjs`: **186 bien, 0 con falla** (4 nuevas: .ino igual; el intérprete corre el C++ con
+    `abs` y negativos igual que la simulación; frases del carrito; física: avanza 28–36 cm, regresa y gira 80–100°).
+  - Chromium a 390 y 1366 px: 10 pasos (capturas revisadas), simulación (avanza, retrocede, gira a la izquierda y a la
+    derecha; el 3D gira), monitor serie; regresión de 46 páginas (92 revisiones): 0 errores y 0 desplazamiento horizontal.
+    Menú: 39 tareas.
+- Sigue: S49b (editor de R2 y "Encuentra el error").

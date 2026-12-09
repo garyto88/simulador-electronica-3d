@@ -25,14 +25,14 @@ export function estadoMotor(s = {}) {
   return { modo: dir > 0 ? 'adelante' : 'atras', pwm: ena, giro: dir * fuerza };
 }
 
-/** Frase para la lista de la simulación. */
-export function textoMotor(s) {
+/** Frase para la lista de la simulación. `en` y `ins` son los nombres de los pines (canal B: 'ENB', 'IN3 e IN4'). */
+export function textoMotor(s, en = 'ENA', ins = 'IN1 e IN2') {
   const m = estadoMotor(s);
   const pct = Math.round((m.pwm / 255) * 100);
-  if (m.modo === 'libre') return 'parado: ENA en 0, el motor queda suelto y se detiene solo';
-  if (m.modo === 'freno') return 'parado con freno: IN1 e IN2 iguales y ENA prendido (frena de golpe)';
+  if (m.modo === 'libre') return `parado: ${en} en 0, el motor queda suelto y se detiene solo`;
+  if (m.modo === 'freno') return `parado con freno: ${ins} iguales y ${en} prendido (frena de golpe)`;
   const hacia = m.modo === 'adelante' ? 'hacia adelante' : 'hacia atrás';
-  if (m.pwm === 0) return `listo para ir ${hacia}, pero ENA está en 0: parado`;
+  if (m.pwm === 0) return `parado: ${en} en 0 (${ins} ya apuntan ${hacia})`;
   if (m.pwm < ARRANQUE) return `${hacia} con ENA al ${pct} %: muy poca fuerza, no alcanza a arrancar`;
   return `gira ${hacia} al ${pct} % de su velocidad`;
 }
