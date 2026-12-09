@@ -3,6 +3,7 @@
 // Cada reto toma el montaje 3D de su práctica y lo cambia con modificar(piezas, h):
 //   h = { THREE, M, MM, hoyo(fila, col), pinUno(nombre) }  (mismas posiciones que en la práctica)
 // marcar: piezas donde está el error (se señalan después de contestar).
+// enfoque: (opcional) piezas que la cámara muestra al empezar (si no, todo el circuito).
 // ajustar(piezas): (opcional) cambios de estado del 3D que se aplican cada vez que se muestra (p. ej. poner un jumper).
 // ==========================================================
 
@@ -180,5 +181,21 @@ export const RETOS_ERROR = [
     correcta: 1,
     explicacion: 'Con el puente puesto, ENA está unido a 5 V todo el tiempo: el motor siempre recibe toda la fuerza. Además el pin 5 queda unido a 5 V y, cada vez que intenta ponerse en LOW, se fuerza y puede dañarse. Quita el puente de ENA antes de conectar el cable del pin 5.',
     marcar: ['puente', 'cableEna'],
+  },
+  {
+    practica: 'r2',
+    sintoma: 'El monitor serie dice "Adelante", pero el carrito gira en su lugar hacia la derecha. Con "Atras" gira hacia la izquierda.',
+    enfoque: ['chasis', 'motorIzq', 'motorDer', 'puente'], // sin la pista de 1 m, para ver el carrito de cerca
+    modificar(p, { M, MM }) {
+      // Los cables del motor derecho, cruzados: + a OUT4 y − a OUT3.
+      const en = (o, n) => o.userData.pines[n].clone().applyMatrix4(o.matrix);
+      const entra = (n) => p.puente.userData.entrada[n].clone().applyQuaternion(p.puente.quaternion);
+      p.derA = M.cable(en(p.motorDer, 'positivo'), en(p.puente, 'OUT4'), 'rojo', { altura: 22 * MM, entradaHasta: entra('OUT4') });
+      p.derB = M.cable(en(p.motorDer, 'negativo'), en(p.puente, 'OUT3'), 'negro', { altura: 18 * MM, entradaHasta: entra('OUT3') });
+    },
+    opciones: ['La pila de 9 V está baja', 'Los 2 cables del motor derecho están al revés en OUT3 y OUT4: esa llanta gira hacia atrás', 'Falta el GND entre el Arduino y el módulo'],
+    correcta: 1,
+    explicacion: 'Con adelante() la llanta izquierda va hacia adelante, pero la derecha gira al revés: el carrito da vueltas en su lugar. Intercambia los 2 cables del motor derecho (rojo a OUT3 y negro a OUT4). También se podría arreglar cambiando HIGH y LOW en motorDerecho(), pero lo limpio es que el cableado coincida con el programa.',
+    marcar: ['derA', 'derB', 'motorDer'],
   },
 ];

@@ -495,6 +495,23 @@ export const PRACTICAS_EDITOR = {
     ],
   },
 
+  r2: {
+    cargar: () => import('./practicas/r2.js'),
+    corto: 'R2 · Carrito',
+    archivo: 'mi_carrito.ino',
+    circuito: 'Carrito con puente H L298N. Motor izquierdo: ENA en el pin ~5, IN1 en el 7, IN2 en el 8. Motor derecho: ENB en el ~6, IN3 en el 9, IN4 en el 10. Con 200 de velocidad avanza unos 20 cm por segundo; la pista mide 1 m.',
+    ideas: [
+      'Reto de la práctica: un cuadrado con `for (int i = 0; i < 4; i++) { adelante(VELOCIDAD); delay(1000); alto(); delay(300); derecha(VELOCIDAD); delay(600); alto(); delay(300); }`.',
+      'Cambia `const int VELOCIDAD = 200;` por `120`. ¿Avanza lo mismo en 1.5 segundos?',
+      'Ajusta el giro: cambia el primer `delay(600);` por `300` y luego por `1200`. ¿Cuánto gira cada vez?',
+      'Vuelta abierta (sin parar): `motorIzquierdo(220); motorDerecho(110); delay(3000);`. ¿Hacia dónde da la vuelta?',
+      'Gira sobre una llanta: `motorIzquierdo(200); motorDerecho(0);`. Compara con `derecha()`.',
+      'En `motorDerecho()` intercambia HIGH y LOW de los dos `if`. ¿Qué hace ahora "Adelante"? (Es como tener sus cables al revés.)',
+      'Zigzag: con un for de 4 vueltas, `izquierda(VELOCIDAD); delay(200); adelante(VELOCIDAD); delay(500); derecha(VELOCIDAD); delay(200);`.',
+      'Escribe `Serial.println(abs(-200));` en el setup. ¿Qué número aparece en el monitor?',
+    ],
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

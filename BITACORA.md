@@ -1625,3 +1625,19 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     derecha; el 3D gira), monitor serie; regresión de 46 páginas (92 revisiones): 0 errores y 0 desplazamiento horizontal.
     Menú: 39 tareas.
 - Sigue: S49b (editor de R2 y "Encuentra el error").
+
+### 2026-12-08 19:01 (hora de Ciudad de México) — S49b. Editor y "Encuentra el error" para R2 (S49 terminado)
+
+- Habilidades: `verification-before-completion`.
+- **Editor para R2** (29 prácticas): chip "R2 · Carrito", texto del circuito y 8 ideas (cuadrado con for, cambiar la
+  velocidad, ajustar el giro, vuelta abierta, girar sobre una llanta, invertir un motor en el código, zigzag y `abs`). El
+  carrito se mueve en la pista también en el editor (gancho `alAvanzar`). Menú, guía y README dicen 29 prácticas.
+- **"Encuentra el error" de R2** (17 circuitos): los cables del motor derecho cruzados (+ en OUT4 y − en OUT3); síntoma:
+  con "Adelante" gira en su lugar a la derecha. Los retos ahora aceptan `enfoque` para que la cámara empiece en el carrito y
+  no en toda la pista.
+- Verificación: las ideas con código completo corren en el intérprete sin avisos (cuadrado, vuelta abierta y `abs(-200)` →
+  "200"); `node pruebas/mini-cpp.prueba.mjs`: **186 bien, 0 con falla**; editor `?p=r2` a 390 y 1366 px sin errores
+  (a los 4.8 s el carrito ya avanzó por la pista; la lista dice "avanza derecho" mientras anda); el reto de R2 se ve de
+  cerca y se califica; regresión de 47 páginas (94 revisiones): 0 errores y 0 desplazamiento horizontal.
+- **S49 terminado.**
+- Sigue: S50 (R3, carrito que evita obstáculos con sensor ultrasónico).

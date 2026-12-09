@@ -43,7 +43,7 @@ export function defConError(def, reto) {
       { piezas: [] },
       { piezas: reto.marcar, nuevo: '¡Aquí está el error!', enfoque: reto.marcar },
     ],
-    simulacion: { ...(def.simulacion || {}), enfoque: null, direccion: null },
+    simulacion: { ...(def.simulacion || {}), enfoque: reto.enfoque || null, direccion: null },
     // El 3D queda como al final del armado de la práctica y luego se aplica lo que el reto cambie (p. ej. un jumper puesto).
     alMostrarPaso: (def.alMostrarPaso || reto.ajustar) ? (n, piezas) => {
       if (def.alMostrarPaso) def.alMostrarPaso(def.pasos.length - 1, piezas);
