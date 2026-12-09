@@ -10,26 +10,15 @@
 
 import { estadoMotor, textoMotor } from './r1.js';
 
-const ENA = 5, IN1 = 7, IN2 = 8;   // motor izquierdo
-const ENB = 6, IN3 = 9, IN4 = 10;  // motor derecho
-/** Velocidad del carrito a toda potencia (m/s): un motor TT con 4 pilas AA y llantas de 65 mm, más o menos. */
-export const VMAX = 0.3;
-/** Distancia entre las dos llantas (m). */
-export const VIA = 0.162;
-/** Medio lado de la zona donde puede andar el carrito (la pista mide 1 m). */
-const LIMITE = 0.5 - 0.11;
+import {
+  VMAX, VIA, textoCarrito, moverCarrito, dentroDeCuadro, armarCarrito, crearConduccion, zonaVista, PINES_CARRITO,
+} from '../comun/carrito.js';
 
-/** Qué hace el carrito según cómo giran sus dos llantas (−1..1 cada una). */
-export function textoCarrito(gI, gD) {
-  const q = (g) => (Math.abs(g) < 0.01 ? 0 : Math.sign(g));
-  const [i, d] = [q(gI), q(gD)];
-  if (!i && !d) return 'parado';
-  if (i > 0 && d > 0) return Math.abs(gI - gD) < 0.05 ? 'avanza derecho' : `avanza dando vuelta a la ${gI > gD ? 'derecha' : 'izquierda'}`;
-  if (i < 0 && d < 0) return Math.abs(gI - gD) < 0.05 ? 'retrocede derecho' : 'retrocede dando vuelta';
-  if (i < 0 && d > 0) return 'gira a la izquierda en su lugar';
-  if (i > 0 && d < 0) return 'gira a la derecha en su lugar';
-  return `da vuelta a la ${i === 0 ? 'izquierda' : 'derecha'} sobre una llanta (la otra está parada)`;
-}
+export { VMAX, VIA, textoCarrito }; // (las pruebas las leen de aquí)
+
+const { ENA, IN1, IN2, ENB, IN3, IN4 } = PINES_CARRITO;
+/** Medio lado de la zona donde puede andar el centro del carrito (la pista mide 1 m). */
+const LIMITE = 0.5 - 0.11;
 
 /** Estado de los dos motores a partir de los 6 pines. */
 const motores = (estado) => {
@@ -60,56 +49,9 @@ export default {
 
   // Al empezar se ve el carrito de cerca (la pista de 1 m aparece en el último paso).
   encuadre: [0, 45, 0, 240, 90, 200],
-  montaje({ THREE, M, MM }) {
-    const chasis = M.chasisCarrito();
-    const arriba = chasis.userData.arriba / MM; // 49.5 mm
-
-    const motorIzq = M.motorTT({ lado: 'izq' });
-    motorIzq.position.set(50 * MM, 0, -65 * MM);
-    const motorDer = M.motorTT({ lado: 'der' });
-    motorDer.position.set(50 * MM, 0, 65 * MM);
-
-    const puente = M.moduloL298n();
-    puente.position.set(75 * MM, arriba * MM, 0);
-    puente.rotation.y = -Math.PI / 2; // la tira de pines mira hacia el Arduino; OUT1-OUT2 a la izquierda (−Z)
-    const uno = M.arduinoUno();
-    uno.position.set(8 * MM, arriba * MM, 0);
-    const pilas = M.portapilas4AA();
-    pilas.position.set(-62 * MM, arriba * MM, 0);
-    pilas.rotation.y = -Math.PI / 2; // sus cables salen hacia adelante
-    const pila9 = M.pila9v();
-    pila9.rotation.z = Math.PI / 2; // acostada, con las terminales hacia atrás
-    pila9.position.set(40 * MM, (arriba + 13.25) * MM, 48 * MM);
-    [motorIzq, motorDer, puente, uno, pilas, pila9].forEach((o) => o.updateMatrix());
-
-    const en = (o, n) => o.userData.pines[n].clone().applyMatrix4(o.matrix);
-    const entra = (n) => puente.userData.entrada[n].clone().applyQuaternion(puente.quaternion);
-    const pinH = (n) => en(puente, n);
-    const pinUno = (n) => en(uno, n);
-    // Conector redondo (jack) del Arduino: en su orilla de atrás.
-    const jack = new THREE.Vector3(-34.3 - 1.9, 2.5 + 1.6 + 5.5, 26.65 - 330 * 0.0254).multiplyScalar(MM).applyMatrix4(uno.matrix);
-    const alJack = new THREE.Vector3(1, 0, 0);
-
-    const piezas = {
-      chasis, motorIzq, motorDer, puente, uno, pilas, pila9,
-      izqA: M.cable(en(motorIzq, 'positivo'), pinH('OUT1'), 'rojo', { altura: 22 * MM, entradaHasta: entra('OUT1') }),
-      izqB: M.cable(en(motorIzq, 'negativo'), pinH('OUT2'), 'negro', { altura: 18 * MM, entradaHasta: entra('OUT2') }),
-      derA: M.cable(en(motorDer, 'positivo'), pinH('OUT3'), 'rojo', { altura: 22 * MM, entradaHasta: entra('OUT3') }),
-      derB: M.cable(en(motorDer, 'negativo'), pinH('OUT4'), 'negro', { altura: 18 * MM, entradaHasta: entra('OUT4') }),
-      cableEna: M.cable(pinUno('D5'), pinH('ENA'), 'naranja', { altura: 30 * MM }),
-      cableIn1: M.cable(pinUno('D7'), pinH('IN1'), 'amarillo', { altura: 27 * MM }),
-      cableIn2: M.cable(pinUno('D8'), pinH('IN2'), 'verde', { altura: 24 * MM }),
-      cableEnb: M.cable(pinUno('D6'), pinH('ENB'), 'morado', { altura: 21 * MM }),
-      cableIn3: M.cable(pinUno('D9'), pinH('IN3'), 'azul', { altura: 18 * MM }),
-      cableIn4: M.cable(pinUno('D10'), pinH('IN4'), 'blanco', { altura: 15 * MM }),
-      cable5v: M.cable(pinUno('5V'), pinH('V5'), 'rojo', { altura: 16 * MM, entradaHasta: entra('V5') }),
-      cableGnd: M.cable(pinUno('GND2'), pinH('GND').add(new THREE.Vector3(0, 0, 0.6 * MM)), 'negro', { altura: 13 * MM, entradaHasta: entra('GND') }),
-      pilaMas: M.cable(en(pilas, 'positivo'), pinH('V12'), 'rojo', { altura: 20 * MM, entradaHasta: entra('V12') }),
-      pilaMenos: M.cable(en(pilas, 'negativo'), pinH('GND').add(new THREE.Vector3(0, 0, -0.6 * MM)), 'negro', { altura: 17 * MM, entradaHasta: entra('GND') }),
-      jackMas: M.cable(en(pila9, 'positivo'), jack.clone().add(new THREE.Vector3(0, 0.8 * MM, 0)), 'rojo', { altura: 10 * MM, entradaHasta: alJack }),
-      jackMenos: M.cable(en(pila9, 'negativo'), jack.clone().add(new THREE.Vector3(0, -0.8 * MM, 0)), 'negro', { altura: 8 * MM, entradaHasta: alJack }),
-    };
-
+  montaje(ctx) {
+    const { THREE } = ctx;
+    const { piezas } = armarCarrito(ctx);
     // Pista de 1 m × 1 m con orilla y una marca de salida.
     const pista = new THREE.Group();
     const tapete = new THREE.Mesh(new THREE.BoxGeometry(1, 0.001, 1), new THREE.MeshStandardMaterial({ color: 0xd9e0e8, roughness: 0.9 }));
@@ -124,41 +66,9 @@ export default {
     salida.position.set(0.11, 0.0002, 0);
     pista.add(tapete, salida);
     pista.userData = { nombre: 'Pista', pines: {} };
-    // Zona invisible de 60 cm donde anda el carrito: la cámara la usa para verlo de cerca al simular.
-    const zona = new THREE.Group();
-    const caja = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 0.6), new THREE.MeshBasicMaterial());
-    caja.visible = false;
-    zona.add(caja);
-    zona.userData = { nombre: 'Zona', pines: {} };
-
-    // "Conducción": mueve todas las piezas del carrito juntas (posición y vuelta en la pista).
-    const conduccion = new THREE.Group();
-    const delCarrito = Object.values(piezas);
-    const base = new Map();
-    delCarrito.forEach((o) => { o.updateMatrix(); base.set(o, o.matrix.clone()); o.matrixAutoUpdate = false; });
-    let x = 0, z = 0, ang = 0;
-    const pose = new THREE.Matrix4();
-    const giro = new THREE.Quaternion();
-    const EJE = new THREE.Vector3(0, 1, 0), UNO = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
-    const aplicar = () => {
-      giro.setFromAxisAngle(EJE, ang);
-      pose.compose(pos.set(x, 0, z), giro, UNO);
-      base.forEach((b, o) => { o.matrix.multiplyMatrices(pose, b); o.matrixWorldNeedsUpdate = true; });
-    };
-    conduccion.userData = {
-      nombre: 'Conducción del carrito', pines: {},
-      get pose() { return { x, z, ang }; },
-      /** dt en segundos; gI y gD de −1 a 1 (cómo gira cada llanta; positivo = hacia adelante). */
-      avanzar(dt, gI, gD) {
-        const vI = gI * VMAX, vD = gD * VMAX;
-        const v = (vI + vD) / 2;
-        ang += ((vD - vI) / VIA) * dt; // llanta derecha más rápida → gira a la izquierda
-        x = Math.max(-LIMITE, Math.min(LIMITE, x + v * Math.cos(ang) * dt));
-        z = Math.max(-LIMITE, Math.min(LIMITE, z - v * Math.sin(ang) * dt));
-        aplicar();
-      },
-      reiniciar() { x = 0; z = 0; ang = 0; aplicar(); },
-    };
+    // Zona invisible de 60 cm: la cámara la usa para ver de cerca al carrito al simular.
+    const zona = zonaVista(THREE, 0.6);
+    const conduccion = crearConduccion(THREE, Object.values(piezas));
     return { ...piezas, pista, zona, conduccion };
   },
   // Del paso 2 en adelante el módulo ya no tiene los puentes de ENA, ENB ni 5V-EN.
@@ -354,7 +264,7 @@ export default {
       if (pin === IN3) s.der.in1 = valor ? 1 : 0;
       if (pin === IN4) s.der.in2 = valor ? 1 : 0;
     },
-    reiniciarEstado(estado) { delete estado._r2; },
+    reiniciarEstado(estado) { delete estado._r2; delete estado._pose; },
     lineasExtra(estado) {
       const m = motores(estado);
       const s = estado._r2 || {};
@@ -376,10 +286,11 @@ export default {
       const s = dt / 1000;
       p.motorIzq.userData.avanzar(s);
       p.motorDer.userData.avanzar(s);
-      p.conduccion.userData.avanzar(s, m.izq.giro, m.der.giro);
+      estado._pose = moverCarrito(estado._pose, m.izq.giro, m.der.giro, s, dentroDeCuadro(LIMITE));
+      p.conduccion.userData.ponerPose(estado._pose);
     },
     reiniciar(p) {
-      p.conduccion.userData.reiniciar();
+      p.conduccion.userData.ponerPose();
       p.motorIzq.userData.setVelocidad(0);
       p.motorDer.userData.setVelocidad(0);
       ['ENA', 'ENB', '5V'].forEach((k) => p.puente.userData.setPuente(k, false));

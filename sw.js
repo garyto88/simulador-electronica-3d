@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = 'fc5c88d0eac7';
+const VERSION = '9077cbf73f2f';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -69,6 +69,7 @@ const ARCHIVOS = [
   'js/banco3d.js',
   'js/comun/arduino-sim.js',
   'js/comun/avance.js',
+  'js/comun/carrito.js',
   'js/comun/celular-bt.js',
   'js/comun/celular-sim.js',
   'js/comun/colores-resistencia.js',
