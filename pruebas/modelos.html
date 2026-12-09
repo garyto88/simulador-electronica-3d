@@ -107,6 +107,7 @@
       'Módulo de relevador': () => M.moduloRelevador(),
       'Portapilas 4 AA': () => M.portapilas4AA(),
       'Motor TT con llanta': () => M.motorTT(),
+      'Sensor de línea TCRT5000': () => { const m = M.sensorLinea(); m.userData.setLinea(false); return m; },
       'Chasis de carrito 2WD': () => { const g = new THREE.Group(); g.add(M.chasisCarrito()); const a = M.motorTT(); a.position.set(0.05, 0, -0.065); const b = M.motorTT({ lado: 'der' }); b.position.set(0.05, 0, 0.065); g.add(a, b); g.userData = { nombre: 'Chasis con motores', pines: {} }; return g; },
       'Puente H L298N': () => { const m = M.moduloL298n(); m.userData.setPuente('ENA', false); m.userData.setEncendido(true); return m; },
       'Joystick KY-023': () => { const j = M.joystickKy023(); j.userData.setPalanca(0.7, 0.4); return j; },

@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = '531c4bae7270';
+const VERSION = '73c41e0e6e4b';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -49,6 +49,7 @@ const ARCHIVOS = [
   'codigos/arduino/r1_puente_h.ino',
   'codigos/arduino/r2_carrito.ino',
   'codigos/arduino/r3_evita_obstaculos.ino',
+  'codigos/arduino/r4_seguidor_linea.ino',
   'codigos/esp32/e1_parpadeo_esp32.ino',
   'codigos/esp32/e2_sensor_tactil.ino',
   'codigos/esp32/e3_dht11_monitor.ino',
@@ -136,6 +137,7 @@ const ARCHIVOS = [
   'js/practicas/r1.js',
   'js/practicas/r2.js',
   'js/practicas/r3.js',
+  'js/practicas/r4.js',
   'js/protoboard-ejercicio.js',
   'js/protoboard.js',
   'js/protoboard3d.js',
@@ -182,6 +184,7 @@ const ARCHIVOS = [
   'practicas/r1.html',
   'practicas/r2.html',
   'practicas/r3.html',
+  'practicas/r4.html',
   'protoboard.html',
   'resistencias.html',
   'retos.html',

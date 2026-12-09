@@ -327,14 +327,22 @@ export async function iniciarEditor(main) {
     const dt = Math.min(100, ahora - ultimo);
     ultimo = ahora;
     try {
-      arduino.avanzar(dt);
+      if (vista3d && sim.alAvanzar) {
+        // Arduino y movimiento (carrito) en pasos de 10 ms, como en la página de la práctica.
+        for (let hecho = 0; hecho < dt; hecho += 10) {
+          const d = Math.min(10, dt - hecho);
+          arduino.avanzar(d);
+          sim.alAvanzar(d, vista3d.piezas, estadoControles);
+        }
+      } else {
+        arduino.avanzar(dt);
+      }
     } catch (e) {
       detener();
       if (e instanceof ErrorPrograma) mostrarEstado('error', `Se detuvo: ${e.message}`, e.linea);
       else { console.error(e); mostrarEstado('error', 'Algo falló al ejecutar el programa. Revisa la última línea que cambiaste.'); }
       return;
     }
-    if (vista3d && sim.alAvanzar) sim.alAvanzar(dt, vista3d.piezas, estadoControles);
     reloj.textContent = `Tiempo: ${(arduino.reloj / 1000).toFixed(1)} s`;
     if (lcd) lcd.refrescar();
     pintarPines();

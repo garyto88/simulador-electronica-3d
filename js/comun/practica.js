@@ -416,9 +416,18 @@ export function iniciarPractica(def, op = {}) {
     if (!corriendo) return;
     const dt = Math.min(100, ahora - ultimo);
     ultimo = ahora;
-    arduino.avanzar(dt);
-    // (Opcional) la práctica mueve algo con el tiempo del Arduino (p. ej. el carrito de R2); en pausa no se mueve.
-    if (vista3d && sim.alAvanzar) sim.alAvanzar(dt, vista3d.piezas, estado);
+    if (vista3d && sim.alAvanzar) {
+      // La práctica mueve algo con el tiempo del Arduino (p. ej. el carrito de R2; en pausa no se mueve).
+      // Arduino y movimiento avanzan juntos en pasos de 10 ms: así los sensores "ven" la posición casi al instante,
+      // aunque el equipo sea lento y cada cuadro tarde más.
+      for (let hecho = 0; hecho < dt; hecho += 10) {
+        const d = Math.min(10, dt - hecho);
+        arduino.avanzar(d);
+        sim.alAvanzar(d, vista3d.piezas, estado);
+      }
+    } else {
+      arduino.avanzar(dt);
+    }
     if (lcd) lcd.refrescar();
     pintarPines();
     // El tono que suena es el del pin que tenga tone() activo.

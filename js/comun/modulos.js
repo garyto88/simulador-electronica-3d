@@ -46,7 +46,7 @@ export const SECCIONES = [
       {
         id: 'robotica', pagina: 'robotica.html', listo: true, icono: 'robot',
         titulo: 'Robótica',
-        texto: 'Un puente H para mover motores hacia los dos lados y un carrito que avanza, gira y esquiva obstáculos.',
+        texto: 'Puente H, un carrito que avanza y gira, que esquiva obstáculos y que sigue una línea.',
       },
       {
         id: 'esp32', pagina: 'esp32.html', listo: true, icono: 'esp32',

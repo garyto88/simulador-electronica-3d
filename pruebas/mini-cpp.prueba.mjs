@@ -1949,6 +1949,42 @@ P.r3 = await codigoDe('r3');
   }
 }
 
+// ---------- S51: robot seguidor de línea (R4) ----------
+P.r4 = await codigoDe('r4');
+{
+  const R4 = await import('../js/practicas/r4.js');
+  const { estadoMotor } = await import('../js/practicas/r1.js');
+  const { moverCarrito } = await import('../js/comun/carrito.js');
+  prueba('R4: el .ino es el mismo que el código de la página', () => {
+    igual(P.r4.texto.trim(), ino('r4_seguidor_linea.ino').trim());
+  });
+  prueba('R4: la pista y lo que ven los sensores', () => {
+    const d = (x, z) => Math.round(R4.distanciaALinea(x, z) * 1000);
+    igual([d(0, 0), d(0.1, -0.5), d(0.5, -0.25), d(-0.5, -0.25), d(0, -0.25), d(0.25, 0.05)], [0, 0, 0, 0, 250, 50]);
+    igual(R4.sensoresSobreLinea({ x: 0, z: 0, ang: 0 }), { izq: false, der: false }, 'al salir la cinta queda entre los dos');
+    igual(R4.sensoresSobreLinea({ x: 0, z: -0.015, ang: 0 }).der, true, 'carrito corrido a la izquierda: el derecho ve la línea');
+  });
+  for (const [nombre, texto] of [['traducción', null], ['intérprete', P.r4.texto]]) {
+    prueba(`R4 (${nombre}): en 60 s da más de 2 vueltas al óvalo sin salirse de la línea`, () => {
+      let programa = R4.default.programa; const avisos = [];
+      if (texto) { const r = prepararPrograma(texto, {}); avisos.push(...r.avisos); programa = r.crear({ alAviso: (x) => avisos.push(x) }); }
+      const sim = R4.default.simulacion; const e = {};
+      const ard = crearArduino({ programa, alCambiarPin: (pin, v, tipo) => sim.seguirPin(pin, v, tipo, e), leerDigital: (pin) => sim.leerDigital(pin, e) });
+      let maxD = 0;
+      for (let t = 0; t < 60000; t += 5) {
+        ard.avanzar(5);
+        const s = e._r2 || {};
+        e._pose = moverCarrito(e._pose, estadoMotor(s.izq).giro, estadoMotor(s.der).giro, 0.005);
+        maxD = Math.max(maxD, R4.distanciaALinea(e._pose.x, e._pose.z));
+      }
+      igual(avisos, []);
+      const vueltas = e._pose.ang / (2 * Math.PI);
+      igual(vueltas > 2, true, `dio ${vueltas.toFixed(2)} vueltas`);
+      igual(maxD < 0.05, true, `se alejó ${(maxD * 100).toFixed(1)} cm`);
+    });
+  }
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

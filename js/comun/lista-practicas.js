@@ -33,6 +33,7 @@ export const PRACTICAS = {
     { id: 'r1', numero: 'R1', titulo: 'Puente H: dirección y velocidad de un motor', resumen: 'El módulo L298N hace girar un motor hacia los dos lados, lento o rápido.', listo: true },
     { id: 'r2', numero: 'R2', titulo: 'Carrito con dos motores', resumen: 'Arma un carrito que avanza, regresa y gira en su lugar.', listo: true },
     { id: 'r3', numero: 'R3', titulo: 'Carrito que evita obstáculos', resumen: 'Con el sensor ultrasónico, el carrito ve las cajas y las esquiva.', listo: true },
+    { id: 'r4', numero: 'R4', titulo: 'Robot seguidor de línea', resumen: 'Dos sensores infrarrojos guían al carrito por una pista de cinta negra.', listo: true },
   ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },

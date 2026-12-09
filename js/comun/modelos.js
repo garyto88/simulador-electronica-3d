@@ -1864,6 +1864,65 @@ export function chasisCarrito() {
 }
 
 // ==========================================================
+// Sensor infrarrojo de línea (módulo TCRT5000 con LM393, 3 pines)
+// ==========================================================
+/**
+ * Acostado, con el sensor (emisor azul y receptor negro) en la punta +X mirando HACIA ABAJO, y los 3 pines doblados
+ * hacia arriba en la punta −X (de −Z a +Z: VCC, GND, OUT; la punta de cada pin es su posición).
+ * El LED verde "de señal" se prende cuando el sensor ve una superficie que refleja (blanco): ahí OUT = LOW.
+ * setLinea(si): true = abajo hay línea negra (no refleja: LED apagado, OUT = HIGH).
+ */
+export function sensorLinea() {
+  const g = new THREE.Group();
+  const L = 32, A = 14, G = 1.6, Y0 = 8; // la cara de abajo de la placa está a 8 mm de la base del modelo
+  const { c, ctx } = lienzoMM(L, A, 22);
+  ctx.fillStyle = '#1f5fa8'; ctx.fillRect(0, 0, L, A);
+  const X = (x) => L / 2 + x, Z = (z) => A / 2 + z;
+  ['VCC', 'GND', 'OUT'].forEach((t, i) => {
+    ctx.save(); ctx.translate(X(-11.5), Z((i - 1) * 2.54)); texto(ctx, t, 0, 0, 1.2, '#fff', '700', 'left'); ctx.restore();
+  });
+  texto(ctx, 'TCRT5000', X(4), Z(-5), 1.2, '#e8eefc', '600');
+  const pcb = placa(L, A, G, 0x174d88, c);
+  pcb.position.y = (Y0 + G / 2) * MM;
+  g.add(pcb);
+  // Sensor TCRT5000 debajo de la punta +X: cuerpo negro con el emisor (azul) y el receptor (negro).
+  const xs = L / 2 - 5;
+  g.add(caja(10, 6, 5.8, MAT.plasticoNegro, xs, Y0 - 3, 0));
+  const azul = new THREE.MeshStandardMaterial({ color: 0x3a6fd8, roughness: 0.3 });
+  g.add(cilindro(1.6, 1, azul, xs - 2.5, Y0 - 6.4, 0, 12));
+  g.add(cilindro(1.6, 1, MAT.chip, xs + 2.5, Y0 - 6.4, 0, 12));
+  // Chip LM393, potenciómetro azul y 2 LEDs (rojo = encendido, verde = señal).
+  g.add(caja(5, 1.6, 4, MAT.chip, 1, Y0 + G + 0.8, 3));
+  g.add(caja(6.5, 4.5, 6.5, new THREE.MeshStandardMaterial({ color: 0x2b6fd6, roughness: 0.5 }), -4, Y0 + G + 2.25, -2.5));
+  g.add(cilindro(1.8, 0.6, MAT.metal, -4, Y0 + G + 4.8, -2.5, 16));
+  const ledRojo = new THREE.MeshStandardMaterial({ color: 0x7a1d1d, emissive: 0xff2a1a, emissiveIntensity: 1.2, roughness: 0.4 });
+  const ledVerde = new THREE.MeshStandardMaterial({ color: 0x1d5a2a, emissive: 0x33ff66, emissiveIntensity: 0, roughness: 0.4 });
+  g.add(caja(1.6, 0.8, 0.8, ledRojo, 6, Y0 + G + 0.4, 4.5));
+  g.add(caja(1.6, 0.8, 0.8, ledVerde, 9, Y0 + G + 0.4, 4.5));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaResplandor(), color: 0x44ff77, transparent: true, opacity: 0, depthWrite: false }));
+  halo.scale.set(6 * MM, 6 * MM, 1);
+  halo.position.set(9 * MM, (Y0 + G + 1.5) * MM, 4.5 * MM);
+  g.add(halo);
+  // 3 pines doblados hacia arriba en la punta −X, con su base de plástico.
+  const xp = -L / 2 + 2;
+  g.add(caja(2.5, 2.5, 3 * 2.54, MAT.plasticoNegro, xp, Y0 + G + 1.25, 0));
+  g.add(cajasUnidas([-1, 0, 1].map((i) => [0.64, 8, 0.64, xp, Y0 + G + 4, i * 2.54]), MAT.dorado));
+  const pines = {};
+  ['VCC', 'GND', 'OUT'].forEach((n, i) => { pines[n] = new THREE.Vector3(xp * MM, (Y0 + G + 2.5) * MM, (i - 1) * 2.54 * MM); });
+  pines.ojo = new THREE.Vector3(xs * MM, (Y0 - 6.9) * MM, 0); // de aquí "mira" hacia el piso
+  g.userData = {
+    nombre: 'Sensor de línea TCRT5000',
+    pines,
+    setLinea(si) {
+      ledVerde.emissiveIntensity = si ? 0 : 1.6;
+      halo.material.opacity = si ? 0 : 0.85;
+    },
+    setEncendido(si) { ledRojo.emissiveIntensity = si ? 1.2 : 0; if (!si) { ledVerde.emissiveIntensity = 0; halo.material.opacity = 0; } },
+  };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.

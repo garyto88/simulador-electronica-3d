@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R3 (robótica) → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E9.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -71,6 +71,7 @@ Fuentes:
 | R1. Puente H: dirección y velocidad de un motor | 2 sesiones de 50 min | 3, 5, 6 |
 | R2. Carrito con dos motores | 3 sesiones de 50 min | 1, 5, 7 |
 | R3. Carrito que evita obstáculos | 2 sesiones de 50 min | 4, 7, 8 |
+| R4. Robot seguidor de línea | 2 sesiones de 50 min | 3, 5, 7 |
 | E1. Parpadeo de LED con ESP32 | 50 min | 1, 5, 6 |
 | E2. Sensor táctil | 50 min | 1, 2, 5 |
 | E3. Temperatura y humedad con DHT11 | 50 min | 1, 6, 8 |
@@ -515,6 +516,21 @@ Fuentes:
 - **Contenidos:** Resolución de problemas · Evaluación · Factores
 - **Para el maestro:** Que primero comprueben el sensor solo, con el monitor serie y el carrito "de cabeza" (como en A8), y después en el piso. Revise que el sensor apunte derecho: si se inclina hacia abajo mide el piso y el carrito "esquiva" a cada rato. Los obstáculos deben ser más altos que el sensor y de superficie dura (las telas absorben el sonido). Buen tema para discutir: por qué el carrito a veces choca de lado y cómo lo resuelven los robots aspiradora (varios sensores, defensa con interruptores).
 - Página: `practicas/r3.html` · Código: `codigos/robotica/r3_evita_obstaculos.ino`
+
+### R4. Robot seguidor de línea (2 sesiones de 50 min)
+
+- **Objetivo:** Agregar dos sensores infrarrojos al carrito para que siga una línea negra en el piso sin ayuda.
+- **Qué se aprende:** Sensores infrarrojos de reflexión (TCRT5000): el blanco refleja la luz infrarroja y el negro la absorbe; salida digital HIGH/LOW calibrada con un potenciómetro; decisiones con 4 casos (if, else if, else) según dos sensores; control "de rebote" que corrige continuamente; velocidad contra precisión.
+- **Material por equipo:**
+  - 1 × El carrito de la práctica R2, armado y funcionando
+  - 2 × Sensores infrarrojos de línea (módulo TCRT5000 de 3 pines: VCC, GND y OUT)
+  - 1 × Soporte para los sensores (una tira de acrílico o de cartón grueso con 2 tornillos y separadores)
+  - 6 × Cables hembra–macho
+  - 1 × Cinta de aislar negra (de 19 mm) y un piso o cartulina blanca para la pista
+  - 1 × Desarmador chico (para el tornillito azul de cada sensor)
+- **Contenidos:** Resolución de problemas · Energía · Procesos técnicos
+- **Para el maestro:** La calibración es la parte clave: con el USB conectado, que ajusten el tornillito azul de cada sensor hasta que el LED verde prenda en blanco y se apague en negro, a la altura final (1 cm del piso). La luz del sol tiene mucho infrarrojo: si hay ventanas, la pista puede fallar; mejor en la sombra. Use cinta de aislar mate sobre cartulina o piso claro y curvas de radio grande (20 cm o más). Buen cierre: carreras con tiempo y que cada equipo ajuste VELOCIDAD y GIRO.
+- Página: `practicas/r4.html` · Código: `codigos/robotica/r4_seguidor_linea.ino`
 
 ## Prácticas con ESP32
 

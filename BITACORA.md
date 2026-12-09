@@ -1687,3 +1687,31 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   da el pulso del eco) y el reto de R3 calificado; regresión de 49 páginas (98 revisiones): 0 errores y 0 desplazamiento.
 - **S50 terminado.**
 - Sigue: S51 (R4, robot seguidor de línea con sensores infrarrojos).
+
+### 2026-12-08 19:41 (hora de Ciudad de México) — S51a. R4. Robot seguidor de línea
+
+- Habilidades: `verification-before-completion`.
+- S51 dividido en S51a (modelo 3D, práctica y simulación) y S51b (editor y "Encuentra el error").
+- **Modelo 3D nuevo `M.sensorLinea()`:** módulo TCRT5000 con LM393 (placa azul, sensor negro y azul mirando al piso,
+  potenciómetro, LED rojo de encendido y LED verde de señal, 3 pines VCC, GND, OUT doblados hacia arriba); `setLinea(si)`
+  apaga el LED verde sobre negro. En la galería.
+- **Práctica R4** (`practicas/r4.html`, `js/practicas/r4.js`, `codigos/arduino/r4_seguidor_linea.ino`, 2 sesiones): el
+  carrito de R2 con 2 sensores al frente en un soporte, a 1 cm del piso y separados 3 cm (la cinta queda en medio):
+  OUT izquierdo → 2, OUT derecho → 3, VCC → tornillo +5V, GND → los dos GND libres del Arduino. 6 pasos, con uno de
+  **calibración** (LED verde prendido en blanco y apagado en negro, con el tornillito azul). Código: 4 casos con if /
+  else if / else (los dos blancos → adelante; el izquierdo ve la línea → gira a la izquierda; al revés → derecha; los dos
+  negros → alto), sin delay en el loop. Preguntas: qué hace con el derecho en HIGH, por qué el negro y el blanco dan
+  distinto (infrarrojo), y qué hacer si se sale en las curvas. Reto: detenerse 3 s en una línea que cruza.
+- **Simulación:** cartulina blanca con un óvalo de cinta de 19 mm (rectas de 50 cm y medias vueltas de 25 cm de radio).
+  Cada sensor ve el piso según la posición del carrito; sus LEDs verdes y la lista lo muestran. Sin 3D, en 60 s da
+  2.66 vueltas y el centro del carrito nunca se aleja más de 3.2 cm de la cinta.
+- **Plantilla:** cuando la práctica usa `alAvanzar`, el Arduino y el movimiento avanzan juntos en pasos de 10 ms (en la
+  página y en el editor): antes el Arduino corría un cuadro entero (hasta 100 ms en celulares lentos) con la posición
+  vieja y el seguidor podía salirse en equipos lentos.
+- Verificación:
+  - `r4_seguidor_linea.ino` **compila** (UNO, `--warnings all`, sin advertencias).
+  - `node pruebas/mini-cpp.prueba.mjs`: **195 bien, 0 con falla** (4 nuevas: .ino igual; distancias a la cinta y lo que ve
+    cada sensor; con la traducción y con el intérprete da más de 2 vueltas en 60 s sin alejarse 5 cm).
+  - Chromium a 390 y 1366 px: 6 pasos y simulación (sensores LOW/HIGH, el carrito en el óvalo); R2, R3 y el editor de R2
+    se revisaron otra vez con el cambio de los pasos de 10 ms; regresión de 50 páginas (100 revisiones): 0 errores.
+- Sigue: S51b (editor de R4 y "Encuentra el error").
