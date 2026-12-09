@@ -23,7 +23,7 @@ L.push('## Cómo usarlo en clase', '');
 L.push('- **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.');
 L.push('- **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.');
 L.push('- **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.');
-L.push('- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E9.');
+L.push('- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E10.');
 L.push('- **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).');
 L.push('- **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.');
 L.push('- **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.', '');
@@ -70,7 +70,9 @@ grupos.forEach((g) => {
     d.material.forEach((m) => L.push(`  - ${m.cantidad} × ${m.nombre}`));
     L.push(`- **Contenidos:** ${(p.guia.contenidos || []).map((i) => CORTOS[i]).join(' · ')}`);
     L.push(`- **Para el maestro:** ${p.guia.nota || ''}`);
-    L.push(`- Página: \`practicas/${p.id}.html\` · Código: \`codigos/${g.placa}/${d.codigo.archivo}\``, '');
+    // Las de robótica guardan su .ino en codigos/arduino; las lecciones (E10) no tienen código.
+    const carpetaIno = d.placa === 'esp32' ? 'esp32' : 'arduino';
+    L.push(`- Página: \`practicas/${p.id}.html\`${d.codigo?.archivo ? ` · Código: \`codigos/${carpetaIno}/${d.codigo.archivo}\`` : ''}`, '');
   });
 });
 

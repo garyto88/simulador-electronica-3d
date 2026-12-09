@@ -1730,3 +1730,25 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   regresión de 51 páginas (102 revisiones): 0 errores y 0 desplazamiento horizontal.
 - **S51 terminado: la sección de Robótica (R1 a R4) está completa.**
 - Sigue: S52 (E10, qué es el Internet de las cosas).
+
+### 2026-12-08 20:02 (hora de Ciudad de México) — S52. E10. ¿Qué es el Internet de las cosas?
+
+- Habilidades: `verification-before-completion`, `motion-web` (animación corta, solo para mostrar el viaje del dato, con
+  "reducir movimiento" respetado; sin librerías).
+- **Decisión:** E10 no tiene circuito ni código, así que es una **lección** con su propia plantilla
+  (`js/comun/leccion.js`): encabezado, material, algo interactivo, secciones (párrafos, listas, tablas), 3 preguntas, reto
+  y "Marcar como terminada". Su definición vive en `js/practicas/e10.js` como las prácticas, así la encuentran la lista
+  del ESP32, el avance (42 tareas), la guía y el examen (120 preguntas, 3 de E10). La guía acepta prácticas sin código.
+- **Contenido** (`practicas/e10.html`): diagrama interactivo "El viaje de un dato" con 6 paradas (sensor, ESP32, módem WiFi,
+  internet, servidor, celular) y dos viajes: medir y ver 26 °C en el celular, y prender un LED desde el celular (el camino
+  de regreso; el ESP32 pregunta al servidor si hay órdenes). Paso a paso o automático; un paquete amarillo viaja entre las
+  paradas; en el celular las paradas se acomodan en 2 filas. Secciones: qué es (ejemplos de casa, campo y ciudad), las 4
+  partes (tabla), la red de la casa contra internet (por qué E5 solo funcionaba en la misma red y el servidor como punto de
+  encuentro), vocabulario y cuidados (contraseñas al compartir código, privacidad, bajo voltaje, estado seguro si se va el
+  internet). Reto: encontrar 3 aparatos IoT en su comunidad.
+- **Corrección de S48a:** `GUIA_MAESTRO.md` decía `codigos/robotica/…` para los .ino de robótica; están en `codigos/arduino/`.
+- Verificación: `node pruebas/mini-cpp.prueba.mjs`: **196 bien, 0 con falla** (1 nueva: los viajes de E10 están completos y el
+  de la orden es el camino de regreso). Chromium a 390 y 1366 px: los dos viajes, paso a paso y automático (al llegar, el
+  botón vuelve a "Que avance solo"; se corrigió), preguntas con su explicación, guía con E10; regresión de 52 páginas
+  (104 revisiones): 0 errores y 0 desplazamiento horizontal.
+- Sigue: S53 (E11, enviar la temperatura a un servicio gratuito).

@@ -1985,6 +1985,20 @@ P.r4 = await codigoDe('r4');
   }
 }
 
+// ---------- S52: lección E10 (Internet de las cosas) ----------
+{
+  const E10 = await import('../js/practicas/e10.js');
+  prueba('E10: cada viaje tiene un texto por parada y pasa por los 6 lugares; 3 preguntas bien formadas', () => {
+    for (const v of Object.values(E10.VIAJES)) {
+      igual(v.textos.length, v.orden.length);
+      igual([...v.orden].sort(), [0, 1, 2, 3, 4, 5]);
+    }
+    igual(E10.VIAJES.ordenar.orden, [...E10.VIAJES.medir.orden].reverse(), 'la orden hace el camino de regreso');
+    const d = E10.default;
+    igual([d.tipo, d.preguntas.length, d.preguntas.every((q) => q.correcta >= 0 && q.correcta < q.opciones.length)], ['leccion', 3, true]);
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

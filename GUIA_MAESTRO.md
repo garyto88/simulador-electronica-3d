@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E9.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E10.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -81,6 +81,7 @@ Fuentes:
 | E7. Control por Bluetooth | 50 min | 1, 5, 6 |
 | E8. Servomotor con PWM | 50 min | 1, 3, 5 |
 | E9. Lector de tarjetas RFID | 2 sesiones de 50 min | 1, 4, 8 |
+| E10. ¿Qué es el Internet de las cosas? | 50 min | 2, 6, 8 |
 
 ## Módulos básicos
 
@@ -483,7 +484,7 @@ Fuentes:
   - 1 × Desarmador chico (para los tornillos de las borneras)
 - **Contenidos:** Energía · Procesos técnicos · Comunicación y representación
 - **Para el maestro:** Antes de clase revise los módulos: hay que QUITAR el puente (jumper) de ENA (si se queda, el pin 5 queda unido a 5 V) y, con 4 pilas AA, también el de 5V-EN (la parte lógica se alimenta del 5V del Arduino). Pida que guarden los puentes en una bolsita. La falla más común es olvidar el GND común: el LED del módulo prende pero el motor no obedece. El chip se calienta un poco: es normal. Con 4 AA el motor recibe unos 4 V (el L298N pierde unos 2 V); si gira muy lento, use pilas nuevas. Se puede relacionar con cómo se mueven los carritos de control remoto, las ventanas eléctricas y las bandas transportadoras.
-- Página: `practicas/r1.html` · Código: `codigos/robotica/r1_puente_h.ino`
+- Página: `practicas/r1.html` · Código: `codigos/arduino/r1_puente_h.ino`
 
 ### R2. Carrito con dos motores (3 sesiones de 50 min)
 
@@ -501,7 +502,7 @@ Fuentes:
   - 1 × Desarmador chico y cinta doble cara (o tornillos con separadores) para fijar las placas
 - **Contenidos:** Procesos técnicos · Resolución de problemas · Herramientas e instrumentos
 - **Para el maestro:** Es la práctica más larga: conviene una sesión para armar el chasis, otra para el cableado y otra para programar y ajustar. Prepare cinta doble cara gruesa y revise que la parte de abajo del Arduino no toque metal. La falla más común es una llanta que gira al revés (se intercambian los dos cables de ese motor) o un tornillo flojo en la bornera. Cada carrito gira distinto: pida que ajusten el tiempo de giro hasta lograr 90° y lo anoten; es un buen ejercicio de medir y corregir. Para el reto del cuadrado se puede marcar el piso con cinta.
-- Página: `practicas/r2.html` · Código: `codigos/robotica/r2_carrito.ino`
+- Página: `practicas/r2.html` · Código: `codigos/arduino/r2_carrito.ino`
 
 ### R3. Carrito que evita obstáculos (2 sesiones de 50 min)
 
@@ -515,7 +516,7 @@ Fuentes:
   - 3 × Cajas de cartón (de zapatos o de leche) para usarlas como obstáculos
 - **Contenidos:** Resolución de problemas · Evaluación · Factores
 - **Para el maestro:** Que primero comprueben el sensor solo, con el monitor serie y el carrito "de cabeza" (como en A8), y después en el piso. Revise que el sensor apunte derecho: si se inclina hacia abajo mide el piso y el carrito "esquiva" a cada rato. Los obstáculos deben ser más altos que el sensor y de superficie dura (las telas absorben el sonido). Buen tema para discutir: por qué el carrito a veces choca de lado y cómo lo resuelven los robots aspiradora (varios sensores, defensa con interruptores).
-- Página: `practicas/r3.html` · Código: `codigos/robotica/r3_evita_obstaculos.ino`
+- Página: `practicas/r3.html` · Código: `codigos/arduino/r3_evita_obstaculos.ino`
 
 ### R4. Robot seguidor de línea (2 sesiones de 50 min)
 
@@ -530,7 +531,7 @@ Fuentes:
   - 1 × Desarmador chico (para el tornillito azul de cada sensor)
 - **Contenidos:** Resolución de problemas · Energía · Procesos técnicos
 - **Para el maestro:** La calibración es la parte clave: con el USB conectado, que ajusten el tornillito azul de cada sensor hasta que el LED verde prenda en blanco y se apague en negro, a la altura final (1 cm del piso). La luz del sol tiene mucho infrarrojo: si hay ventanas, la pista puede fallar; mejor en la sombra. Use cinta de aislar mate sobre cartulina o piso claro y curvas de radio grande (20 cm o más). Buen cierre: carreras con tiempo y que cada equipo ajuste VELOCIDAD y GIRO.
-- Página: `practicas/r4.html` · Código: `codigos/robotica/r4_seguidor_linea.ino`
+- Página: `practicas/r4.html` · Código: `codigos/arduino/r4_seguidor_linea.ino`
 
 ## Prácticas con ESP32
 
@@ -662,3 +663,13 @@ Fuentes:
 - **Contenidos:** Herramientas e instrumentos · Factores · Evaluación
 - **Para el maestro:** El RC522 es de 3.3 V: con 5 V se daña. Abre la discusión sobre usos reales (control de acceso, transporte) y privacidad.
 - Página: `practicas/e9.html` · Código: `codigos/esp32/e9_lector_rfid.ino`
+
+### E10. ¿Qué es el Internet de las cosas? (50 min)
+
+- **Objetivo:** Entender cómo viaja un dato desde un sensor hasta tu celular por internet, y cómo regresa una orden, antes de programarlo en E11 y E12.
+- **Qué se aprende:** Qué es el Internet de las cosas y sus 4 partes (la cosa: sensor o actuador; el cerebro: ESP32; la conexión: WiFi e internet; el servicio: servidor y app); diferencia entre la red de la casa e internet; el servidor como punto de encuentro; vocabulario (WiFi, módem, IP, servidor, nube, protocolo); cuidados de contraseñas, privacidad y seguridad eléctrica.
+- **Material por equipo:**
+  - 1 × Nada más el celular o la computadora: es una lección para explorar y leer
+- **Contenidos:** Comunicación y representación · Materiales y comunidad · Evaluación
+- **Para el maestro:** Lección sin circuito: funciona bien con el proyector, recorriendo el diagrama paso a paso y preguntando al grupo qué pasa en cada parada. Conviene hacerla después de E5 y E6 (WiFi en la red de la casa) y antes de E11 y E12. El reto (buscar 3 aparatos IoT en su comunidad) sirve como tarea y para hablar de privacidad.
+- Página: `practicas/e10.html`

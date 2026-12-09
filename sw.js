@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = '5183e2d2c200';
+const VERSION = 'c5e0851bacaf';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -79,6 +79,7 @@ const ARCHIVOS = [
   'js/comun/fichas-extra.js',
   'js/comun/fichas.js',
   'js/comun/lcd-sim.js',
+  'js/comun/leccion.js',
   'js/comun/letreros.js',
   'js/comun/lista-practicas.js',
   'js/comun/mini-cpp.js',
@@ -125,6 +126,7 @@ const ARCHIVOS = [
   'js/practicas/a8.js',
   'js/practicas/a9.js',
   'js/practicas/e1.js',
+  'js/practicas/e10.js',
   'js/practicas/e2.js',
   'js/practicas/e3.js',
   'js/practicas/e4.js',
@@ -173,6 +175,7 @@ const ARCHIVOS = [
   'practicas/a8.html',
   'practicas/a9.html',
   'practicas/e1.html',
+  'practicas/e10.html',
   'practicas/e2.html',
   'practicas/e3.html',
   'practicas/e4.html',

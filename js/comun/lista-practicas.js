@@ -45,6 +45,7 @@ export const PRACTICAS = {
     { id: 'e7', numero: 'E7', titulo: 'Control por Bluetooth', resumen: 'Prende y apaga un LED desde una app gratuita del celular.', listo: true },
     { id: 'e8', numero: 'E8', titulo: 'Servomotor con PWM', resumen: 'Mueve un servo creando tú mismo la señal PWM.', listo: true },
     { id: 'e9', numero: 'E9', titulo: 'Lector de tarjetas RFID', resumen: 'Lee una tarjeta y enciende el LED verde o el rojo.', listo: true },
+    { id: 'e10', numero: 'E10', titulo: '¿Qué es el Internet de las cosas?', resumen: 'Lección: sigue el viaje de un dato del sensor al celular, y de una orden de regreso.', listo: true },
   ],
 };
 

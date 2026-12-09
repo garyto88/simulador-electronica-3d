@@ -1053,3 +1053,35 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
 .tecla-control.tecla-letra { background: #c8352f; color: #fff; box-shadow: 0 3px 0 #8a2424; }
 .tecla-control.tecla-simbolo { background: #2f63c8; color: #fff; box-shadow: 0 3px 0 #1f438a; }
 .teclado-control:has(.tecla-letra) .tecla-control { border-radius: 10px; }
+
+/* Lecciones (sin circuito) y diagrama del Internet de las cosas (E10). */
+.seccion-leccion, .leccion-interactivo { margin: 24px 0; }
+.lista-leccion li { margin: 6px 0; }
+.iot-ruta {
+  position: relative; list-style: none; padding: 0; margin: 14px 0;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+}
+@media (max-width: 640px) { .iot-ruta { grid-template-columns: repeat(3, 1fr); } }
+.iot-nodo {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 4px 8px; text-align: center;
+  border: 2px solid var(--color-borde); border-radius: 12px; background: var(--color-superficie);
+  transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+}
+.iot-nodo.visitado { border-color: #9bc9b5; }
+.iot-nodo.activo { border-color: var(--color-principal); background: #e6f4ee; transform: translateY(-3px); }
+.iot-nodo.prendido .iot-icono { filter: drop-shadow(0 0 8px #ff5a3a); }
+.iot-icono svg { width: 48px; height: 48px; display: block; }
+.iot-nombre { font-size: 0.85rem; font-weight: 700; line-height: 1.2; }
+.iot-paquete {
+  position: absolute; left: 0; top: 0; z-index: 2; padding: 2px 8px; border-radius: 999px; pointer-events: none;
+  background: var(--color-acento); color: #14202e; font-weight: 800; font-size: 0.8rem; white-space: nowrap; box-shadow: var(--sombra);
+}
+.iot-explicacion {
+  min-height: 7em; padding: 10px 14px; border-left: 4px solid var(--color-acento); border-radius: 8px; background: var(--color-superficie);
+}
+.iot-explicacion p { margin: 0 0 4px; }
+.iot-paso { font-weight: 700; color: var(--color-principal-oscuro); }
+@media (prefers-reduced-motion: reduce) {
+  .iot-nodo { transition: none; }
+  .iot-nodo.activo { transform: none; }
+}
