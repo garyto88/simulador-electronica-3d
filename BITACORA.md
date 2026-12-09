@@ -1669,3 +1669,21 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - Chromium a 390 y 1366 px: 5 pasos (capturas revisadas), simulación (avanza, mide, esquiva; monitor con los cm);
     regresión de 48 páginas (96 revisiones): 0 errores y 0 desplazamiento horizontal.
 - Sigue: S50b (editor de R3 y "Encuentra el error").
+
+### 2026-12-08 19:26 (hora de Ciudad de México) — S50b. Editor y "Encuentra el error" para R3 (S50 terminado)
+
+- Habilidades: `verification-before-completion`.
+- **Editor para R3** (30 prácticas): chip "R3 · Evita obstáculos", con el sensor del editor (`ultrasonico: { trig: 12,
+  echo: 11 }`: solo contesta si TRIG da la orden, como el real) y 8 ideas (cambiar CERCA y VELOCIDAD, quitar el
+  retroceso, giro al azar con `random`, LED "L" al esquivar, texto en el monitor, el reto y TRIG/ECHO cruzados).
+- **"Encuentra el error" de R3** (18 circuitos): cables de TRIG y ECHO cruzados; síntoma: choca y el monitor dice 400.
+- **Física mejorada** (`moverCarrito`): con el intérprete apareció un caso que la simulación no había mostrado: el
+  carrito se atoraba unos 20 s en la esquina redondeada de una caja. Ahora `choca()` dice *cuánto* se encima el carrito, y
+  un movimiento que lo mete en algo se convierte en deslizamiento a lo largo de la orilla (se quita la parte que va hacia
+  adentro). En la lista, "¡Roce!" avisa cuando toca algo.
+- Verificación: `node pruebas/mini-cpp.prueba.mjs`: **191 bien, 0 con falla** (la prueba larga de R3 ahora corre 2 minutos con
+  la traducción y con el intérprete: esquiva 15 veces o más y nunca roza más de 3 s seguidos; las de R2 siguen igual).
+  Navegador: R3 a 390 y 1366 px, editor `?p=r3` (monitor: 40, 38… 19, "Obstaculo: esquivar", 50…; el sensor del editor
+  da el pulso del eco) y el reto de R3 calificado; regresión de 49 páginas (98 revisiones): 0 errores y 0 desplazamiento.
+- **S50 terminado.**
+- Sigue: S51 (R4, robot seguidor de línea con sensores infrarrojos).

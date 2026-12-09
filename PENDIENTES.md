@@ -113,9 +113,9 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
 - [x] **S49. R2. Carrito con dos motores:** avanzar, retroceder y girar, con modelo 3D del carrito.
   - [x] **S49a.** Modelos 3D (motor TT con llanta y chasis), práctica R2 y simulación del carrito moviéndose en una pista.
   - [x] **S49b.** Editor de código para R2 y un circuito de "Encuentra el error" de R2.
-- [ ] **S50. R3. Carrito que evita obstáculos** con sensor ultrasónico.
+- [x] **S50. R3. Carrito que evita obstáculos** con sensor ultrasónico.
   - [x] **S50a.** Sensor en el carrito, práctica R3 y simulación en un corral con cajas (el sensor mide según dónde está el carrito).
-  - [ ] **S50b.** Editor de código para R3 (con el sensor que contesta a pulseIn) y un circuito de "Encuentra el error" de R3.
+  - [x] **S50b.** Editor de código para R3 (con el sensor que contesta a pulseIn) y un circuito de "Encuentra el error" de R3.
 - [ ] **S51. R4. Robot seguidor de línea** con sensores infrarrojos (simulación en 3D de la pista).
 
 ### ESP32 avanzado (Internet de las cosas)

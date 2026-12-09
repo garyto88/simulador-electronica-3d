@@ -1908,7 +1908,7 @@ P.r3 = await codigoDe('r3');
     igual(Math.round(R3.distanciaSensor({ x: 0, z: 0, ang: 0 })), 41);
     // Mirando hacia atrás (−X): la pared de atrás está a 32 − 11.3 = 20.7 cm (está a 0.32 − 0.59 = −0.27 m).
     igual(Math.round(R3.distanciaSensor({ x: 0, z: 0, ang: Math.PI })), 16);
-    igual([R3.choca(0, 0), R3.choca(0.45, 0.04), R3.choca(-0.15, 0), R3.choca(-0.17, 0)], [false, true, false, true]);
+    igual([R3.choca(0, 0), R3.choca(0.45, 0.04), R3.choca(-0.15, 0), R3.choca(-0.17, 0)].map((v) => v > 0), [false, true, false, true]);
   });
   // Lazo cerrado sin 3D: programa → pines → motores → física → sensor → programa.
   const correrR3 = (texto, ms) => {
@@ -1939,12 +1939,14 @@ P.r3 = await codigoDe('r3');
     const esquivas = (x) => x.filter((l) => l.startsWith('Obstaculo')).length;
     igual(Math.abs(esquivas(a.serie) - esquivas(b.serie)) <= 1, true, `${esquivas(a.serie)} contra ${esquivas(b.serie)}`);
   });
-  prueba('R3: en 60 s esquiva varias veces y nunca se queda empujando más de 1 s', () => {
-    const r = correrR3(null, 60000);
-    const esquivas = r.serie.filter((x) => x.startsWith('Obstaculo')).length;
-    igual(esquivas >= 8, true, `esquivó ${esquivas} veces`);
-    igual(r.maxEmpujando < 1000, true, `empujó ${r.maxEmpujando} ms`);
-  });
+  for (const [nombre, texto] of [['traducción', null], ['intérprete', P.r3.texto]]) {
+    prueba(`R3 (${nombre}): en 2 minutos esquiva muchas veces y nunca se queda rozando más de 3 s`, () => {
+      const r = correrR3(texto, 120000);
+      const esquivas = r.serie.filter((x) => x.startsWith('Obstaculo')).length;
+      igual(esquivas >= 15, true, `esquivó ${esquivas} veces`);
+      igual(r.maxEmpujando < 3000, true, `rozó ${r.maxEmpujando} ms seguidos`);
+    });
+  }
 }
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);

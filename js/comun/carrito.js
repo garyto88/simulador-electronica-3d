@@ -35,7 +35,8 @@ export const POSE_INICIAL = Object.freeze({ x: 0, z: 0, ang: 0 });
 /**
  * Un paso de la física. pose = { x, z, ang } (m y radianes; ang = 0 mira hacia +X; positivo = vuelta a la izquierda).
  * gI y gD: −1..1 (cómo gira cada llanta; positivo = hacia adelante). dt en segundos.
- * choca(x, z): true si el carrito no cabe ahí (pared u obstáculo): entonces se desliza a lo largo de la orilla
+ * choca(x, z): cuánto se encima el carrito con una pared u obstáculo en (x, z): un número (0 = libre) o
+ * true/false. Un movimiento se acepta si no lo encima más que antes; si no, se desliza a lo largo de la orilla
  * (solo en x o solo en z) o, si tampoco puede, gira sin avanzar.
  * Regresa una pose nueva (y `choco: true` si se detuvo contra algo).
  */
@@ -45,11 +46,30 @@ export function moverCarrito(pose = POSE_INICIAL, gI = 0, gD = 0, dt = 0, choca 
   const ang = pose.ang + ((vD - vI) / VIA) * dt; // llanta derecha más rápida → gira a la izquierda
   const x = pose.x + v * Math.cos(ang) * dt;
   const z = pose.z - v * Math.sin(ang) * dt;
-  if (choca && v !== 0 && choca(x, z)) {
-    // Roza algo: se desliza a lo largo de la orilla si puede (como cuando las llantas patinan); si no, se queda.
-    if (!choca(x, pose.z)) return { x, z: pose.z, ang, choco: true };
-    if (!choca(pose.x, z)) return { x: pose.x, z, ang, choco: true };
-    return { x: pose.x, z: pose.z, ang, choco: true };
+  if (choca && v !== 0) {
+    const encima = (a, b) => { const r = choca(a, b); return r === true ? 1 : (r || 0); };
+    const ahora = encima(pose.x, pose.z) + 1e-9;
+    if (encima(x, z) > ahora) {
+      // Roza algo: se desliza a lo largo de la orilla (como cuando las llantas patinan). Se quita la parte del
+      // movimiento que va "hacia adentro" (según hacia dónde crece lo encimado) y se corrige el pequeño exceso.
+      const h = 1e-4;
+      const gx = (encima(x + h, z) - encima(x - h, z)) / (2 * h);
+      const gz = (encima(x, z + h) - encima(x, z - h)) / (2 * h);
+      const g2 = gx * gx + gz * gz;
+      if (g2 > 1e-12) {
+        let dx = x - pose.x, dz = z - pose.z;
+        const adentro = (dx * gx + dz * gz) / g2;
+        if (adentro > 0) { dx -= adentro * gx; dz -= adentro * gz; }
+        let nx = pose.x + dx, nz = pose.z + dz;
+        const exceso = encima(nx, nz) - ahora;
+        if (exceso > 0) { nx -= (exceso * gx) / g2; nz -= (exceso * gz) / g2; }
+        if (encima(nx, nz) <= ahora + 1e-7) return { x: nx, z: nz, ang, choco: true };
+      }
+      if (encima(x, pose.z) <= ahora) return { x, z: pose.z, ang, choco: true };
+      if (encima(pose.x, z) <= ahora) return { x: pose.x, z, ang, choco: true };
+      return { x: pose.x, z: pose.z, ang, choco: true };
+    }
+    return { x, z, ang, choco: encima(x, z) > 1e-9 };
   }
   return { x, z, ang, choco: false };
 }

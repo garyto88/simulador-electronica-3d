@@ -27,13 +27,15 @@ const FRENTE = 0.113;
 /** El HC-SR04 deja de oír ecos más allá de unos 4 m. */
 const ALCANCE = 4;
 
-/** ¿El carrito (círculo) choca en (x, z) con una pared o una caja? */
+/** Cuánto se encima el carrito (círculo) en (x, z) con las paredes y las cajas (m; 0 = no toca nada). */
 export function choca(x, z) {
-  if (Math.abs(x - CX) > MEDIO - RADIO_CARRITO || Math.abs(z) > MEDIO - RADIO_CARRITO) return true;
-  return CAJAS.some((c) => {
+  const libre = MEDIO - RADIO_CARRITO;
+  let total = Math.max(0, Math.abs(x - CX) - libre) + Math.max(0, Math.abs(z) - libre);
+  CAJAS.forEach((c) => {
     const dx = Math.max(Math.abs(x - c.x) - c.m, 0), dz = Math.max(Math.abs(z - c.z) - c.m, 0);
-    return dx * dx + dz * dz < RADIO_CARRITO * RADIO_CARRITO;
+    total += Math.max(0, RADIO_CARRITO - Math.hypot(dx, dz));
   });
+  return total;
 }
 
 /** Distancia (m) de un rayo desde (x, z) con ángulo `a` hasta la caja [x0, x1] × [z0, z1] (método de las "losas"). */
@@ -75,7 +77,7 @@ const motores = (estado) => {
 
 export default {
   id: 'r3',
-  editable: false, // el editor de código para R3 se agrega en S50b
+  editable: true, // se puede programar en editor.html?p=r3
   placa: 'arduino',
   seccion: 'robotica',
   numero: 'R3',
@@ -359,7 +361,7 @@ export default {
       return [
         ...r2.simulacion.lineasExtra(estado),
         ['Sensor', cm ? `lo más cercano enfrente está a ${Math.round(cm)} cm` : 'no regresa eco (nada a menos de 4 m)'],
-        ...(estado._pose?.choco ? [['¡Choque!', 'el carrito empuja algo y no avanza']] : []),
+        ...(estado._pose?.choco ? [['¡Roce!', 'el carrito toca una pared o una caja y se resbala']] : []),
       ];
     },
     alPin: r2.simulacion.alPin,

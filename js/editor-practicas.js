@@ -512,6 +512,24 @@ export const PRACTICAS_EDITOR = {
     ],
   },
 
+  r3: {
+    cargar: () => import('./practicas/r3.js'),
+    corto: 'R3 · Evita obstáculos',
+    archivo: 'mi_carrito_obstaculos.ino',
+    circuito: 'El carrito de R2 (ENA ~5, IN1 7, IN2 8, ENB ~6, IN3 9, IN4 10) con un sensor HC-SR04 al frente: TRIG en el pin 12 y ECHO en el 11. Anda en un corral de 1.2 m con 3 cajas; el sensor mide según hacia dónde mira el carrito.',
+    ideas: [
+      'Cambia `const int CERCA = 20;` por `10` y luego por `35`. ¿Cuándo choca y cuándo se aleja demasiado pronto?',
+      'Sube `VELOCIDAD` a 255. ¿Le da tiempo de reaccionar antes de pegarle a las cajas?',
+      'Borra `atras(VELOCIDAD);` y su `delay(400);`. ¿Puede girar sin rozar la caja?',
+      'Giro al azar: cambia el `delay(500);` del giro por `delay(random(300, 900));`. ¿Recorre más partes del corral?',
+      'Usa el LED "L": `pinMode(13, OUTPUT);` en el setup, `digitalWrite(13, HIGH);` al esquivar y `digitalWrite(13, LOW);` al avanzar.',
+      'Escribe la distancia con texto: `Serial.print("cm: "); Serial.println(distancia);`.',
+      'Reto de la práctica: después de regresar, mide hacia la izquierda y hacia la derecha y escoge el lado con más espacio (agrega la función `izquierda()` de R2).',
+      'Cambia `const int TRIG = 12;` por `11` y `const int ECHO = 11;` por `12` (como si los cables estuvieran cruzados). Lee el aviso: ¿qué distancia da siempre?',
+    ],
+    ultrasonico: { trig: 12, echo: 11 },
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

@@ -198,4 +198,20 @@ export const RETOS_ERROR = [
     explicacion: 'Con adelante() la llanta izquierda va hacia adelante, pero la derecha gira al revés: el carrito da vueltas en su lugar. Intercambia los 2 cables del motor derecho (rojo a OUT3 y negro a OUT4). También se podría arreglar cambiando HIGH y LOW en motorDerecho(), pero lo limpio es que el cableado coincida con el programa.',
     marcar: ['derA', 'derB', 'motorDer'],
   },
+  {
+    practica: 'r3',
+    sintoma: 'El carrito avanza y choca contra las cajas sin detenerse. El monitor serie dice 400 todo el tiempo.',
+    enfoque: ['chasis', 'puente', 'sensor', 'uno'],
+    modificar(p, { THREE, M, MM, pinUno }) {
+      // TRIG y ECHO cruzados: TRIG al pin 11 y ECHO al pin 12.
+      const en = (n) => p.sensor.userData.pines[n].clone().applyMatrix4(p.sensor.matrix);
+      const arriba = new THREE.Vector3(0, 1, 0);
+      p.cableTrig = M.cable(pinUno('D11'), en('TRIG'), 'verde', { altura: 26 * MM, entradaHasta: arriba });
+      p.cableEcho = M.cable(pinUno('D12'), en('ECHO'), 'azul', { altura: 22 * MM, entradaHasta: arriba });
+    },
+    opciones: ['El sensor necesita pilas nuevas', 'Los cables de TRIG y ECHO están cruzados: la orden de medir sale por el pin 12 pero llega al ECHO, y el Arduino escucha el eco en el pin 11, donde no llega nada', 'CERCA debería ser 400'],
+    correcta: 1,
+    explicacion: 'Con los cables cruzados el sensor nunca recibe la orden de medir, pulseIn se rinde a los 30 ms y da 0, y medirDistancia() regresa 400: el carrito cree que el camino está libre. Pon TRIG en el pin 12 y ECHO en el 11 (o cambia los números en el programa).',
+    marcar: ['cableTrig', 'cableEcho', 'sensor'],
+  },
 ];
