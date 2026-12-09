@@ -78,7 +78,7 @@ const SVG_PUENTE_H = (() => {
 
 export default {
   id: 'r1',
-  editable: false, // el editor de código para R1 se agrega en S48b
+  editable: true, // se puede programar en editor.html?p=r1
   placa: 'arduino',
   seccion: 'robotica', // aparece en robotica.html
   numero: 'R1',

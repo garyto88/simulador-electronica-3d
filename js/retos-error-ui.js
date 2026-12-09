@@ -29,7 +29,8 @@ export function defConError(def, reto) {
     montaje(ctx) {
       const piezas = def.montaje(ctx);
       const { pb, uno } = piezas;
-      pb.updateMatrix(); uno.updateMatrix();
+      if (pb) pb.updateMatrix(); // algunas prácticas (robótica) no usan protoboard
+      uno.updateMatrix();
       const h = {
         ...ctx,
         hoyo: (f, c) => pb.userData.hoyo(f, c).applyMatrix4(pb.matrix),
@@ -43,6 +44,11 @@ export function defConError(def, reto) {
       { piezas: reto.marcar, nuevo: '¡Aquí está el error!', enfoque: reto.marcar },
     ],
     simulacion: { ...(def.simulacion || {}), enfoque: null, direccion: null },
+    // El 3D queda como al final del armado de la práctica y luego se aplica lo que el reto cambie (p. ej. un jumper puesto).
+    alMostrarPaso: (def.alMostrarPaso || reto.ajustar) ? (n, piezas) => {
+      if (def.alMostrarPaso) def.alMostrarPaso(def.pasos.length - 1, piezas);
+      if (reto.ajustar) reto.ajustar(piezas);
+    } : undefined,
   };
 }
 

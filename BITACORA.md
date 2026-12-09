@@ -1572,3 +1572,24 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - Regresión de 44 páginas a 390 y 1366 px (88 revisiones): 0 errores de JavaScript, 0 desplazamiento horizontal y ninguna
     página con "null".
 - Sigue: S48b (editor de código para R1 y circuito con error: puente de ENA puesto o GND sin compartir).
+
+### 2026-12-08 18:38 (hora de Ciudad de México) — S48b. Editor y "Encuentra el error" para R1 (S48 terminado)
+
+- Habilidades: `verification-before-completion`.
+- **Editor para R1** (28 prácticas): chip "R1 · Puente H" en una sección de robótica de `js/editor-practicas.js`, texto del
+  circuito y 8 ideas (reto del arranque suave, buscar el PWM de arranque, invertir la dirección, función `freno()`, vaivén
+  con for, velocidad en porcentaje con map, por qué parar antes de cambiar de dirección y ENA en un pin sin ~). El
+  intérprete no necesitó cambios. Menú, guía (página y `GUIA_MAESTRO.md`) y README dicen 28 prácticas.
+- **"Encuentra el error" de R1** (16 circuitos): el puente (jumper) de ENA se quedó puesto; síntoma: "lento" y "rápido" se
+  ven igual. La explicación dice por qué también puede dañar el pin 5. Para eso, `defConError` ya no supone que hay
+  protoboard (R1 no tiene) y acepta `ajustar(piezas)` en el reto, que se aplica después de `alMostrarPaso` de la práctica.
+  (Pensé también en un reto de "falta el GND común", pero no es seguro qué hace el LED del módulo sin ese cable en todas
+  las versiones de la placa, así que no lo puse.)
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **182 bien, 0 con falla** (3 nuevas: reto del for de 0 a 255, función freno() que la
+    simulación muestra como freno y aviso de ENA en el pin 4).
+  - Navegador: editor `?p=r1` a 390 y 1366 px corre sin errores (a los 6.5 s: ENA 200, IN1 LOW, IN2 HIGH, "gira hacia atrás
+    al 78 %"); "Encuentra el error" con el circuito de R1: letrero en el módulo y respuesta correcta calificada.
+  - Regresión de 45 páginas a 390 y 1366 px (90 revisiones): 0 errores de JavaScript, 0 desplazamiento horizontal, sin "null".
+- **S48 terminado.**
+- Sigue: S49 (R2, carrito con dos motores).

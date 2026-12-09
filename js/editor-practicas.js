@@ -477,6 +477,24 @@ export const PRACTICAS_EDITOR = {
     leerDigital: botones({ 2: 'boton' }),
   },
 
+  // ---------- Robótica ----------
+  r1: {
+    cargar: () => import('./practicas/r1.js'),
+    corto: 'R1 · Puente H',
+    archivo: 'mi_puente_h.ino',
+    circuito: 'Módulo puente H L298N: ENA en el pin ~5 (velocidad con analogWrite), IN1 en el pin 7 e IN2 en el pin 8 (dirección). El motor está en OUT1 y OUT2 y se mueve con 4 pilas AA. Con menos de 90 de analogWrite el motor no alcanza a arrancar.',
+    ideas: [
+      'Reto de la práctica: arranque suave con `for (int v = 0; v <= 255; v = v + 5) { adelante(v); delay(30); }` y otro for que frene de 255 a 0.',
+      'Busca el arranque: cambia `adelante(150);` por `adelante(80);` y luego por `adelante(100);`. ¿Qué dice la lista del motor?',
+      'Intercambia HIGH y LOW dentro de `adelante()`. ¿Hacia dónde gira ahora? (Es lo mismo que voltear los cables del motor.)',
+      'Nueva función `freno()`: IN1 e IN2 en HIGH y `analogWrite(ENA, 255);`. Úsala en lugar del primer `alto();` y compara lo que dice la lista.',
+      'Vaivén: con un `for` de 3 vueltas, `adelante(200); delay(500); alto(); delay(300); atras(200); delay(500); alto(); delay(300);`.',
+      'Velocidad en porcentaje: `adelante(map(75, 0, 100, 0, 255));`. ¿Qué número le llega a ENA?',
+      'Borra `alto(); delay(1000);` antes de `atras(200);`. En el simulador funciona; en el real, ¿por qué es mala idea cambiar de dirección de golpe?',
+      'Cambia `const int ENA = 5;` por `const int ENA = 4;`. ¿Qué aviso aparece? El pin 4 no tiene ~ (PWM).',
+    ],
+  },
+
   // ---------- ESP32 ----------
   e1: {
     cargar: () => import('./practicas/e1.js'),

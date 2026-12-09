@@ -1811,6 +1811,34 @@ P.r1 = await codigoDe('r1');
     igual([en(5, 6000), en(7, 6000), en(8, 6000)], [200, 0, 1]);
     igual([en(5, 1000), en(7, 1000), en(8, 1000)], [150, 1, 0]);
   });
+  // Ideas del editor (S48b).
+  const correrIdea = (texto, ms) => {
+    const r = prepararPrograma(texto, {}); const avisos = [...r.avisos]; const cambios = []; const serie = [];
+    const ard = crearArduino({ programa: r.crear({ alAviso: (x) => avisos.push(x) }), alCambiarPin: (pin, v, tipo) => cambios.push([ard ? ard.reloj : 0, pin, v, tipo]), alImprimir: (x) => serie.push(x) });
+    ard.avanzar(ms);
+    return { cambios, serie, avisos };
+  };
+  const sim = (cambios) => { const e = {}; cambios.forEach(([, pin, v, tipo]) => R1.default.simulacion.seguirPin(pin, v, tipo, e)); return R1.estadoMotor(e._r1); };
+  prueba('R1 editor: reto del arranque suave con for (sube de 5 en 5 hasta 255)', () => {
+    const t = P.r1.texto.replace('  Serial.println("Adelante, lento");\n  adelante(150);\n  delay(2000);\n',
+      '  for (int v = 0; v <= 255; v = v + 5) {\n    adelante(v);\n    delay(30);\n  }\n');
+    const r = correrIdea(t, 1600);
+    igual(r.avisos, []);
+    const enas = r.cambios.filter((c) => c[1] === 5).map((c) => c[2]);
+    igual([enas[0], enas[1], enas[51], enas.length >= 52], [0, 5, 255, true]);
+  });
+  prueba('R1 editor: función freno() (IN1 e IN2 en HIGH con ENA prendido) se ve como freno', () => {
+    const t = P.r1.texto.replace('  Serial.println("Alto");\n  alto();', '  Serial.println("Freno");\n  freno();')
+      + '\nvoid freno() {\n  digitalWrite(IN1, HIGH);\n  digitalWrite(IN2, HIGH);\n  analogWrite(ENA, 255);\n}\n';
+    const r = correrIdea(t, 4500);
+    igual(r.avisos, []);
+    igual(r.serie[2], 'Freno');
+    igual(sim(r.cambios).modo, 'freno');
+  });
+  prueba('R1 editor: ENA en un pin sin ~ da aviso', () => {
+    const r = correrIdea(P.r1.texto.replace('const int ENA = 5;', 'const int ENA = 4;'), 500);
+    igual(r.avisos.some((x) => /PWM|~/.test(typeof x === 'string' ? x : JSON.stringify(x))), true, JSON.stringify(r.avisos));
+  });
 }
 
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);

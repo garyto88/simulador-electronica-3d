@@ -3,6 +3,7 @@
 // Cada reto toma el montaje 3D de su práctica y lo cambia con modificar(piezas, h):
 //   h = { THREE, M, MM, hoyo(fila, col), pinUno(nombre) }  (mismas posiciones que en la práctica)
 // marcar: piezas donde está el error (se señalan después de contestar).
+// ajustar(piezas): (opcional) cambios de estado del 3D que se aplican cada vez que se muestra (p. ej. poner un jumper).
 // ==========================================================
 
 export const RETOS_ERROR = [
@@ -169,5 +170,15 @@ export const RETOS_ERROR = [
     correcta: 1,
     explicacion: 'NC está unido con COM mientras el relevador está suelto: por eso el motor gira desde el principio y se para cuando el relevador se pega. Pasa el cable rojo del motor al tornillo NO.',
     marcar: ['noMotor', 'relevador'],
+  },
+  {
+    practica: 'r1',
+    sintoma: 'El monitor serie dice "Adelante, lento" y luego "Adelante, rapido", pero el motor gira igual de rápido las dos veces (y hacia atrás también va a toda velocidad).',
+    modificar() { /* el circuito es el mismo; el cambio está en ajustar() */ },
+    ajustar(p) { p.puente.userData.setPuente('ENA', true); },
+    opciones: ['Las pilas están nuevas y por eso va rápido', 'El puente (jumper) de ENA sigue puesto: ENA queda siempre en 5 V y el PWM del pin 5 no sirve', 'IN1 e IN2 están al revés'],
+    correcta: 1,
+    explicacion: 'Con el puente puesto, ENA está unido a 5 V todo el tiempo: el motor siempre recibe toda la fuerza. Además el pin 5 queda unido a 5 V y, cada vez que intenta ponerse en LOW, se fuerza y puede dañarse. Quita el puente de ENA antes de conectar el cable del pin 5.',
+    marcar: ['puente', 'cableEna'],
   },
 ];
