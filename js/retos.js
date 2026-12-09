@@ -40,7 +40,7 @@ export async function cargarBanco() {
     if (!def || !Array.isArray(def.preguntas)) return;
     const p = listas[i];
     def.preguntas.forEach((q) => banco.push({
-      ...q, tema: `${p.numero}. ${p.titulo}`, pagina: `practicas/${p.id}.html#preguntas`, placa: def.placa,
+      ...q, tema: `${p.numero}. ${p.titulo}`, pagina: `practicas/${p.id}.html#preguntas`, placa: def.placa, seccion: def.seccion || null,
     }));
   });
   return banco;
@@ -48,7 +48,13 @@ export async function cargarBanco() {
 
 /** Arma un examen: n preguntas al azar del grupo elegido, con las opciones en otro orden. */
 export function armarExamen(banco, grupo, n, azar = Math.random) {
-  const filtro = { arduino: (q) => q.placa === 'arduino' || q.placa === 'basico', esp32: (q) => q.placa === 'esp32', todo: () => true }[grupo] || (() => true);
+  const filtro = {
+    arduino: (q) => (q.placa === 'arduino' && !q.seccion) || q.placa === 'basico',
+    robotica: (q) => q.seccion === 'robotica',
+    soldadura: (q) => q.seccion === 'soldadura',
+    esp32: (q) => q.placa === 'esp32',
+    todo: () => true,
+  }[grupo] || (() => true);
   return mezclar(banco.filter(filtro), azar).slice(0, n).map((q) => {
     const orden = mezclar(q.opciones.map((_, i) => i), azar);
     return { ...q, opciones: orden.map((i) => q.opciones[i]), correcta: orden.indexOf(q.correcta) };
@@ -71,7 +77,7 @@ export async function iniciarRetos(raiz) {
   // ---------- 1. Elegir el examen ----------
   function pantallaInicio() {
     zona.innerHTML = '';
-    const grupos = [['arduino', 'Arduino'], ['esp32', 'ESP32'], ['todo', 'Todo']];
+    const grupos = [['arduino', 'Arduino'], ['robotica', 'Robótica'], ['esp32', 'ESP32'], ['soldadura', 'Soldadura'], ['todo', 'Todo']];
     const chipsGrupo = grupos.map(([id, nombre]) => el('button', {
       type: 'button', class: 'boton secundario chip-examen', 'aria-pressed': id === grupoElegido ? 'true' : 'false',
       onclick: () => { grupoElegido = id; chipsGrupo.forEach((b, i) => b.setAttribute('aria-pressed', grupos[i][0] === id ? 'true' : 'false')); },

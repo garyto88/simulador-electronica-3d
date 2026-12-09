@@ -3,6 +3,12 @@
 Laboratorio 3D de electrónica, Arduino y ESP32 en español para alumnos de secundaria.
 Funciona en el navegador del celular, de la computadora y en el proyector del salón. No hay que instalar nada.
 
+**Qué tiene:** módulos básicos (banco de componentes, protoboard, código de colores, ley de Ohm), 22 prácticas de
+Arduino (A1–A22), robótica (R1 puente H, R2 carrito, R3 carrito que evita obstáculos, R4 seguidor de línea),
+ESP32 (E1–E9, la lección E10 sobre Internet de las cosas, E11 datos a internet y E12 LED por internet con ThingSpeak),
+soldadura (S1 seguridad y herramientas, S2 simulador, S3 galería de buenas y malas soldaduras), el editor
+"Programa tú mismo", retos (examen y "Encuentra el error") y la guía para el maestro.
+
 ## Cómo publicarlo en internet con GitHub Pages (una sola vez)
 
 1. Entra al repositorio en GitHub: `https://github.com/garyto88/simulador-electronica-3d`.
@@ -68,6 +74,9 @@ El botón **Modo proyector** (arriba a la derecha) agranda la letra y sube el co
 | `editor.html`, `js/editor.js`, `js/editor-practicas.js` | Editor de código "Programa tú mismo" (las 22 prácticas de Arduino, R1 a R4 de robótica y E1 a E4 y E8 del ESP32) |
 | `js/comun/mini-cpp.js` | Mini intérprete de Arduino (C++) que usa el editor: revisa el programa, da errores en español y lo ejecuta (también las bibliotecas Servo.h, Stepper.h, DHT.h, Adafruit_SSD1306 de la pantalla OLED, LiquidCrystal_I2C de la LCD, IRremote del control remoto y Keypad del teclado, char, tablas de dos dimensiones, pulseIn y el modo ESP32) |
 | `js/comun/ultrasonico.js` | Sensor HC-SR04 del editor: contesta a `pulseIn` solo si TRIG dio la orden de 10 µs y explica por qué da 0 |
+| `js/comun/carrito.js` | Carrito de robótica (R2–R4): armado 3D, física sin 3D (`moverCarrito`, con deslizamiento al rozar) y la pieza que lo mueve |
+| `js/comun/leccion.js` | Plantilla de **lecciones** sin circuito (E10, S1–S3): secciones, algo interactivo, casillas, preguntas y reto |
+| `soldadura.html`, `robotica.html` | Listas de las secciones de soldadura y robótica |
 | `js/comun/sim-ui.js` | Controles de la simulación (botón, perilla), sonido de `tone()` y gráfica PWM; los usan las prácticas y el editor |
 | `pruebas/mini-cpp.prueba.mjs` | Pruebas del intérprete: `node pruebas/mini-cpp.prueba.mjs` (córrelas después de cambiar `mini-cpp.js`) |
 | `sw.js` | Service worker: guarda el sitio para usarlo sin internet (lista generada con `herramientas/generar-sw.mjs`) |
