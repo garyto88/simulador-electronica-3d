@@ -2083,6 +2083,31 @@ P.r4 = await codigoDe('r4');
   });
 }
 
+// ---------- S56: simulador de soldadura (S2) ----------
+{
+  const S2 = await import('../js/practicas/s2.js');
+  const sim = (pasos) => { const u = S2.crearUnion(); for (const [seg, h] of pasos) { for (let t = 0; t < seg - 1e-9; t += 0.05) S2.avanzarUnion(u, 0.05, h); } return [S2.evaluarUnion(u), u]; };
+  prueba('S2: el procedimiento correcto da un volcán y 10', () => {
+    const [e, u] = sim([[0.5, { esponja: true }], [1.4, { cautin: true }], [1.2, { cautin: true, soldadura: true }], [0.5, { cautin: true }], [6, {}]]);
+    igual([e.puntos, e.forma, u.terminada], [10, 'volcan', true]);
+  });
+  prueba('S2: sin calentar, la soldadura no se derrite; calentar poco da soldadura fría', () => {
+    const u = S2.crearUnion();
+    S2.avanzarUnion(u, 0.3, { cautin: true, soldadura: true });
+    igual(u.cantidad, 0, 'a 0.3 s la unión está fría');
+    const [e] = sim([[0.5, { esponja: true }], [0.9, { cautin: true }], [0.4, { cautin: true, soldadura: true }], [0.1, { soldadura: true }], [6, {}]]);
+    igual(e.forma, 'fria');
+    igual(e.notas.some((n) => n.includes('alambre se queda pegado')), true, 'quitó el cautín con la soldadura tocando');
+  });
+  prueba('S2: sobrecalentar, poca y demasiada soldadura, y punta sucia', () => {
+    igual(sim([[0.5, { esponja: true }], [6, { cautin: true }], [1.2, { cautin: true, soldadura: true }], [0.3, { cautin: true }], [6, {}]])[0].puntos, 7);
+    igual(sim([[0.5, { esponja: true }], [1.4, { cautin: true }], [0.4, { cautin: true, soldadura: true }], [0.3, { cautin: true }], [6, {}]])[0].forma, 'poca');
+    igual(sim([[0.5, { esponja: true }], [1.4, { cautin: true }], [2.5, { cautin: true, soldadura: true }], [0.3, { cautin: true }], [6, {}]])[0].forma, 'exceso');
+    const [e, u] = sim([[1.4, { cautin: true }], [1.2, { cautin: true, soldadura: true }], [0.3, { cautin: true }], [6, {}]]);
+    igual([u.puntaLimpia, e.puntos < 10], [false, true], 'punta sucia: calienta más lento y resta');
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

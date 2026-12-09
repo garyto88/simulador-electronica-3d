@@ -19,7 +19,7 @@
 // ==========================================================
 
 // --- INICIO LISTA (generado: no editar a mano) ---
-const VERSION = '2a9c16463795';
+const VERSION = '98f92b391562';
 const ARCHIVOS = [
   './',
   'arduino.html',
@@ -145,6 +145,7 @@ const ARCHIVOS = [
   'js/practicas/r3.js',
   'js/practicas/r4.js',
   'js/practicas/s1.js',
+  'js/practicas/s2.js',
   'js/protoboard-ejercicio.js',
   'js/protoboard.js',
   'js/protoboard3d.js',
@@ -196,6 +197,7 @@ const ARCHIVOS = [
   'practicas/r3.html',
   'practicas/r4.html',
   'practicas/s1.html',
+  'practicas/s2.html',
   'protoboard.html',
   'resistencias.html',
   'retos.html',

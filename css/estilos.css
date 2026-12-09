@@ -1102,3 +1102,10 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
 .lista-casillas label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .lista-casillas input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--color-principal); }
 .lista-casillas input:checked + span { color: var(--color-texto-suave); text-decoration: line-through; }
+
+/* Simulador de soldadura (S2). */
+.soldar-guia { margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #fff4cf; border-left: 4px solid var(--color-acento); font-weight: 700; min-height: 3em; }
+.soldar-svg { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; border: 1px solid var(--color-borde); border-radius: 12px; touch-action: none; user-select: none; }
+.soldar-herramienta { cursor: grab; }
+.soldar-herramienta:active { cursor: grabbing; }
+.soldar-herramienta:focus-visible { outline: 3px solid var(--color-acento); }

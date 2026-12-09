@@ -85,6 +85,7 @@ Fuentes:
 | E11. Enviar datos a internet | 2 sesiones de 50 min | 4, 5, 6 |
 | E12. Controlar un LED por internet | 2 sesiones de 50 min | 6, 7, 8 |
 | S1. Seguridad y herramientas | 50 min | 1, 2, 4 |
+| S2. Simulador paso a paso | 50 min | 1, 5, 8 |
 
 ## Módulos básicos
 
@@ -719,3 +720,13 @@ Fuentes:
 - **Contenidos:** Herramientas e instrumentos · Materiales y comunidad · Factores
 - **Para el maestro:** Lección para hacer ANTES de que toquen un cautín, con las herramientas reales a la vista. El cautín se conecta a 127 V: revise los cables y decida quién lo conecta. Recomendable soldadura sin plomo; con plomo, insista en lavarse las manos y no comer en el taller. Pida que firmen o palomeen la lista de seguridad en su libreta y deje el cartel del reto en la pared del taller.
 - Página: `practicas/s1.html`
+
+### S2. Simulador paso a paso (50 min)
+
+- **Objetivo:** Practicar los pasos para soldar una patita (calentar, aplicar la soldadura y retirar) hasta lograr una buena unión, antes de hacerlo con un cautín de verdad.
+- **Qué se aprende:** Los 5 pasos para soldar una patita de agujero pasante (limpiar la punta, calentar pista y patita 1–2 s, aplicar la soldadura en la unión, retirar primero la soldadura y luego el cautín, no mover mientras enfría); por qué se calienta primero (la soldadura solo se pega a metal caliente); soldadura fría, poca, exceso y sobrecalentamiento.
+- **Material por equipo:**
+  - 1 × Solo el celular o la computadora (después, con el maestro: placa perforada, resistencias y el equipo de S1)
+- **Contenidos:** Procesos técnicos · Herramientas e instrumentos · Evaluación
+- **Para el maestro:** Que practiquen en el simulador hasta sacar 10 varias veces antes de usar el cautín real; en el proyector, un alumno puede guiar y el grupo decir el siguiente paso. Las temperaturas y tiempos son aproximados (cautín de 30 W y soldadura sin plomo). Después, práctica real en placa perforada con resistencias, supervisada y con la lista de seguridad de S1.
+- Página: `practicas/s2.html`

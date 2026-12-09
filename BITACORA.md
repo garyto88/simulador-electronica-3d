@@ -1841,3 +1841,24 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   palomean; enlace de regreso a soldadura.html; menú con la tarjeta "Soldadura"; regresión de 56 páginas (112 revisiones):
   0 errores y 0 desplazamiento horizontal.
 - Sigue: S56 (Soldadura 2: simulador paso a paso).
+
+### 2026-12-08 20:51 (hora de Ciudad de México) — S56. Soldadura 2: simulador paso a paso
+
+- Habilidades: `verification-before-completion`.
+- **Lección S2** (`practicas/s2.html`, `js/practicas/s2.js`) con un **simulador en SVG** (vista de lado de la cara de abajo de
+  la placa: pista de cobre y patita): el cautín y la soldadura se arrastran con el dedo o el ratón y se quedan donde se
+  sueltan (se puede con un solo dedo); la esponja limpia la punta; hay botones equivalentes para teclado. Guía amarilla
+  con el paso siguiente, termómetro de la unión con las marcas 227 °C ("se derrite") y 270 °C ("moja bien"), tiempo de
+  contacto, brillo de calor y la forma de la soldadura dibujada en vivo (volcán brillante o bola opaca).
+- **Física y evaluación** (funciones puras `crearUnion`, `avanzarUnion`, `evaluarUnion`, `siguientePaso`): el cautín calienta
+  la unión (más lento con la punta sucia); la soldadura solo se derrite si la UNIÓN llega a 227 °C y moja bien desde 270 °C;
+  más de 6 s de cautín sobrecalienta la pista; quitar el cautín con la soldadura tocando deja el alambre pegado. Calificación
+  de 0 a 10 con comentarios: forma (volcán, poca, exceso, fría), sobrecalentamiento, orden al retirar, punta limpia y cuánto
+  calentó antes de que se derritiera. Valores aproximados para un cautín de 30 W y soldadura sin plomo.
+- Secciones: los 5 pasos y por qué se calienta primero (soldadura fría). Preguntas: qué se retira primero, a dónde se acerca
+  el alambre y qué es la bola opaca. Reto: 3 dieces seguidos y luego soldar 5 resistencias reales con el maestro.
+- Verificación: `node pruebas/mini-cpp.prueba.mjs`: **205 bien, 0 con falla** (3 nuevas: el procedimiento correcto da 10;
+  en frío no se derrite y calentar poco da soldadura fría con el alambre pegado; sobrecalentar, poca, exceso y punta sucia).
+  Chromium a 390 y 1366 px: limpiar la punta, arrastrar el cautín con el ratón a la unión, la guía cambia en cada paso,
+  soldar 1.2 s, retirar en orden → "Calificación: 10 de 10"; regresión de 57 páginas (114 revisiones): 0 errores.
+- Sigue: S57 (Soldadura 3: galería de buenas y malas soldaduras).
