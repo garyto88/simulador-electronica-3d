@@ -29,6 +29,9 @@
 //       celular: true o { redes: [{ nombre, clave }] } // (opcional, ESP32) celular simulado para las prácticas de WiFi;
 //                                                    // redes = el módem de la casa (para WiFi.begin)
 //       celularBT: { botones: [['M1', 'P'], ...] }   // (opcional, ESP32) celular con Bluetooth y app de terminal
+//       redes: [{ nombre, clave }]                   // (opcional, ESP32) red de la casa para WiFi.begin, sin celular
+//       http(url, estado, reloj) → { codigo, cuerpo }// (opcional, ESP32) quien contesta A.http(url) (servicio en internet)
+//       panel(estado) → { elemento, pintar(estado, arduino) } // (opcional) panel propio en Simular (p. ej. el canal de E11)
 //       alAvanzar(dtMs, piezas, estado)              // (opcional) en cada cuadro, solo mientras el programa corre
 //       reiniciar(piezas),                           // dejar el 3D como al principio
 //       graficaPwm: { pin: 9, nombre: 'LED' },       // (opcional) dibuja la onda PWM de ese pin
@@ -291,6 +294,8 @@ export function iniciarPractica(def, op = {}) {
     },
     botones: sim.celularBT.botones,
   }) : null;
+  // Panel propio de la práctica (opcional), por ejemplo el canal de internet de E11.
+  const panelPropio = sim.panel ? sim.panel(estado) : null;
   // Gráfica de la onda PWM (opcional): cuánto tiempo pasa el pin en 5 V y cuánto en 0 V.
   const graficaPwm = crearGraficaPwm(sim.graficaPwm, def.placa === 'esp32');
   const grafica = graficaPwm.elemento;
@@ -312,6 +317,7 @@ export function iniciarPractica(def, op = {}) {
     celular ? celular.elemento : null,
     celularBT ? el('h3', {}, 'Celular') : null,
     celularBT ? celularBT.elemento : null,
+    panelPropio ? panelPropio.elemento : null,
     grafica ? el('h3', {}, 'Onda PWM') : null,
     grafica,
     el('h3', {}, 'Pines'),
@@ -369,6 +375,7 @@ export function iniciarPractica(def, op = {}) {
     pintarGrafica();
     if (celular) celular.ponerRed(arduino ? arduino.red : null);
     if (celularBT) celularBT.ponerDispositivo(arduino ? arduino.bluetooth : null);
+    if (panelPropio) panelPropio.pintar(estado, arduino);
     listaPines.innerHTML = '';
     // sim.pines puede ser { 13: 'LED' } o una lista [[12, 'rojo'], [11, 'amarillo']] para elegir el orden.
     (Array.isArray(sim.pines) ? sim.pines : Object.entries(sim.pines || {})).forEach(([pin, nombre]) => {
@@ -392,7 +399,8 @@ export function iniciarPractica(def, op = {}) {
       leerSensor: (nombre) => (sim.leerSensor ? sim.leerSensor(nombre, estado) : NaN),
       oled: oled ? oled.api : null,
       lcd: lcd ? lcd.api : null,
-      redes: sim.celular && sim.celular.redes,
+      redes: sim.redes || (sim.celular && sim.celular.redes),
+      http: sim.http ? (url, reloj) => sim.http(url, estado, reloj) : undefined,
       alBluetooth: (t) => celularBT && celularBT.recibir(t),
       alCambiarPin(pin, valor, tipo) {
         estadoPines[pin] = { valor, tipo };

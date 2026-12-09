@@ -42,6 +42,10 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   (además de quitar el de ENA para controlar la velocidad). ¿Tus módulos son L298N (placa roja con disipador) o traen
   L9110S / TB6612? Para el carrito (R2) los kits suelen usar motores amarillos con reductor (TT) y 6 pilas AA o 2 pilas
   de litio 18650; por seguridad en secundaria pensaba seguir con pilas AA. ¿Qué tienes tú?
+- Práctica E11 (S53): elegí **ThingSpeak**. La cuenta (gratuita, cuenta MathWorks con correo) conviene que la abras tú.
+  El plan gratuito da 4 canales y acepta un dato cada 15 s por canal: varios equipos no pueden escribir a la vez en
+  el mismo canal. ¿Prefieres que los equipos se turnen, usar los 4 canales para 4 equipos, o dejarlo de tarea con la
+  cuenta de un adulto? Si tu escuela tiene licencia de MATLAB, quizá tengas más canales.
 
 ## Entradas
 
@@ -1752,3 +1756,35 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   botón vuelve a "Que avance solo"; se corrigió), preguntas con su explicación, guía con E10; regresión de 52 páginas
   (104 revisiones): 0 errores y 0 desplazamiento horizontal.
 - Sigue: S53 (E11, enviar la temperatura a un servicio gratuito).
+
+### 2026-12-08 20:16 (hora de Ciudad de México) — S53. E11. Enviar datos a internet
+
+- Habilidades: `verification-before-completion`.
+- **Servicio elegido: ThingSpeak** (de MathWorks). Por qué:
+  - Es gratis para proyectos no comerciales y su página de licencias no pide tarjeta para el plan gratuito.
+  - El ESP32 solo necesita abrir una dirección (HTTP GET a `api.thingspeak.com/update?api_key=…&field1=…`) con
+    `HTTPClient.h`, que ya viene con el ESP32: no hay que instalar bibliotecas ni manejar certificados.
+  - Dibuja las gráficas solo y un canal se puede hacer público para verlo sin cuenta (en el proyector o en casa).
+  - Guarda los datos mucho tiempo (hasta 10 millones de mensajes); su límite (un dato cada 15 s por canal, 3 millones
+    por año, 4 canales) sobra para una estación del clima.
+  - Comparado con Adafruit IO gratis (30 datos por minuto, 10 feeds, 5 tableros, **solo 30 días de datos**), ThingSpeak es
+    más sencillo de programar y guarda más tiempo. Arduino Cloud y Blynk piden bibliotecas propias y más pasos.
+  - Fuentes: https://thingspeak.mathworks.com/pages/license_faq, https://thingspeak.mathworks.com/prices,
+    https://learn.adafruit.com/welcome-to-adafruit-io, https://io.adafruit.com/api/docs/http.html (consultadas hoy).
+- **Simulación (plantilla):** el Arduino simulado tiene `A.http(url)` (como HTTPClient: solo funciona conectado a la red
+  de la casa; si no, código −1). La práctica puede poner `sim.redes` (red de la casa sin celular), `sim.http` (quién
+  contesta) y `sim.panel` (un panel propio en Simular).
+- **Práctica E11** (`practicas/e11.html`, `js/practicas/e11.js`, `codigos/esp32/e11_datos_a_internet.ino`, 2 sesiones): mismo
+  circuito de E3/E6; 6 pasos (incluye crear el canal y copiar la Write API Key con el maestro). Código: arma la dirección
+  con `String` y `+=`, `http.begin`, `http.GET()` (200 o negativo), `http.getString()` (número de registro o "0") y
+  `delay(20000)`. Simulación: un "ThingSpeak" que se porta como el real (guarda y contesta 1, 2, 3…; contesta "0" con otra
+  clave o con menos de 15 s) y el panel "Tu canal" con las gráficas de temperatura y humedad; interruptor "Se va el
+  internet" (código −1). Preguntas: por qué 20 s, qué es la Write API Key y qué hacer con −1. Reto: Field 3 con una LDR.
+- Verificación:
+  - `e11_datos_a_internet.ino` **compila** para el ESP32 (arduino-cli, núcleo esp32 4.0.0, placa DOIT ESP32 DevKit V1,
+    `--warnings all`, DHT sensor library 1.4.7): sin advertencias, 83 % de la memoria del programa.
+  - `node pruebas/mini-cpp.prueba.mjs`: **199 bien, 0 con falla** (3 nuevas: respuestas del servicio simulado; el programa
+    manda cada 20 s y avisa sin internet; sin WiFi `A.http` da −1).
+  - Chromium a 390 y 1366 px: se conecta, guarda 2 registros, la gráfica sube al mover la temperatura y sin internet el
+    monitor dice "Error al enviar, codigo -1"; regresión de 53 páginas (106 revisiones): 0 errores.
+- Sigue: S54 (E12, controlar un LED desde el celular por internet).

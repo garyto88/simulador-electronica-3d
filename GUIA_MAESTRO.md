@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E10.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E11.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -82,6 +82,7 @@ Fuentes:
 | E8. Servomotor con PWM | 50 min | 1, 3, 5 |
 | E9. Lector de tarjetas RFID | 2 sesiones de 50 min | 1, 4, 8 |
 | E10. ¿Qué es el Internet de las cosas? | 50 min | 2, 6, 8 |
+| E11. Enviar datos a internet | 2 sesiones de 50 min | 4, 5, 6 |
 
 ## Módulos básicos
 
@@ -673,3 +674,18 @@ Fuentes:
 - **Contenidos:** Comunicación y representación · Materiales y comunidad · Evaluación
 - **Para el maestro:** Lección sin circuito: funciona bien con el proyector, recorriendo el diagrama paso a paso y preguntando al grupo qué pasa en cada parada. Conviene hacerla después de E5 y E6 (WiFi en la red de la casa) y antes de E11 y E12. El reto (buscar 3 aparatos IoT en su comunidad) sirve como tarea y para hablar de privacidad.
 - Página: `practicas/e10.html`
+
+### E11. Enviar datos a internet (2 sesiones de 50 min)
+
+- **Objetivo:** Mandar la temperatura y la humedad del DHT11 a un servicio gratuito en internet y verlas en gráficas desde cualquier lugar.
+- **Qué se aprende:** Mandar datos de un sensor a un servicio en internet (ThingSpeak) con HTTPClient: armar una dirección con datos (?api_key=…&field1=…), leer el código de respuesta (200 o negativo) y la respuesta del servidor; claves de escritura como contraseñas; límites de un servicio gratuito (un dato cada 15 s); gráficas de datos en el tiempo.
+- **Material por equipo:**
+  - 1 × ESP32 DevKit V1 con cable USB de datos
+  - 1 × Protoboard
+  - 1 × Sensor DHT11 en módulo de 3 pines (S, +, −)
+  - 3 × Cables macho–macho
+  - 1 × Red WiFi de 2.4 GHz con internet (la de tu casa)
+  - 1 × Cuenta gratuita de ThingSpeak (la abre el maestro o un adulto con su correo) y un canal
+- **Contenidos:** Comunicación y representación · Procesos técnicos · Factores
+- **Para el maestro:** Antes de clase, cree una cuenta gratuita en thingspeak.com (cuenta MathWorks con su correo; el plan gratuito es para uso no comercial y no pide tarjeta) y pruebe un canal. El plan gratuito permite 4 canales y un dato cada 15 s por canal: varios equipos NO pueden escribir en el mismo canal a la vez. Opciones: que los equipos se turnen, que cada equipo use uno de sus canales, o que lo hagan de tarea con la cuenta de un adulto. Haga el canal público ("Sharing") para verlo en el proyector. Recuerde que las claves de WiFi y la Write API Key no se publican.
+- Página: `practicas/e11.html` · Código: `codigos/esp32/e11_datos_a_internet.ino`

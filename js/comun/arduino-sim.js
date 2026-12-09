@@ -38,6 +38,7 @@ export const LOW = 0;
  * y hace un servidor web con
  * A.crearServidor(80) (como WebServer.h: on, begin, handleClient y send). La página de la práctica
  * manda peticiones con arduino.pedir(ruta, responder) y lee la red con arduino.red.
+ * Peticiones a internet (HTTPClient): A.http(url), contestadas por op.http(url, reloj).
  */
 export function crearArduino(op) {
   const pines = {};        // pin → { modo, valor }
@@ -184,6 +185,17 @@ export function crearArduino(op) {
         return 6;                                              // WL_DISCONNECTED (todavía no)
       },
       localIP() { revisarWifi(); return red && red.modo === 'estacion' ? red.ip : '0.0.0.0'; },
+    },
+
+    /**
+     * (ESP32) Petición a internet como HTTPClient.h (http.begin(url); http.GET(); http.getString()):
+     * A.http(url) → { codigo, cuerpo }. Solo funciona conectado a la red de la casa (WiFi.begin);
+     * si no, regresa codigo −1 (en el ESP32 real, HTTPC_ERROR_CONNECTION_REFUSED). Quien contesta es op.http(url, reloj).
+     */
+    http(url) {
+      revisarWifi();
+      if (!red || red.modo !== 'estacion' || !op.http) return { codigo: -1, cuerpo: '' };
+      return op.http(String(url), reloj) || { codigo: -1, cuerpo: '' };
     },
 
     /** (ESP32) Servidor web como WebServer.h: const s = A.crearServidor(80); s.on('/', fn); s.begin(); s.handleClient(); */

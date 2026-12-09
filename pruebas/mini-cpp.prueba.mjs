@@ -1999,6 +1999,42 @@ P.r4 = await codigoDe('r4');
   });
 }
 
+// ---------- S53: enviar datos a internet (E11) ----------
+{
+  const E11 = await import('../js/practicas/e11.js');
+  prueba('E11: el ThingSpeak simulado guarda, rechaza datos muy seguidos o con otra clave', () => {
+    const d = { registros: [] };
+    const url = (clave, t) => `http://api.thingspeak.com/update?api_key=${clave}&field1=${t}&field2=50.00`;
+    const r = [
+      E11.contestarThingSpeak(url(E11.CLAVE_API, '24.00'), d, 1000).cuerpo,
+      E11.contestarThingSpeak(url(E11.CLAVE_API, '25.00'), d, 1000 + E11.MINIMO_MS - 1).cuerpo,
+      E11.contestarThingSpeak(url('OTRACLAVE0000000', '25.00'), d, 40000).cuerpo,
+      E11.contestarThingSpeak(url(E11.CLAVE_API, '26.00'), d, 1000 + E11.MINIMO_MS).cuerpo,
+      E11.contestarThingSpeak('http://ejemplo.com/', d, 90000).codigo,
+    ];
+    igual(r, ['1', '0', '0', '2', 404]);
+    igual(d.registros.map((x) => x.f1), [24, 26]);
+  });
+  prueba('E11: el programa se conecta, manda cada 20 s y avisa sin internet', () => {
+    const def = E11.default; const e = { temp: 24, hum: 55 }; const serie = [];
+    const ard = crearArduino({
+      programa: def.programa, placa: 'esp32', redes: def.simulacion.redes, alImprimir: (x) => serie.push(x),
+      leerSensor: (n) => def.simulacion.leerSensor(n, e), http: (url, reloj) => def.simulacion.http(url, e, reloj),
+    });
+    ard.avanzar(45000);
+    e.sinInternet = true;
+    ard.avanzar(20000);
+    igual(serie, ['Conectando... listo', 'Registro guardado: 1', 'Registro guardado: 2', 'Registro guardado: 3', 'Error al enviar, codigo -1']);
+    igual(e._canal.registros.length, 3);
+  });
+  prueba('E11: sin WiFi conectado, A.http da -1', () => {
+    let r = null;
+    const ard = crearArduino({ programa: { *setup() {}, *loop(A) { r = A.http('http://api.thingspeak.com/update?api_key=x'); yield A.delay(10); } }, placa: 'esp32', http: () => ({ codigo: 200, cuerpo: '1' }) });
+    ard.avanzar(20);
+    igual(r, { codigo: -1, cuerpo: '' });
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

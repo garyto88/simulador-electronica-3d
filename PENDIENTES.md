@@ -122,7 +122,7 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
 
 ### ESP32 avanzado (Internet de las cosas)
 - [x] **S52. E10. Qué es el Internet de las cosas:** explicación sencilla con diagrama (sensor → ESP32 → internet → celular).
-- [ ] **S53. E11. Enviar datos a internet:** temperatura a un servicio gratuito para ver gráficas (elegir uno que no pida tarjeta de crédito y explicar en la bitácora por qué se eligió).
+- [x] **S53. E11. Enviar datos a internet:** temperatura a un servicio gratuito para ver gráficas (elegir uno que no pida tarjeta de crédito y explicar en la bitácora por qué se eligió).
 - [ ] **S54. E12. Controlar un LED desde el celular por internet** (fuera de la red de la casa), con un servicio gratuito o app sencilla.
 
 ### Simulador de soldadura (Laboratorio Virtual)
