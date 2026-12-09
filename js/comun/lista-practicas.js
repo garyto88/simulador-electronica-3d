@@ -35,6 +35,10 @@ export const PRACTICAS = {
     { id: 'r3', numero: 'R3', titulo: 'Carrito que evita obstáculos', resumen: 'Con el sensor ultrasónico, el carrito ve las cajas y las esquiva.', listo: true },
     { id: 'r4', numero: 'R4', titulo: 'Robot seguidor de línea', resumen: 'Dos sensores infrarrojos guían al carrito por una pista de cinta negra.', listo: true },
   ],
+  // Soldadura: lecciones y simuladores (soldadura.html).
+  soldadura: [
+    { id: 's1', numero: 'S1', titulo: 'Seguridad y herramientas', resumen: 'Conoce el cautín y sus compañeros, y las reglas para soldar sin quemarte.', listo: true },
+  ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },
     { id: 'e2', numero: 'E2', titulo: 'Sensor táctil', resumen: 'Enciende un LED tocando un pin con el dedo.', listo: true },
@@ -52,4 +56,4 @@ export const PRACTICAS = {
 };
 
 /** Todas las prácticas (Arduino, robótica y ESP32), en el orden del menú. */
-export const todasLasPracticas = () => [...PRACTICAS.arduino, ...PRACTICAS.robotica, ...PRACTICAS.esp32];
+export const todasLasPracticas = () => [...PRACTICAS.arduino, ...PRACTICAS.robotica, ...PRACTICAS.esp32, ...PRACTICAS.soldadura];

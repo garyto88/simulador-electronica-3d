@@ -1094,3 +1094,11 @@ h1 .chip-terminada { margin: 0 0 0 10px; vertical-align: middle; font-size: 0.9r
 .canal-grafica { margin: 0; }
 .canal-grafica figcaption { font-size: 0.9rem; margin-bottom: 2px; }
 .canal-grafica svg { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--color-borde); border-radius: 8px; }
+
+/* Lección S1: mesa de soldadura y lista para palomear. */
+.escena-soldadura { height: 340px; margin: 10px 0; }
+.lista-casillas { list-style: none; padding: 0; }
+.lista-casillas li { margin: 8px 0; }
+.lista-casillas label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.lista-casillas input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--color-principal); }
+.lista-casillas input:checked + span { color: var(--color-texto-suave); text-decoration: line-through; }

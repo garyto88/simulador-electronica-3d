@@ -1923,6 +1923,162 @@ export function sensorLinea() {
 }
 
 // ==========================================================
+// Herramientas de soldadura (lección S1 y simulador S2)
+// ==========================================================
+/** Tubo entre dos puntos (mm), para mangos, cables y espirales. */
+function tuboEntre(a, b, r, mat, lados = 16) {
+  const A = new THREE.Vector3(...a).multiplyScalar(MM), B = new THREE.Vector3(...b).multiplyScalar(MM);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r * MM, r * MM, A.distanceTo(B), lados), mat);
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  return m;
+}
+
+/**
+ * Cautín de lápiz (30 W): acostado a lo largo de X, con la punta en +X (en x = 0) y el mango hacia −X.
+ * Pines: punta. setCaliente(f): 0 = frío, 1 = a temperatura de trabajo (la punta brilla un poco naranja).
+ */
+export function cautin() {
+  const g = new THREE.Group();
+  const Y = 6;
+  const acero = new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.7, roughness: 0.3, emissive: 0xff5a00, emissiveIntensity: 0 });
+  const punta = new THREE.Mesh(new THREE.ConeGeometry(2.2 * MM, 18 * MM, 16), acero);
+  punta.rotation.z = -Math.PI / 2;
+  punta.position.set(-9 * MM, Y * MM, 0);
+  g.add(punta);
+  g.add(tuboEntre([-18, Y, 0], [-75, Y, 0], 3.2, MAT.metal));
+  g.add(tuboEntre([-75, Y, 0], [-85, Y, 0], 5.5, MAT.metalOscuro));
+  const mango = new THREE.MeshStandardMaterial({ color: 0x1f5fa8, roughness: 0.7 });
+  g.add(tuboEntre([-85, Y, 0], [-170, Y, 0], 7, mango, 20));
+  const hule = new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.9 });
+  for (let i = 0; i < 6; i++) g.add(tuboEntre([-95 - i * 9, Y, 0], [-99 - i * 9, Y, 0], 7.4, hule, 20));
+  g.add(tuboEntre([-170, Y, 0], [-190, Y, 0], 3, hule));
+  // Cable que sale por atrás y baja a la mesa.
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CubicBezierCurve3(
+    new THREE.Vector3(-190 * MM, Y * MM, 0), new THREE.Vector3(-230 * MM, Y * MM, 0),
+    new THREE.Vector3(-250 * MM, 1.5 * MM, 30 * MM), new THREE.Vector3(-300 * MM, 1.5 * MM, 60 * MM)), 24, 2 * MM, 8), hule);
+  g.add(cable);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaResplandor(), color: 0xff7a2a, transparent: true, opacity: 0, depthWrite: false }));
+  halo.scale.set(14 * MM, 14 * MM, 1);
+  halo.position.set(-3 * MM, Y * MM, 0);
+  g.add(halo);
+  g.userData = {
+    nombre: 'Cautín de lápiz',
+    pines: { punta: new THREE.Vector3(0, Y * MM, 0) },
+    setCaliente(f) {
+      const k = Math.max(0, Math.min(1, f));
+      acero.emissiveIntensity = 0.5 * k;
+      halo.material.opacity = 0.6 * k;
+    },
+  };
+  return g;
+}
+
+/** Base para cautín: pie metálico, espiral donde se guarda el cautín y charola con esponja amarilla. */
+export function baseCautin() {
+  const g = new THREE.Group();
+  const gris = new THREE.MeshStandardMaterial({ color: 0x4a4f57, metalness: 0.4, roughness: 0.5 });
+  g.add(caja(110, 8, 70, gris, 0, 4, 0));
+  g.add(caja(50, 4, 50, gris, 25, 10, 0));
+  g.add(caja(46, 4, 46, new THREE.MeshStandardMaterial({ color: 0xf2c418, roughness: 0.95 }), 25, 13, 0)); // esponja húmeda
+  // Espiral inclinada (sube hacia −X).
+  const puntos = [];
+  for (let i = 0; i <= 200; i++) {
+    const t = i / 200, a = t * Math.PI * 2 * 7;
+    puntos.push(new THREE.Vector3((-20 - t * 50) * MM, (22 + t * 30) * MM + Math.sin(a) * 9 * MM, Math.cos(a) * 9 * MM));
+  }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 400, 0.9 * MM, 6), MAT.metal));
+  g.add(tuboEntre([-20, 8, 0], [-20, 22, 0], 2, MAT.metal));
+  g.add(tuboEntre([-45, 8, 0], [-45, 37, 0], 2, MAT.metal));
+  g.userData = { nombre: 'Base con esponja', pines: { espiral: new THREE.Vector3(-45 * MM, 37 * MM, 0) } };
+  return g;
+}
+
+/** Carrete de soldadura de 0.8 mm (sin plomo) con la punta del alambre afuera. */
+export function carreteSoldadura() {
+  const g = new THREE.Group();
+  const plastico = new THREE.MeshStandardMaterial({ color: 0x2b6fd6, roughness: 0.5 });
+  const estano = new THREE.MeshStandardMaterial({ color: 0xd4d8dc, metalness: 0.8, roughness: 0.25 });
+  const tapa = (z) => { const t = cilindro(25, 3, plastico, 0, 25, z, 32); t.rotation.x = Math.PI / 2; t.position.set(0, 25 * MM, z * MM); return t; };
+  g.add(tapa(-12), tapa(12));
+  const rollo = cilindro(19, 21, estano, 0, 25, 0, 32); rollo.rotation.x = Math.PI / 2; rollo.position.set(0, 25 * MM, 0);
+  g.add(rollo);
+  const { c, ctx } = lienzoMM(40, 40, 16);
+  ctx.fillStyle = '#2b6fd6'; ctx.fillRect(0, 0, 40, 40);
+  texto(ctx, 'SIN PLOMO', 20, 15, 5, '#fff');
+  texto(ctx, 'Sn99.3 Cu0.7', 20, 23, 4, '#e8eefc', '600');
+  texto(ctx, '0.8 mm', 20, 30, 4.5, '#fff');
+  const etiqueta = new THREE.Mesh(new THREE.CircleGeometry(16 * MM, 32), new THREE.MeshStandardMaterial({ map: texturaDe(c), roughness: 0.6 }));
+  etiqueta.position.set(0, 25 * MM, 13.6 * MM);
+  g.add(etiqueta);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CubicBezierCurve3(
+    new THREE.Vector3(19 * MM, 25 * MM, 0), new THREE.Vector3(40 * MM, 25 * MM, 0),
+    new THREE.Vector3(55 * MM, 8 * MM, 0), new THREE.Vector3(70 * MM, 2 * MM, 10 * MM)), 20, 0.4 * MM, 6), estano));
+  g.userData = { nombre: 'Soldadura sin plomo', pines: { punta: new THREE.Vector3(70 * MM, 2 * MM, 10 * MM) } };
+  return g;
+}
+
+/** Extractor de humo de mesa: caja negra con rejilla, ventilador y filtro de carbón. setPrendido(si) gira las aspas. */
+export function extractorHumo() {
+  const g = new THREE.Group();
+  g.add(caja(130, 130, 60, MAT.plasticoNegro, 0, 75, 0));
+  g.add(caja(80, 10, 50, MAT.plasticoNegro, 0, 5, 0));
+  g.add(caja(16, 30, 16, MAT.plasticoNegro, 0, 22, -5));
+  g.add(caja(112, 112, 2, new THREE.MeshStandardMaterial({ color: 0x2f3d33, roughness: 1 }), 0, 75, -31)); // filtro de carbón
+  const aspas = new THREE.Group();
+  aspas.position.set(0, 75 * MM, 22 * MM);
+  for (let i = 0; i < 5; i++) {
+    const a = new THREE.Mesh(new THREE.BoxGeometry(14 * MM, 48 * MM, 2 * MM), MAT.plasticoGris);
+    a.position.y = 26 * MM;
+    const brazo = new THREE.Group(); brazo.rotation.z = (i / 5) * Math.PI * 2; brazo.add(a); aspas.add(brazo);
+  }
+  g.add(aspas);
+  const rejilla = [];
+  for (let i = -5; i <= 5; i++) { rejilla.push([1.4, 118, 1.4, i * 11, 75, 31]); rejilla.push([118, 1.4, 1.4, 0, 75 + i * 11, 31]); }
+  g.add(cajasUnidas(rejilla, MAT.metalOscuro));
+  let prendido = false;
+  g.userData = {
+    nombre: 'Extractor de humo', pines: {},
+    setPrendido(si) { prendido = !!si; },
+    actualizar(dt) { if (prendido) aspas.rotation.z -= dt * 20; },
+  };
+  return g;
+}
+
+/** Lentes de seguridad transparentes, apoyados en la mesa con las patas abiertas. */
+export function lentesSeguridad() {
+  const g = new THREE.Group();
+  const mica = new THREE.MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.4, roughness: 0.05, side: THREE.DoubleSide });
+  const marco = new THREE.MeshStandardMaterial({ color: 0x2b6fd6, roughness: 0.5 });
+  // Mica curva (un pedazo de cilindro de 70 mm de radio) centrada hacia +Z, con su marco arriba y 2 patas hacia −Z.
+  const R = 70, ABRE = 0.7;
+  const frente = new THREE.Mesh(new THREE.CylinderGeometry(R * MM, R * MM, 40 * MM, 32, 1, true, -ABRE, 2 * ABRE), mica);
+  frente.position.set(0, 25 * MM, -R * MM);
+  g.add(frente);
+  const borde = new THREE.Mesh(new THREE.TorusGeometry(R * MM, 2 * MM, 6, 40, 2 * ABRE), marco);
+  borde.rotation.set(Math.PI / 2, 0, Math.PI / 2 - ABRE);
+  borde.position.set(0, 45 * MM, -R * MM);
+  g.add(borde);
+  const xL = R * Math.sin(ABRE), zL = -R + R * Math.cos(ABRE);
+  [-1, 1].forEach((s) => g.add(tuboEntre([s * xL, 42, zL], [s * (xL + 6), 36, zL - 120], 2.5, marco)));
+  g.userData = { nombre: 'Lentes de seguridad', pines: {} };
+  return g;
+}
+
+/** Desoldador (bomba de vacío): tubo de aluminio, punta de teflón blanca y botón para disparar. */
+export function desoldador() {
+  const g = new THREE.Group();
+  const aluminio = new THREE.MeshStandardMaterial({ color: 0x3a8fd6, metalness: 0.6, roughness: 0.35 });
+  g.add(tuboEntre([0, 10, 0], [150, 10, 0], 9, aluminio, 24));
+  g.add(tuboEntre([-30, 10, 0], [0, 10, 0], 4, new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.4 }), 16));
+  g.add(tuboEntre([150, 10, 0], [175, 10, 0], 4, MAT.metal, 12));
+  g.add(tuboEntre([175, 10, 0], [182, 10, 0], 8, MAT.plasticoNegro, 16));
+  g.add(tuboEntre([20, 18, 0], [20, 24, 0], 4, MAT.plasticoNegro, 12));
+  g.userData = { nombre: 'Desoldador', pines: { punta: new THREE.Vector3(-30 * MM, 10 * MM, 0) } };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.

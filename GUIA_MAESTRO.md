@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E12.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E12. Soldadura (S1) antes de soldar cualquier circuito.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -84,6 +84,7 @@ Fuentes:
 | E10. ¿Qué es el Internet de las cosas? | 50 min | 2, 6, 8 |
 | E11. Enviar datos a internet | 2 sesiones de 50 min | 4, 5, 6 |
 | E12. Controlar un LED por internet | 2 sesiones de 50 min | 6, 7, 8 |
+| S1. Seguridad y herramientas | 50 min | 1, 2, 4 |
 
 ## Módulos básicos
 
@@ -706,3 +707,15 @@ Fuentes:
 - **Contenidos:** Comunicación y representación · Resolución de problemas · Evaluación
 - **Para el maestro:** Usa la misma cuenta de ThingSpeak de E11, con un segundo canal "Control del LED". Pruebe primero los enlaces de favoritos (deben mostrar un número; 0 quiere decir que no se guardó). La prueba más convincente es dar la orden desde un celular con datos (no conectado al WiFi del salón). Recuerde el límite de 15 s entre órdenes del plan gratuito. Si varios equipos usan el mismo canal, todos sus LEDs obedecen la misma orden: puede ser divertido para cerrar la clase.
 - Página: `practicas/e12.html` · Código: `codigos/esp32/e12_led_por_internet.ino`
+
+## Soldadura
+
+### S1. Seguridad y herramientas (50 min)
+
+- **Objetivo:** Conocer las herramientas para soldar, para qué sirve cada una y las reglas de seguridad, antes de tocar un cautín.
+- **Qué se aprende:** Herramientas para soldar (cautín, base con esponja, soldadura con fundente, extractor de humo, lentes y desoldador) y para qué sirve cada una; temperaturas de trabajo; reglas de seguridad antes, durante y después; primeros auxilios para quemaduras.
+- **Material por equipo:**
+  - 1 × Para ver y tocar (con el maestro): cautín de lápiz de 30 W con base y esponja, soldadura sin plomo de 0.8 mm, extractor de humo, lentes de seguridad y desoldador
+- **Contenidos:** Herramientas e instrumentos · Materiales y comunidad · Factores
+- **Para el maestro:** Lección para hacer ANTES de que toquen un cautín, con las herramientas reales a la vista. El cautín se conecta a 127 V: revise los cables y decida quién lo conecta. Recomendable soldadura sin plomo; con plomo, insista en lavarse las manos y no comer en el taller. Pida que firmen o palomeen la lista de seguridad en su libreta y deje el cartel del reto en la pared del taller.
+- Página: `practicas/s1.html`

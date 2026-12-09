@@ -2071,6 +2071,18 @@ P.r4 = await codigoDe('r4');
   });
 }
 
+// ---------- S55: lección S1 (soldadura: seguridad y herramientas) ----------
+{
+  const S1 = await import('../js/practicas/s1.js');
+  prueba('S1: 6 herramientas con ficha completa, lista de seguridad y 3 preguntas', () => {
+    igual(S1.HERRAMIENTAS.map((h) => h.id), ['cautin', 'base', 'soldadura', 'extractor', 'lentes', 'desoldador']);
+    igual(S1.HERRAMIENTAS.every((h) => h.para.length > 40 && h.cuidado.length > 40), true);
+    igual(S1.REGLAS.some((r) => r.includes('127 V')) && S1.REGLAS.some((r) => r.includes('DESCONECTADO')), true, 'avisa de los 127 V y de soldar sin corriente');
+    const d = S1.default;
+    igual([d.tipo, d.seccion, d.preguntas.length, d.preguntas.every((q) => q.correcta < q.opciones.length)], ['leccion', 'soldadura', 3, true]);
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

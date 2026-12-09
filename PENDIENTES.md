@@ -126,7 +126,7 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
 - [x] **S54. E12. Controlar un LED desde el celular por internet** (fuera de la red de la casa), con un servicio gratuito o app sencilla.
 
 ### Simulador de soldadura (Laboratorio Virtual)
-- [ ] **S55. Soldadura 1: seguridad y herramientas:** cautín, soldadura, base, esponja, extractor de humo, lentes; reglas de seguridad.
+- [x] **S55. Soldadura 1: seguridad y herramientas:** cautín, soldadura, base, esponja, extractor de humo, lentes; reglas de seguridad.
 - [ ] **S56. Soldadura 2: simulador paso a paso:** calentar la pista y la patita, aplicar soldadura, retirar; el alumno practica con el dedo o el ratón y el simulador evalúa (tiempo de calentamiento y cantidad de soldadura).
 - [ ] **S57. Soldadura 3: buenas y malas soldaduras:** galería 3D (soldadura fría, puente, exceso, poca) con cómo corregir cada una.
 

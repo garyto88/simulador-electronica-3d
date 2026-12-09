@@ -55,7 +55,7 @@ SECCIONES.forEach((sec) => {
 const listas = (placa) => PRACTICAS[placa].filter((p) => p.listo).map((p) => p.id);
 const CUENTA = {
   banco: ['mod-banco'], protoboard: ['mod-protoboard'], resistencias: ['mod-resistencias'], ohm: ['mod-ohm'],
-  arduino: listas('arduino'), robotica: listas('robotica'), esp32: ['mod-esp32', ...listas('esp32')],
+  arduino: listas('arduino'), robotica: listas('robotica'), soldadura: listas('soldadura'), esp32: ['mod-esp32', ...listas('esp32')],
 };
 
 const panel = document.createElement('section');

@@ -1818,3 +1818,26 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   - Chromium a 390 y 1366 px: "Prender" antes de ejecutar pide ejecutar; luego guarda (1), "Apagar" enseguida da 0, el LED
     rojo se prende a los pocos segundos y el monitor dice "Nueva orden: 1"; regresión de 54 páginas (108 revisiones): 0 errores.
 - Sigue: S55 (Soldadura 1: seguridad y herramientas).
+
+### 2026-12-08 20:42 (hora de Ciudad de México) — S55. Soldadura 1: seguridad y herramientas
+
+- Habilidades: `verification-before-completion`.
+- **Sección nueva "Soldadura"** (`soldadura.html`, tarjeta con ícono de cautín en el menú, `PRACTICAS.soldadura`, avance con
+  45 tareas, guía con su grupo y el orden sugerido "S1 antes de soldar cualquier circuito"). S1 es una **lección** (no tiene
+  circuito); la plantilla de lecciones ahora acepta `seccion` (para el enlace de regreso) y `casillas` (lista para palomear).
+- **Modelos 3D nuevos:** `cautin()` (de lápiz, con mango de hule y cable; `setCaliente` hace brillar la punta),
+  `baseCautin()` (pie, espiral y esponja amarilla), `carreteSoldadura()` (sin plomo, 0.8 mm), `extractorHumo()` (rejilla,
+  aspas que giran y filtro de carbón), `lentesSeguridad()` y `desoldador()`. En la galería.
+- **Lección S1** (`practicas/s1.html`, `js/practicas/s1.js`): mesa de trabajo en 3D (el cautín guardado en su espiral, el
+  extractor prendido); al tocar cada herramienta la cámara va hacia ella y aparece su ficha (para qué sirve y su cuidado).
+  Secciones: qué es soldar (el cautín calienta los metales y ellos derriten la soldadura), tabla de temperaturas (punta
+  330–370 °C; sin plomo Sn99.3 Cu0.7 a 227 °C; 60/40 a unos 185 °C), **lista de seguridad con casillas** (lentes y cabello,
+  mesa despejada, extractor y ventana, revisar el cable y que el maestro autorice conectarlo a 127 V, esponja y base,
+  circuito sin pilas ni USB, al terminar desconectar, enfriar y lavarse las manos) y qué hacer si te quemas (agua fría
+  10–20 min; nada de pasta de dientes, mantequilla ni hielo). Preguntas: dónde va el cautín, para qué la esponja y qué
+  hacer con una quemadura. Reto: cartel de reglas para la mesa.
+- Verificación: `node pruebas/mini-cpp.prueba.mjs`: **202 bien, 0 con falla** (1 nueva: fichas completas, lista con 127 V y
+  "desconectado", preguntas). Chromium a 390 y 1366 px: la cámara va al cautín, a los lentes y al extractor; las casillas se
+  palomean; enlace de regreso a soldadura.html; menú con la tarjeta "Soldadura"; regresión de 56 páginas (112 revisiones):
+  0 errores y 0 desplazamiento horizontal.
+- Sigue: S56 (Soldadura 2: simulador paso a paso).

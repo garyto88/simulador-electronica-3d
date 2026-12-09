@@ -3,7 +3,8 @@
 // La definición vive en js/practicas/<id>.js, como las prácticas, para que la guía, el examen y el avance la
 // encuentren igual:
 //   { id, tipo: 'leccion', placa, numero, titulo, objetivo, tiempo, material: [{ cantidad, nombre }],
-//     secciones: [{ titulo, parrafos: ['…'], lista?: ['…'], tabla?: { columnas, filas }, nota? }],
+//     secciones: [{ titulo, parrafos: ['…'], lista?: ['…'], casillas?: ['…'] (para palomear), tabla?: { columnas, filas }, nota? }],
+//     seccion?: 'soldadura' (la lista a la que regresa; si no, la de su placa),
 //     interactivo?(contenedor, raiz) → dibuja algo interactivo (va antes de las secciones),
 //     preguntas: [{ pregunta, opciones, correcta, explicacion }], reto: { texto, pista } }
 // ==========================================================
@@ -63,7 +64,8 @@ export function iniciarLeccion(def, { raiz = '../' } = {}) {
   const main = document.getElementById('practica');
   main.innerHTML = '';
   document.title = `${def.numero}. ${def.titulo} · Simulador de Electrónica 3D`;
-  const listaPagina = def.placa === 'esp32' ? ['esp32', 'ESP32'] : ['arduino', 'Arduino'];
+  const listaPagina = { soldadura: ['soldadura', 'soldadura'], robotica: ['robotica', 'robótica'] }[def.seccion]
+    || (def.placa === 'esp32' ? ['esp32', 'ESP32'] : ['arduino', 'Arduino']);
   const chip = el('span', { class: 'chip-terminada', hidden: !estaTerminado(def.id) }, '✔ Terminada');
   window.addEventListener('avance-cambio', () => { chip.hidden = !estaTerminado(def.id); });
 
@@ -93,6 +95,8 @@ export function iniciarLeccion(def, { raiz = '../' } = {}) {
         const [neg, resto] = Array.isArray(t) ? t : [null, t];
         return el('li', {}, neg ? el('strong', {}, `${neg} `) : null, resto);
       })) : null,
+      s.casillas ? el('ul', { class: 'lista-casillas' }, s.casillas.map((t) => el('li', {},
+        el('label', {}, el('input', { type: 'checkbox' }), el('span', {}, t))))) : null,
       s.tabla ? el('div', { class: 'tabla-envoltura' }, el('table', { class: 'tabla-comparacion' },
         el('thead', {}, el('tr', {}, s.tabla.columnas.map((c) => el('th', { scope: 'col' }, c)))),
         el('tbody', {}, s.tabla.filas.map((f) => el('tr', {},
