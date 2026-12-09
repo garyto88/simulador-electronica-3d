@@ -1758,9 +1758,17 @@ P.a22 = await codigoDe('a22');
       igual(r.rele[1][0], 200);
       igual(r.serie, ['Presiona el boton para prender o apagar el motor', 'Relevador cerrado: motor prendido', 'Relevador abierto: motor apagado']);
     });
+    prueba(`A22 (${nombre}): los rebotes al presionar y al soltar no cuentan como otra presión`, () => {
+      // Al presionar: LOW 10 ms, HIGH 10 ms y luego LOW. Al soltar: HIGH 10 ms, LOW 10 ms y luego HIGH.
+      for (const corrimiento of [0, 10, 20, 30, 40]) {
+        const a = 200 + corrimiento;
+        const r = correr22(texto, 2000, [[a, a + 10], [a + 20, a + 700], [a + 710, a + 720]]);
+        igual(r.rele.map((c) => c[1]), [0, 1], `una sola presión (corrimiento ${corrimiento} ms)`);
+      }
+    });
   }
   prueba('A22 reto: temporizador de 5 s', () => {
-    const t = P.a22.texto.replace(/    encendido = !encendido;[\s\S]*?    delay\(50\);  \/\/ espera a que el botón deje de "rebotar"\n/, '    digitalWrite(RELEVADOR, HIGH);\n    Serial.println("Motor prendido 5 s");\n    delay(5000);\n    digitalWrite(RELEVADOR, LOW);\n    Serial.println("Motor apagado");\n');
+    const t = P.a22.texto.replace(/    encendido = !encendido;[\s\S]*?motor apagado"\);\n    \}\n/, '    digitalWrite(RELEVADOR, HIGH);\n    Serial.println("Motor prendido 5 s");\n    delay(5000);\n    digitalWrite(RELEVADOR, LOW);\n    Serial.println("Motor apagado");\n');
     const r = correr22(t, 7000, [[300, 400]]);
     igual(r.avisos, []);
     igual(r.rele, [[0, 0], [300, 1], [5300, 0]]);

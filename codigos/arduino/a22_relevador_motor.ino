@@ -26,7 +26,7 @@ void loop() {
     } else {
       Serial.println("Relevador abierto: motor apagado");
     }
-    delay(50);  // espera a que el botón deje de "rebotar"
   }
   anterior = boton;
+  delay(50);  // revisa el botón 20 veces por segundo: así no cuentan sus "rebotes"
 }

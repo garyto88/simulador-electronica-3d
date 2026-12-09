@@ -104,7 +104,7 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
   - [x] **S46b.** Biblioteca Keypad en el intérprete (char, comillas sencillas y la tabla de 4 × 4) y editor para A21.
     - [x] **S46b1.** char en el intérprete: letras entre comillas sencillas, variables char y arreglos char con texto.
     - [x] **S46b2.** Arreglos de dos dimensiones, biblioteca Keypad (makeKeymap, getKey) y editor para A21.
-- [ ] **S47. A22. Módulo de relevador:** encender un foco o motor **de bajo voltaje** (pila o eliminador de 5–12 V). Explicar qué es un relevador y por qué **nunca** se usa con 127 V en el salón.
+- [x] **S47. A22. Módulo de relevador:** encender un foco o motor **de bajo voltaje** (pila o eliminador de 5–12 V). Explicar qué es un relevador y por qué **nunca** se usa con 127 V en el salón.
 
 ### Robótica
 - [ ] **S48. R1. Puente H (L298N o L9110):** controlar dirección y velocidad de un motor de CD.

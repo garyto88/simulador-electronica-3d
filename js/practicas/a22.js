@@ -86,7 +86,7 @@ export default {
     { texto: '⚠️ Antes de seguir: el otro lado del relevador (los 3 tornillos) es un interruptor. En el salón SOLO se conecta a pilas o a un eliminador de 5 a 12 V. NUNCA a un contacto de la pared (127 V): puede matar a una persona o causar un incendio, aunque el relevador diga "250VAC".', piezas: [] },
     { texto: 'Con el portapilas SIN pilas: cable rojo (+) del portapilas al tornillo COM (común). Afloja el tornillo con el desarmador, mete la punta pelada y apriétalo.', piezas: ['pilas', 'pilaCom'], nuevo: '+ de las pilas → COM' },
     { texto: 'Motor: su terminal + al tornillo NO (normalmente abierto) y su terminal − al cable negro (−) del portapilas. Así el motor solo recibe corriente cuando el relevador "cierra" entre COM y NO.', piezas: ['motor', 'noMotor', 'motorPila'], nuevo: 'NO → motor → − de las pilas' },
-    { texto: 'Pon las pilas, sube el programa y presiona el botón: se oye un "clic", se prende el LED del módulo y gira el motor. Otra vez: se apaga. ¿Gira al revés de lo que esperabas, prendido cuando debería estar apagado? Tu módulo puede activarse con LOW ("low level trigger"): mira la pregunta del simulador.', piezas: [] },
+    { texto: 'Pon las pilas, sube el programa y presiona el botón: se oye un "clic", se prende el LED del módulo y gira el motor. Otra vez: se apaga. ¿Gira al revés de lo que esperabas, prendido cuando debería estar apagado? Tu módulo puede activarse con LOW ("low level trigger"): en la pestaña Simular prende el interruptor "Mi módulo se activa con LOW" y mira qué pasa.', piezas: [] },
   ],
 
   codigo: {
@@ -136,9 +136,9 @@ export default {
           ['    } else {', ''],
           ['      Serial.println("Relevador abierto: motor apagado");', ''],
           ['    }', ''],
-          ['    delay(50);  // espera a que el botón deje de "rebotar"', 'Al presionar, los contactos del botón rebotan unos milisegundos y el Arduino podría leer varias presiones.'],
           ['  }', ''],
-          ['  anterior = boton;', ''],
+          ['  anterior = boton;', 'Guardamos cómo está el botón para compararlo en la siguiente vuelta.'],
+          ['  delay(50);  // revisa el botón 20 veces por segundo: así no cuentan sus "rebotes"', 'Al presionar y al soltar, los contactitos del botón rebotan unos milisegundos (abren y cierran varias veces). Como el programa vuelve a leer hasta 50 ms después, el rebote ya terminó y cada presión cuenta una sola vez.'],
           ['}', ''],
         ],
       },
@@ -162,10 +162,9 @@ export default {
         g.encendido = g.encendido ? A.LOW : A.HIGH;
         A.digitalWrite(PIN_RELEVADOR, g.encendido);
         A.Serial.println(g.encendido === A.HIGH ? 'Relevador cerrado: motor prendido' : 'Relevador abierto: motor apagado');
-        yield A.delay(50);
       }
       g.anterior = boton;
-      yield A.delay(1);
+      yield A.delay(50);
     },
   },
 

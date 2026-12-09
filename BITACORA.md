@@ -1498,3 +1498,29 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
     (solo falló la foto de Wikimedia de A6 desde este servidor).
 - **S46 terminado.**
 - Sigue: S47 (A22, módulo de relevador con bajo voltaje).
+
+### 2026-12-08 18:06 (hora de Ciudad de México) — S47. A22. Módulo de relevador (terminado y verificado)
+
+- Habilidades: `verification-before-completion`.
+- Al empezar: el repositorio de esta computadora tenía una copia vieja de `main` (historia distinta a la de GitHub);
+  se usó la de GitHub (`origin/main`), que es la buena. No se perdió nada: los cambios viejos ya estaban en GitHub.
+- La sesión anterior se cortó después de subir "S47 (avance)" (práctica A22, modelos 3D del relevador KY-019 y del
+  portapilas de 4 AA, editor, reto "Encuentra el error" y pruebas) sin verificar ni anotar. Esta sesión lo revisó:
+  - **Corrección:** el programa solo esperaba 50 ms al *presionar*; al *soltar* el botón también rebota y el Arduino real
+    podía leer otra presión y apagar el motor sin querer. Ahora `delay(50)` va al final de `loop()` ("revisa el botón
+    20 veces por segundo") y la explicación dice por qué así no cuentan los rebotes al presionar ni al soltar. Cambiados:
+    `.ino`, código explicado y simulación de `js/practicas/a22.js`, y la prueba del reto.
+  - Prueba nueva: rebote al presionar y al soltar con 5 corrimientos de tiempo, con la traducción y con el intérprete.
+    Con el código viejo falla (el relevador se apaga solo: `[0,1,0]`); con el nuevo pasa (`[0,1]`).
+  - Paso 7: decía "mira la pregunta del simulador"; ahora dice que prendan el interruptor "Mi módulo se activa con LOW".
+  - Revisado: datos técnicos (KY-019 con pines S, +, −; bobina de unos 70 mA; motor en COM y NO; advertencia de 127 V en
+    paso, pregunta, pie de página y guía).
+- Verificación:
+  - `node pruebas/mini-cpp.prueba.mjs`: **176 bien, 0 con falla**.
+  - `a22_relevador_motor.ino` **compila** con arduino-cli 1.1.1 y arduino:avr 1.8.8 para el UNO, `--warnings all`, sin advertencias.
+  - Chromium a 390 y 1366 px: 7 pasos; simular: presionar → pin 7 HIGH, "relevador pegado… el motor gira"; otra vez →
+    LOW y parado; interruptor de nivel bajo → con LOW el motor gira (arranca solo, como se explica). Editor `?p=a22` sin
+    errores. "Encuentra el error": los 15 circuitos recorridos (incluido el de A22 con el motor en NC) sin errores.
+    Galería de modelos sin errores. 0 desplazamiento horizontal.
+- **S47 terminado.**
+- Sigue: S48 (R1, puente H).
