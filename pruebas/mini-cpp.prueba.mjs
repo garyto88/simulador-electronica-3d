@@ -2108,6 +2108,17 @@ P.r4 = await codigoDe('r4');
   });
 }
 
+// ---------- S57: galería de soldaduras (S3) ----------
+{
+  const S3 = await import('../js/practicas/s3.js');
+  prueba('S3: la buena y los 4 errores (fría, puente, exceso, poca) con cómo se ve, por qué y cómo corregir', () => {
+    igual(S3.TIPOS.map((t) => t.id), ['buena', 'fria', 'puente', 'exceso', 'poca']);
+    igual(S3.TIPOS.every((t) => t.seVe.length > 40 && t.porque.length > 20 && t.corrige.length > 30), true);
+    const d = S3.default;
+    igual([d.tipo, d.seccion, d.preguntas.length], ['leccion', 'soldadura', 3]);
+  });
+}
+
 console.log(`Pruebas: ${bien} bien, ${fallas.length} con falla.`);
 fallas.forEach((f) => console.log(`  ✘ ${f}`));
 process.exit(fallas.length ? 1 : 0);

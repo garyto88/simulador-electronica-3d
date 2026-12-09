@@ -39,6 +39,7 @@ export const PRACTICAS = {
   soldadura: [
     { id: 's1', numero: 'S1', titulo: 'Seguridad y herramientas', resumen: 'Conoce el cautín y sus compañeros, y las reglas para soldar sin quemarte.', listo: true },
     { id: 's2', numero: 'S2', titulo: 'Simulador paso a paso', resumen: 'Practica con el dedo o el ratón: calienta, aplica la soldadura y retira. Te califica.', listo: true },
+    { id: 's3', numero: 'S3', titulo: 'Buenas y malas soldaduras', resumen: 'Galería 3D: reconoce una soldadura fría, un puente, exceso o poca, y corrígelas.', listo: true },
   ],
   esp32: [
     { id: 'e1', numero: 'E1', titulo: 'Parpadeo de LED con ESP32', resumen: 'Tu primer programa en el ESP32: el LED azul y uno externo.', listo: true },

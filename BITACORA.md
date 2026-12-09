@@ -1862,3 +1862,20 @@ Cada sesión agrega una entrada al final: fecha y hora, qué hizo, qué sigue y 
   Chromium a 390 y 1366 px: limpiar la punta, arrastrar el cautín con el ratón a la unión, la guía cambia en cada paso,
   soldar 1.2 s, retirar en orden → "Calificación: 10 de 10"; regresión de 57 páginas (114 revisiones): 0 errores.
 - Sigue: S57 (Soldadura 3: galería de buenas y malas soldaduras).
+
+### 2026-12-08 21:01 (hora de Ciudad de México) — S57. Soldadura 3: buenas y malas soldaduras
+
+- Habilidades: `verification-before-completion`.
+- **Modelo 3D nuevo `ejemploSoldadura(tipo)`**: pedazo de placa con pista de cobre y patita cortada, con la unión de cada
+  tipo: buena (volcán hecho con un torno, brillante), fría (bola gris con grumos), puente (dos pistas unidas), exceso (bola
+  grande) y poca (anillo delgado). Primero se veía negra la soldadura "brillante" (material muy metálico sin reflejos):
+  se ajustó para verse plateada. En la galería de modelos.
+- **Lección S3** (`practicas/s3.html`, `js/practicas/s3.js`): galería 3D con las uniones aumentadas 3 veces "como con lupa";
+  al tocar cada tipo la cámara se acerca y aparece cómo se ve, por qué pasa y cómo se corrige. Secciones: 4 preguntas para
+  revisar cada unión (casillas), comprobar con el multímetro en continuidad (siempre desconectado) y quitar soldadura con
+  desoldador o malla. Preguntas: identificar la fría, por qué el puente es un corto y cómo comprobarlo. Reto: soldar y
+  clasificar 5 resistencias reales.
+- S1 y S3: si tocan una opción antes de que cargue el 3D, la cámara va a ella al terminar de cargar.
+- Verificación: `node pruebas/mini-cpp.prueba.mjs`: **206 bien, 0 con falla**; Chromium a 390 y 1366 px: la cámara se acerca a la
+  fría, al puente y a la buena; fichas completas; regresión de 58 páginas (116 revisiones): 0 errores; menú con 47 tareas.
+- Sigue: S58 (revisión final de la fase 2).

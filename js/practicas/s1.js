@@ -68,7 +68,7 @@ function interactivo(caja) {
   ficha.innerHTML = '<p>Elige una herramienta.</p>';
   caja.append(titulo, intro, chips, escena, ficha);
 
-  let visor = null;
+  let visor = null, elegido = -1; // si tocan antes de que cargue el 3D, la cámara va ahí al cargar
   const botones = HERRAMIENTAS.map((h, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'boton secundario'; b.textContent = h.nombre;
@@ -80,6 +80,7 @@ function interactivo(caja) {
       const p1 = document.createElement('p'); p1.innerHTML = '<strong>Para qué sirve:</strong> '; p1.append(h.para);
       const p2 = document.createElement('p'); p2.innerHTML = '<strong>⚠️ Cuidado:</strong> '; p2.append(h.cuidado);
       ficha.append(t, p1, p2);
+      elegido = i;
       if (visor) visor.mostrarPaso(i);
     });
     chips.append(b);
@@ -114,6 +115,7 @@ function interactivo(caja) {
       },
       pasos: HERRAMIENTAS.map((h) => ({ piezas: [], enfoque: h.id === 'cautin' ? ['cautin', 'base'] : [h.id] })),
     });
+    if (visor && elegido >= 0) visor.mostrarPaso(elegido);
   }).catch(() => { escena.textContent = 'No se pudo cargar la mesa en 3D. Las fichas de abajo funcionan igual.'; });
 }
 

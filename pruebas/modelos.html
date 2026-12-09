@@ -107,6 +107,7 @@
       'Módulo de relevador': () => M.moduloRelevador(),
       'Portapilas 4 AA': () => M.portapilas4AA(),
       'Motor TT con llanta': () => M.motorTT(),
+      'Galería de soldaduras': () => { const g = new THREE.Group(); ['buena', 'fria', 'puente', 'exceso', 'poca'].forEach((t, i) => { const e = M.ejemploSoldadura(t); e.position.x = (i - 2) * 0.018; g.add(e); }); g.userData = { nombre: 'Soldaduras', pines: {} }; return g; },
       'Herramientas de soldadura': () => { const g = new THREE.Group(); const b = M.baseCautin(); const c = M.cautin(); c.position.set(0.1, 0.03, 0.06); c.userData.setCaliente(1); const s = M.carreteSoldadura(); s.position.set(0.12, 0, -0.08); const e = M.extractorHumo(); e.position.set(-0.05, 0, -0.17); e.userData.setPrendido(true); const l = M.lentesSeguridad(); l.position.set(0.25, 0, 0.12); const d = M.desoldador(); d.position.set(-0.12, 0, 0.12); g.add(b, c, s, e, l, d); g.userData = { nombre: 'Soldadura', pines: {} }; return g; },
       'Sensor de línea TCRT5000': () => { const m = M.sensorLinea(); m.userData.setLinea(false); return m; },
       'Chasis de carrito 2WD': () => { const g = new THREE.Group(); g.add(M.chasisCarrito()); const a = M.motorTT(); a.position.set(0.05, 0, -0.065); const b = M.motorTT({ lado: 'der' }); b.position.set(0.05, 0, 0.065); g.add(a, b); g.userData = { nombre: 'Chasis con motores', pines: {} }; return g; },

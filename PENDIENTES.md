@@ -128,7 +128,7 @@ Mismo formato de práctica de siempre (circuito 3D paso a paso, foto real, códi
 ### Simulador de soldadura (Laboratorio Virtual)
 - [x] **S55. Soldadura 1: seguridad y herramientas:** cautín, soldadura, base, esponja, extractor de humo, lentes; reglas de seguridad.
 - [x] **S56. Soldadura 2: simulador paso a paso:** calentar la pista y la patita, aplicar soldadura, retirar; el alumno practica con el dedo o el ratón y el simulador evalúa (tiempo de calentamiento y cantidad de soldadura).
-- [ ] **S57. Soldadura 3: buenas y malas soldaduras:** galería 3D (soldadura fría, puente, exceso, poca) con cómo corregir cada una.
+- [x] **S57. Soldadura 3: buenas y malas soldaduras:** galería 3D (soldadura fría, puente, exceso, poca) con cómo corregir cada una.
 
 ### Cierre de la fase 2
 - [ ] **S58. Revisión final de la fase 2:** guía para el maestro, modo examen y contador de avance actualizados con todo lo nuevo; funciona sin internet; recorrido completo en el link en vivo sin errores.

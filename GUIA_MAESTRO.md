@@ -8,7 +8,7 @@
 - **Con proyector:** activa "Modo proyector" (letra más grande y más contraste) y recorre el armado con "Siguiente" mientras los equipos arman el circuito real.
 - **En casa, desde el celular:** los alumnos repasan el armado, el código explicado y la simulación sin material.
 - **Sin internet:** abra el menú una vez con internet en cada computadora o celular y espere el aviso "Este equipo ya puede usar el simulador sin internet" (al pie del menú). Desde entonces funciona sin conexión: páginas, 3D, simulación, código y .ino. Las fotos reales solo se ven sin internet si ya se habían abierto antes.
-- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E12. Soldadura (S1) antes de soldar cualquier circuito.
+- **Orden sugerido:** módulos básicos (protoboard, colores, ley de Ohm) → A1 a A22 → R1 a R4 (robótica) → "Conoce el ESP32" → E1 a E12. Soldadura (S1 a S3) antes de soldar cualquier circuito.
 - **Cada práctica** trae objetivo, material, armado 3D paso a paso, código explicado, simulación, 3 preguntas y un reto. El código se descarga como `.ino` (`codigos/arduino` y `codigos/esp32`).
 - **Evaluación:** "Retos" tiene un examen con calificación y circuitos con un error para encontrar. El avance se guarda solo en el dispositivo de cada alumno.
 - **Seguridad:** todo es de bajo voltaje (5 V del USB o pilas AA). Nunca 127 V. Revisa las piezas con polaridad antes de conectar el USB.
@@ -86,6 +86,7 @@ Fuentes:
 | E12. Controlar un LED por internet | 2 sesiones de 50 min | 6, 7, 8 |
 | S1. Seguridad y herramientas | 50 min | 1, 2, 4 |
 | S2. Simulador paso a paso | 50 min | 1, 5, 8 |
+| S3. Buenas y malas soldaduras | 50 min | 5, 7, 8 |
 
 ## Módulos básicos
 
@@ -730,3 +731,13 @@ Fuentes:
 - **Contenidos:** Procesos técnicos · Herramientas e instrumentos · Evaluación
 - **Para el maestro:** Que practiquen en el simulador hasta sacar 10 varias veces antes de usar el cautín real; en el proyector, un alumno puede guiar y el grupo decir el siguiente paso. Las temperaturas y tiempos son aproximados (cautín de 30 W y soldadura sin plomo). Después, práctica real en placa perforada con resistencias, supervisada y con la lista de seguridad de S1.
 - Página: `practicas/s2.html`
+
+### S3. Buenas y malas soldaduras (50 min)
+
+- **Objetivo:** Reconocer a simple vista una buena soldadura y los 4 errores más comunes (fría, puente, exceso y poca), y saber cómo corregir cada uno.
+- **Qué se aprende:** Reconocer una buena soldadura (volcán brillante que cubre la pista) y los errores comunes: fría, puente (corto), exceso y poca; por qué pasa cada uno y cómo se corrige; revisar con lupa y con el multímetro en continuidad; quitar soldadura con desoldador o malla desoldante.
+- **Material por equipo:**
+  - 1 × Tus soldaduras de práctica (placa perforada), una lupa, el equipo de S1, desoldador y multímetro
+- **Contenidos:** Evaluación · Procesos técnicos · Resolución de problemas
+- **Para el maestro:** Ideal después de la primera práctica real de soldadura: que cada equipo clasifique sus uniones con la galería y corrija las malas. El multímetro en continuidad se usa SIEMPRE con el circuito desconectado. Si no hay malla desoldante, basta el desoldador.
+- Página: `practicas/s3.html`

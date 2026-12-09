@@ -2079,6 +2079,58 @@ export function desoldador() {
 }
 
 // ==========================================================
+// Ejemplos de uniones soldadas (galería de S3): un pedazo de placa con 1 o 2 pistas y su soldadura.
+// ==========================================================
+/**
+ * tipo: 'buena' | 'fria' | 'puente' | 'exceso' | 'poca'. Placa de 14 × 10 mm vista de su cara de abajo (la de soldar),
+ * con la patita cortada a 2.5 mm. En 'puente' hay dos pistas vecinas (2.54 mm) unidas por soldadura.
+ */
+export function ejemploSoldadura(tipo = 'buena') {
+  const g = new THREE.Group();
+  const placaVerde = new THREE.MeshStandardMaterial({ color: 0x1f6b3a, roughness: 0.6 });
+  const cobre = new THREE.MeshStandardMaterial({ color: 0xc98a3c, metalness: 0.6, roughness: 0.35 });
+  // Sin un mapa de reflejos, un metal muy metálico se ve negro: se usa poco metalness para que se vea plateado.
+  const brillante = new THREE.MeshStandardMaterial({ color: 0xe6eaee, metalness: 0.35, roughness: 0.2 });
+  const opaca = new THREE.MeshStandardMaterial({ color: 0x8f9499, metalness: 0.1, roughness: 0.95, flatShading: true });
+  const patita = new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.7, roughness: 0.3 });
+  g.add(caja(14, 1.6, 10, placaVerde, 0, 0.8, 0));
+  const xs = tipo === 'puente' ? [-1.27, 1.27] : [0];
+  const torno = (perfil, mat) => new THREE.Mesh(new THREE.LatheGeometry(perfil.map(([r, y]) => new THREE.Vector2(r * MM, y * MM)), 32), mat);
+  xs.forEach((x) => {
+    const pista = cilindro(1.0, 0.1, cobre, x, 1.65, 0, 24);
+    g.add(pista);
+    const pata = cilindro(0.3, 2.5, patita, x, 1.6 + 1.25, 0, 10);
+    g.add(pata);
+    let union = null;
+    if (tipo === 'buena' || tipo === 'puente') union = torno([[0.31, 2.3], [0.4, 1.7], [0.55, 1.0], [0.78, 0.45], [1.0, 0.1], [1.02, 0]], brillante);
+    if (tipo === 'poca') union = torno([[0.31, 0.55], [0.42, 0.2], [0.55, 0.05], [0.58, 0]], brillante);
+    if (union) { union.position.set(x * MM, 1.7 * MM, 0); g.add(union); }
+    if (tipo === 'fria') {
+      const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0 * MM, 1), opaca);
+      bola.scale.set(1, 0.9, 1);
+      bola.position.set(x * MM, 2.6 * MM, 0);
+      g.add(bola);
+    }
+    if (tipo === 'exceso') {
+      const bola = new THREE.Mesh(new THREE.SphereGeometry(1.7 * MM, 24, 16), brillante);
+      bola.scale.set(1, 0.85, 1);
+      bola.position.set(x * MM, 2.9 * MM, 0);
+      g.add(bola);
+    }
+  });
+  if (tipo === 'puente') {
+    // Soldadura de más que une las dos pistas (corto).
+    const puente = new THREE.Mesh(new THREE.CapsuleGeometry(0.55 * MM, 2.2 * MM, 6, 12), brillante);
+    puente.rotation.z = Math.PI / 2;
+    puente.scale.set(1, 1, 0.8);
+    puente.position.set(0, 2.0 * MM, 0);
+    g.add(puente);
+  }
+  g.userData = { nombre: `Soldadura: ${tipo}`, pines: {} };
+  return g;
+}
+
+// ==========================================================
 // Resistencia de 1/4 W con bandas de color
 // ==========================================================
 // La tabla de colores vive en colores-resistencia.js (sin three.js) y se comparte aquí.
